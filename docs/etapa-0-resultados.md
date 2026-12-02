@@ -64,11 +64,39 @@ Observações:
 - O NAudio 3.3.0 marca `WasapiLoopbackCapture` como obsoleta (a nova API é `WasapiRecorderBuilder`). A tarefa pede essa classe, então o aviso foi suprimido só neste console. Registrado como risco para as próximas etapas.
 - Hipótese da documentação da Microsoft, ainda NÃO testada: em drivers do Windows 11 24H2 em diante, o loopback sem atributos é coletado antes de volume e mudo (`KSPROPERTY_AUDIOLOOPBACK`). O resultado real depende do driver e só vale o que for medido nos casos C, D e E.
 
-Resultados: aguardando o Marcos.
+### Resultados
+
+Todos em 02/12/2026, no `Notebook-Marcos`, Windows 10.0.26300.0, 10 segundos por caso, com música do Spotify como fonte. Driver de áudio: Realtek High Definition Audio 6.0.9500.1 (29/03/2023) para os alto-falantes; Microsoft Bluetooth A2dp Source 10.0.26100.1 (30/03/2024) para o fone Bluetooth.
+
+| Caso | Hora | Saída padrão | Formato | Estado | Eventos | Eventos com sinal | Pico máximo |
+|---|---|---|---|---|---|---|---|
+| A: tocando | 19:45:16 | Alto-falantes (Realtek(R) Audio) | 48000 Hz, 2 canais, 32 bits float | mudo=False, volume=50% | 841 | 841 de 841 | 0,2810 |
+| B: nada tocando | 19:43:18 | Alto-falantes (Realtek(R) Audio) | 48000 Hz, 2 canais, 32 bits float | mudo=False, volume=50% | 841 | 0 de 841 | 0,0000 |
+| C: dispositivo mudo | 19:46:33 | Alto-falantes (Realtek(R) Audio) | 48000 Hz, 2 canais, 32 bits float | mudo=True, volume=50% | 839 | 0 de 839 | 0,0000 |
+| D: volume 0 | 19:49:47 | Alto-falantes (Realtek(R) Audio) | 48000 Hz, 2 canais, 32 bits float | mudo=False, volume=0% | 840 | 0 de 840 | 0,0000 |
+| E1: Bluetooth, mudo | 19:51:20 | Fone de Marcos (i2GO Air Buds 400 (Air Buds2.0)) | 44100 Hz, 2 canais, 32 bits float | mudo=True, volume=0% | 991 | 991 de 991 | 0,5372 |
+| E2: Bluetooth, sem mudo | 19:52:12 | Fone de Marcos (i2GO Air Buds 400 (Air Buds2.0)) | 44100 Hz, 2 canais, 32 bits float | mudo=False, volume=0% | 995 | 995 de 995 | 0,5414 |
+
+Temporização (média de cada caso): alto-falantes, buffer de cerca de 4600 bytes (12,0 ms) e intervalo médio de 11,9 ms; Bluetooth, buffer de cerca de 3560 bytes (10,1 ms) e intervalo médio de 10,0 ms. Em todos os casos o maior intervalo ficou entre 62 e 64 ms.
+
+Rodadas descartadas: 19:41:22 e 19:42:28 (música tocando em outro dispositivo, sem sinal, esperado) e 19:47:17 (mudo e volume 0 ao mesmo tempo, não isola o volume; também sem sinal).
+
+Leitura dos resultados:
+- Nos alto-falantes Realtek, o mudo do dispositivo (C) e o volume 0 (D) zeram o sinal do loopback. O loopback continua entregando eventos, só que com zeros.
+- No fone Bluetooth (E1 e E2), o loopback manteve sinal com mudo ligado e com volume 0. O comportamento depende do dispositivo de saída.
+- Com nada tocando (B), os eventos continuam chegando, com zeros. Não houve silêncio total sem eventos neste driver.
+- O formato muda com o dispositivo: 48000 Hz nos alto-falantes e 44100 Hz no Bluetooth.
+
+Limites e o que não foi verificado:
+- Não confirmado se o fone Bluetooth ficou audível ou mudo de fato durante o E1 e o E2.
+- O print do caso D não mostra o player: a música tocando nele é palavra do Marcos.
+- Um driver de áudio de 2023 foi testado nos alto-falantes. A hipótese da Microsoft (loopback antes do volume e do mudo em drivers novos) não apareceu nesse driver, mas não foi testado com outros.
+- A causa do intervalo máximo de 62 a 64 ms não foi investigada. Pode ser a partida da captura (inferência).
+- Um único notebook, um único driver Realtek e um único fone.
 
 ## 0.6 Decisão sobre silenciar a saída local
 
-Pendente: depende dos resultados da 0.5.
+Pendente: aguarda a decisão do Marcos. Proposta, ainda não decidida: como nos alto-falantes Realtek do notebook o mudo e o volume 0 zeram o loopback, silenciar por código não serve. Pela regra da nota, a saída padrão do notebook passa a ser o VB-Cable, e o VB-Cable passa a ser exigido no emissor (impacto no escopo e na Etapa 8 a registrar).
 
 ## 0.7 VB-Cable
 
