@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\EarMerge.Core\EarMerge.Core.csproj" />
+    <ProjectReference Include="..\EarMerge.Audio\EarMerge.Audio.csproj" />
+    <ProjectReference Include="..\EarMerge.Network\EarMerge.Network.csproj" />
+  </ItemGroup>
+
+</Project>
