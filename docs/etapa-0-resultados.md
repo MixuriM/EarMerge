@@ -16,7 +16,7 @@ Decisões e medições da Etapa 0 (Viabilidade e Ambiente). Todo resultado de te
 | Item | Valor |
 |---|---|
 | Notebook (emissor) | `Notebook-Marcos`, Windows 10.0.26300, SDK 10.0.404 e 11.0.100 instalados. Áudio: Realtek High Definition Audio 6.0.9500.1 (29/03/2023) e AMD High Definition Audio 10.0.1.30 (06/08/2025). Qual é a saída padrão fica para a 0.5. |
-| PC (receptor) | `PC-Marcos`, Windows 10.0.26300, SDK 10.0.404, clone de `https://github.com/MixuriM/EarMerge.git`. Build e teste da solução passaram. Dispositivos de áudio listados em 02/12/2026: Realtek High Definition Audio, NVIDIA Virtual Audio Device (Wave Extensible) (WDM), High Definition Audio Device (Microsoft), 2 x USB Audio Device. As versões dos drivers não ficaram legíveis no print: reenviar em texto. |
+| PC (receptor) | `PC-Marcos`, Windows 10.0.26300, SDK 10.0.404, clone de `https://github.com/MixuriM/EarMerge.git`. Build e teste da solução passaram. Drivers de áudio em 02/12/2026: Realtek High Definition Audio 6.0.9700.1 (24/06/2024), NVIDIA Virtual Audio Device (Wave Extensible) (WDM) 4.92.0.0 (07/04/2026), High Definition Audio Device (Microsoft) 10.0.26100.9818 (24/10/2026), 2 x USB Audio Device 10.0.26100.10068 (10/11/2026). |
 
 ## 0.4 Rede
 
