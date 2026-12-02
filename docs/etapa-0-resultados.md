@@ -54,7 +54,17 @@ Wi-Fi do notebook na hora do teste: Realtek 8821CE 802.11ac, rede `Marcos_5Ghz`,
 
 ## 0.5 Loopback e mute
 
-Aguardando o Marcos.
+Máquina: notebook (`Notebook-Marcos`). Ferramenta: `tools/LoopbackTest`, que só abre `WasapiLoopbackCapture` no dispositivo de saída padrão e conta eventos. Mudo e volume são só lidos, nunca alterados: quem muda é o Marcos, pelo Windows, antes de cada caso.
+
+Compilar: `dotnet build tools\LoopbackTest\LoopbackTest.csproj -c Release`. Rodar: `dotnet tools\LoopbackTest\bin\Release\net10.0-windows\LoopbackTest.dll 10` (o número é a duração em segundos).
+
+Casos: A (áudio tocando), B (nada tocando), C (dispositivo mudo), D (volume em 0), E (fone Bluetooth ou USB como saída padrão). Em cada um, o que importa é a linha "eventos com sinal" (pico maior que 0) e o estado de mudo e volume.
+
+Observações:
+- O NAudio 3.3.0 marca `WasapiLoopbackCapture` como obsoleta (a nova API é `WasapiRecorderBuilder`). A tarefa pede essa classe, então o aviso foi suprimido só neste console. Registrado como risco para as próximas etapas.
+- Hipótese da documentação da Microsoft, ainda NÃO testada: em drivers do Windows 11 24H2 em diante, o loopback sem atributos é coletado antes de volume e mudo (`KSPROPERTY_AUDIOLOOPBACK`). O resultado real depende do driver e só vale o que for medido nos casos C, D e E.
+
+Resultados: aguardando o Marcos.
 
 ## 0.6 Decisão sobre silenciar a saída local
 
