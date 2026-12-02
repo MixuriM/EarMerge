@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main, develop]
+  push:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Restaurar
+        run: dotnet restore EarMerge.sln
+
+      - name: Compilar
+        run: dotnet build EarMerge.sln --no-restore --configuration Release
+
+      - name: Testar
+        run: dotnet test EarMerge.sln --no-build --configuration Release
