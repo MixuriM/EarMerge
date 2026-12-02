@@ -87,17 +87,52 @@ Leitura dos resultados:
 - Com nada tocando (B), os eventos continuam chegando, com zeros. Não houve silêncio total sem eventos neste driver.
 - O formato muda com o dispositivo: 48000 Hz nos alto-falantes e 44100 Hz no Bluetooth.
 
+Confirmado pelo Marcos depois dos testes:
+- No E1 e no E2, o fone Bluetooth não ficou audível (mudo e volume 0 funcionaram para quem ouve) e o loopback manteve sinal.
+- No caso D, a fonte também era o Spotify tocando.
+- Foi usado só o notebook e um único fone, o Bluetooth.
+
 Limites e o que não foi verificado:
-- Não confirmado se o fone Bluetooth ficou audível ou mudo de fato durante o E1 e o E2.
-- O print do caso D não mostra o player: a música tocando nele é palavra do Marcos.
 - Um driver de áudio de 2023 foi testado nos alto-falantes. A hipótese da Microsoft (loopback antes do volume e do mudo em drivers novos) não apareceu nesse driver, mas não foi testado com outros.
+- Por que o Bluetooth mantém o sinal não foi investigado. Hipótese não testada: o volume do fone é aplicado no próprio fone, e não na mistura do Windows.
 - A causa do intervalo máximo de 62 a 64 ms não foi investigada. Pode ser a partida da captura (inferência).
 - Um único notebook, um único driver Realtek e um único fone.
 
 ## 0.6 Decisão sobre silenciar a saída local
 
-Pendente: aguarda a decisão do Marcos. Proposta, ainda não decidida: como nos alto-falantes Realtek do notebook o mudo e o volume 0 zeram o loopback, silenciar por código não serve. Pela regra da nota, a saída padrão do notebook passa a ser o VB-Cable, e o VB-Cable passa a ser exigido no emissor (impacto no escopo e na Etapa 8 a registrar).
+**Decisão provisória (02/12/2026, Marcos):** como nos alto-falantes Realtek do notebook o mudo e o volume 0 zeram o loopback, silenciar o dispositivo por código não serve como método principal. Pela regra da nota, a saída padrão do notebook passa a ser o VB-Cable, e o VB-Cable passa a ser exigido no emissor. Impacto a registrar no escopo e na Etapa 8.
+
+A decisão fica **condicionada a dois testes ainda não feitos**:
+1. Captura por processo (seção abaixo): se ela continuar com sinal com o dispositivo mudo, o VB-Cable deixa de ser necessário na saída e a decisão muda.
+2. Teste da 0.7: com o VB-Cable como saída padrão, o `LoopbackTest` precisa receber sinal e o notebook precisa ficar em silêncio.
+
+### Captura por processo (teste pedido pelo Marcos)
+
+Ferramenta: `tools/ProcessLoopbackTest`. Usa `WasapiRecorderBuilder().WithProcessLoopback(pid, ExcludeTargetProcessTree)` do NAudio 3.3.0 com o próprio PID, para capturar o áudio de todos os outros processos. Mudo e volume do dispositivo padrão são só lidos. Compilar: `dotnet build tools\ProcessLoopbackTest\ProcessLoopbackTest.csproj -c Release`. Rodar: `dotnet tools\ProcessLoopbackTest\bin\Release\net10.0-windows10.0.19041.0\ProcessLoopbackTest.dll 10`.
+
+Casos, nos alto-falantes Realtek e com o Spotify tocando: P1 (normal, mudo=False, volume 50%), P2 (mudo=True, volume 50%), P3 (mudo=False, volume 0%). Se possível, P4 e P5 com o fone Bluetooth (mudo e volume 0).
+
+Requisito de Windows: a documentação da Microsoft diz Windows 10 build 20348 ou posterior; o NAudio diz build 19041. Vale a maior até medir. O Windows do notebook é 10.0.26300.
+
+Teste de fumaça (sem fonte de áudio definida, não vale como resultado): 300 eventos em 3 s, buffer de 10 ms, 48000 Hz pedido, pico 0.
+
+Resultados: aguardando o Marcos.
 
 ## 0.7 VB-Cable
 
-Aguardando o Marcos.
+Aguardando o Marcos. Instalação pelo site oficial `https://vb-audio.com/Cable/`, feita pelo Marcos: extrair todos os arquivos do zip, executar o setup como administrador e reiniciar.
+
+Fatos da página do fabricante, lidos em 02/12/2026: tudo que entra no "CABLE input" (dispositivo de reprodução) sai no "CABLE output" (dispositivo de gravação). O VB-CABLE básico é donationware. Os pacotes VB-CABLE A+B e C+D trazem mais dois cabos independentes cada, também donationware, para até 4 cabos. A página não traz o nome exato dos dispositivos no Windows, os valores em dinheiro nem os termos de redistribuição (ela remete à página "About Licensing / Distribution"). Conferir essa página antes da Etapa 8.
+
+## Decisão aberta: microfone com o VB-Cable na saída
+
+O mesmo cabo não pode servir às duas funções ao mesmo tempo:
+- **Saída:** se a saída padrão do notebook for o "CABLE Input" (decisão provisória da 0.6), todo som do notebook, incluindo a voz de quem está na chamada, aparece no "CABLE output".
+- **Microfone:** se o aplicativo de chamada usar o "CABLE output" como microfone, quem está na chamada ouviria a música e a própria voz de volta.
+
+Caminhos, em ordem de preferência, a decidir pelos testes:
+1. **Captura por processo funciona com o dispositivo mudo.** O VB-Cable sai da saída. O app muta o dispositivo e captura por processo, excluindo o próprio processo. O VB-Cable fica só para o microfone, sem conflito, e a Etapa 4 segue como está. Depende de a captura por processo manter sinal com o dispositivo mudo e com volume 0 (casos P2 e P3).
+2. **Captura por processo não funciona.** A saída padrão vai para um cabo e o microfone usa outro. Isso exige dois cabos virtuais (o pacote A+B, donationware) e documentar isso na Etapa 8.
+3. **Dois cabos inaceitáveis.** O microfone de retorno sai do MVP da versão 1.0, que já o trata como opcional.
+
+Estado: aberta, depende da captura por processo (seção da 0.6) e do teste da 0.7.
