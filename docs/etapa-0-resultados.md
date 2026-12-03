@@ -162,11 +162,79 @@ Limites e o que não foi verificado:
 - Só 492 de 998 eventos tiveram sinal. A causa não foi investigada (hipótese não testada: o início da reprodução atrasa em relação ao início da gravação, ou o cabo entrega pacotes vazios entre blocos de áudio).
 - O código de saída do processo não aparece no print. O critério "sinal presente" foi atendido.
 - A latência do cabo não foi medida.
-- O uso do "CABLE Output" como microfone em uma chamada real não foi testado. É da Etapa 4.
+- O uso do "CABLE Output" como microfone em uma chamada real foi testado em 03/12/2026 (subseção abaixo).
 - O pacote instalado criou também o dispositivo `CABLE In 16ch`. Não foi investigado se faz parte do mesmo instalador ou de outro pacote.
 - Um notebook, uma versão do driver do VB-Cable (versão não anotada).
 
 Fatos da página do fabricante, lidos em 02/12/2026: tudo que entra no "CABLE input" (dispositivo de reprodução) sai no "CABLE output" (dispositivo de gravação). O VB-CABLE básico é donationware. Os pacotes VB-CABLE A+B e C+D trazem mais dois cabos independentes cada, também donationware, para até 4 cabos. A página não traz o nome exato dos dispositivos no Windows, os valores em dinheiro nem os termos de redistribuição (ela remete à página "About Licensing / Distribution"). Conferir essa página antes da Etapa 8.
+
+### Chamada real (teste 1, 03/12/2026)
+
+Data e máquina: 03/12/2026, 14:12 a 14:15, `NOTEBOOK-MARCOS`, Windows 10.0.26300.0, driver Realtek 6.0.9500.1 nos alto-falantes. Google Meet no Chrome, com dois participantes: o notebook e o PC (`PC-Marcos`). Registrado a partir do documento e dos prints enviados pelo Marcos.
+
+Configuração no Meet do notebook: microfone `CABLE Output (VB-Audio Virtual Cable)` e alto-falante `Alto-falantes (Realtek(R) Audio)`. No seletor de microfone, o `Grupo de microfones (Realtek(R) Audio)` continuou marcado como "Padrão do sistema". Em um PowerShell como administrador, `CableTest.dll 30` (tom de 440 Hz, ganho 0,25, 30 s).
+
+Saída do `CableTest` (14:14:54): 4969 eventos de dados no `CABLE Output` em 30 s, 2990 com sinal, pico máximo 0,2500. Os mesmos cinco dispositivos da instalação (três de reprodução, dois de gravação, incluindo `CABLE In 16ch`) apareceram na listagem.
+
+Observações do Marcos durante os 30 segundos:
+- No PC, o tom foi ouvido certinho. Só no final, quando o comando termina, houve um chiado curto com corte. O Marcos acredita que é esperado. A causa não foi investigada.
+- No notebook, o tom não saiu nos alto-falantes.
+- O indicador de nível do microfone no Meet se mexeu nos dois lados (notebook e PC). Não se mexeu no teste de microfone que fica dentro do menu de três pontinhos do microfone no Meet. O Marcos acha que é normal. Não investigado.
+
+Resultado para o critério "VB-Cable validado como microfone em uma chamada de teste": o outro lado ouviu o tom e o notebook não o tocou. A saída padrão do Windows não foi conferida depois do teste, então esse ponto está **não verificado**. Pelo código, o `CableTest` abre os dispositivos por nome e não altera o padrão, e no Meet a saída seguiu em `Alto-falantes (Realtek(R) Audio)` durante a chamada, mas isso não substitui olhar a saída padrão em Configurações, Sistema, Som.
+
+Limites: um notebook, um PC, uma chamada, um serviço de chamada (Meet). Latência não medida. Os 2990 de 4969 eventos com sinal (60 por cento) e os 492 de 998 da rodada de 02/12 (49 por cento) seguem sem causa investigada.
+
+## Testes opcionais (03/12/2026)
+
+Registrados a partir do documento e dos prints enviados pelo Marcos. Os resultados abaixo valem só para as máquinas, os drivers e as fontes citados.
+
+### Teste 3: loopback e captura por processo no PC
+
+Máquina: `PC-MARCOS`, Windows 10.0.26300.0, 14:29 a 14:47. Driver dos alto-falantes: Realtek High Definition Audio 6.0.9700.1 (24/06/2024), anotado em 02/12/2026. O fone `Headset (L80PRO)` não teve o driver anotado (não verificado). Fonte: Spotify tocando, 10 s por rodada, 48000 Hz, 2 canais, 32 bits float. O mudo e o volume foram mudados pelo Marcos no Windows e conferem com a linha "estado" de cada print. As letras A, B e C abaixo são do documento do Marcos e não são as da seção 0.5 (A: normal, B: mudo, C: volume 0).
+
+Loopback do sistema (`LoopbackTest`):
+
+| Saída padrão | Caso | Hora | Estado | Eventos | Com sinal | Pico | Buffer médio | Intervalo médio / máximo |
+|---|---|---|---|---|---|---|---|---|
+| Headset (L80PRO) | A | 14:29:31 | mudo=False, volume 50% | 860 | 860 | 0,3418 | 4510 bytes (11,74 ms) | 11,67 / 64,07 ms |
+| Headset (L80PRO) | B | 14:34:30 | mudo=True, volume 50% | 863 | 863 | 0,3921 | 4490 bytes (11,69 ms) | 11,64 / 64,07 ms |
+| Headset (L80PRO) | C | 14:35:38 | mudo=False, volume 0% | 859 | 859 | 0,3757 | 4511 bytes (11,75 ms) | 11,68 / 64,08 ms |
+| Alto-falantes (Realtek(R) Audio) | A | 14:41:39 | mudo=False, volume 50% | 868 | 868 | 0,4757 | 4464 bytes (11,62 ms) | 11,57 / 64,16 ms |
+| Alto-falantes (Realtek(R) Audio) | B | 14:42:59 | mudo=True, volume 50% | 869 | 869 | 0,4720 | 4454 bytes (11,60 ms) | 11,55 / 64,16 ms |
+| Alto-falantes (Realtek(R) Audio) | C | 14:44:10 | mudo=False, volume 0% | 867 | 867 | 0,5218 | 4469 bytes (11,64 ms) | 11,59 / 64,09 ms |
+
+Captura por processo (`ProcessLoopbackTest`, excluindo o próprio PID):
+
+| Saída padrão | Caso | Hora | Estado | Eventos | Com sinal | Marcados como silêncio | Pico | Buffer |
+|---|---|---|---|---|---|---|---|---|
+| Headset (L80PRO) | P1 | 14:36:47 | mudo=False, volume 50% | 1000 | 997 | 0 | 0,3567 | 3840 bytes (10,00 ms) |
+| Headset (L80PRO) | P2 | 14:39:08 | mudo=True, volume 50% | 1000 | 997 | 0 | 0,3547 | 3840 bytes (10,00 ms) |
+| Headset (L80PRO) | P3 | 14:39:51 | mudo=False, volume 0% | 999 | 993 | 0 | 0,3599 | 3840 bytes (10,00 ms) |
+| Alto-falantes (Realtek(R) Audio) | P1 | 14:45:28 | mudo=False, volume 50% | 1000 | 997 | 0 | 0,5175 | 3840 bytes (10,00 ms) |
+| Alto-falantes (Realtek(R) Audio) | P2 | 14:46:28 | mudo=True, volume 50% | 999 | 996 | 0 | 0,5219 | 3840 bytes (10,00 ms) |
+| Alto-falantes (Realtek(R) Audio) | P3 | 14:47:19 | mudo=False, volume 0% | 999 | 993 | 0 | 0,6148 | 3840 bytes (10,00 ms) |
+
+Leitura:
+- No PC, o loopback do sistema **manteve sinal** com o dispositivo mudo e com volume 0, tanto no Realtek quanto no fone `Headset (L80PRO)`. No notebook (0.5) o mesmo teste zerou o sinal nos alto-falantes Realtek. O comportamento muda de máquina para máquina. É compatível com a hipótese da Microsoft sobre drivers mais novos (seção 0.5), mas a causa não foi isolada: os dois Realtek diferem na versão (6.0.9500.1 no notebook, 6.0.9700.1 no PC) e também na máquina.
+- A captura por processo manteve sinal em todos os casos, com 0 eventos marcados como silêncio e 3 a 6 eventos sem sinal por rodada, como no notebook (que esses eventos fiquem no início da captura é inferência, não medido por evento).
+- O maior intervalo entre eventos do loopback ficou em 64,07 a 64,16 ms, igual à faixa de 62 a 64 ms do notebook. Causa continua não investigada.
+- A decisão da 0.6 não muda: a captura por processo funcionou nas duas máquinas e nos dois drivers, e o loopback do sistema não é confiável com o dispositivo mudo (zera no notebook).
+
+Não verificado: se o som ficou audível ou não nas rodadas com mudo e volume 0 do PC (o Marcos não informou); o driver do `Headset (L80PRO)`; o PC com outras fontes além do Spotify.
+
+### Teste 4: captura por processo com outro aplicativo
+
+Máquina: `NOTEBOOK-MARCOS`, Windows 10.0.26300.0, 14:56 e 14:57, driver Realtek 6.0.9500.1, saída padrão `Alto-falantes (Realtek(R) Audio)`. Fonte: vídeo do YouTube no Chrome (aba "BRANDÃO85 - D&G"), 10 s por rodada, 48000 Hz, 2 canais, 32 bits float pedido.
+
+| Caso | Hora | PID excluído | Estado | Eventos | Com sinal | Marcados como silêncio | Pico | Buffer |
+|---|---|---|---|---|---|---|---|---|
+| P1 | 14:56:56 | 13700 | mudo=False, volume 50% | 938 | 935 | 0 | 0,6414 | 4096 bytes (10,67 ms) |
+| P2 | 14:57:25 | 10152 | mudo=True, volume 50% | 937 | 934 | 0 | 0,5248 | 4096 bytes (10,67 ms) |
+
+Leitura: com o Chrome tocando, a captura por processo manteve sinal com o dispositivo normal e com o dispositivo mudo, como com o Spotify. O caso de volume 0 (P3) não foi feito neste teste.
+
+Limites: o `ProcessLoopbackTest` captura tudo, menos o próprio processo, então este teste não isola o Chrome como única fonte. O Spotify aparece na barra de tarefas dos prints e não foi verificado se estava parado. Só o navegador foi medido além do Spotify. Teste de chamada (Meet) com captura por processo não foi feito.
 
 ## Decisão aberta: microfone com o VB-Cable na saída
 
@@ -180,3 +248,5 @@ Caminhos, em ordem de preferência, a decidir pelos testes:
 3. **Dois cabos inaceitáveis.** O microfone de retorno sai do MVP da versão 1.0, que já o trata como opcional.
 
 Estado (atualizado em 02/12/2026 com os casos P1 a P3): o caminho 1 está viável. A captura por processo manteve sinal com o dispositivo mudo e com volume 0 (seção da 0.6), então o VB-Cable fica só para o microfone e o conflito deixa de existir no desenho. O que continua não verificado: o teste do VB-Cable na 0.7 (tom no "CABLE Input", leitura no "CABLE output") e o uso do "CABLE output" como microfone em uma chamada real, que é da Etapa 4. Os caminhos 2 e 3 só voltam se a 0.7 ou a Etapa 4 mostrarem problema. Decisão aprovada pelo Marcos em 02/12/2026.
+
+Atualização de 03/12/2026: a chamada real da 0.7 foi feita (subseção "Chamada real"). O outro lado ouviu o tom e o notebook não o tocou. A saída padrão do Windows depois do teste não foi conferida. O caminho 1 segue de pé. O mic de retorno completo (aplicativo, perfil de saída e laço de retorno) continua sendo da Etapa 4.
