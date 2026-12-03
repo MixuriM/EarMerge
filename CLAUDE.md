@@ -1,0 +1,76 @@
+# EarMerge
+
+Aplicativo Windows em C# (.NET, NAudio, UDP) que junta o áudio de vários PCs em um único fone. O notebook é o emissor e o PC é o receptor. Projeto pessoal do Marcos, repositório público: `https://github.com/MixuriM/EarMerge`.
+
+## Fonte de verdade
+- Plano, escopo e etapas: cofre Obsidian `C:\Users\Marcos Castelli\Documents\Notas\EarMerge`. É **somente leitura**: só editar quando o Marcos pedir, nota por nota.
+- Medições e decisões da Etapa 0: `docs/etapa-0-resultados.md`. Consultar sob demanda, não ler por padrão.
+- Conflito entre o cofre e este arquivo: avisar o Marcos, não escolher sozinho. As decisões abaixo são mais recentes que partes do cofre (itens 0.2 e 0.6 da nota da Etapa 0 estão desatualizados).
+
+## Stack (travada, não questionar)
+- .NET 10 (SDK 10.0.404 em `global.json`, `rollForward: latestFeature`), C# 14, `Nullable` ligado, WPF para a janela.
+- NAudio 3.3.0, xUnit. Pacotes e versões centralizados em `Directory.Packages.props`; propriedades comuns em `Directory.Build.props`.
+- CI: GitHub Actions em `windows-latest` (job `build`: restaurar, compilar, testar).
+- Captura de áudio: `WasapiRecorderBuilder().WithProcessLoopback(pid, ExcludeTargetProcessTree)`, excluindo o próprio processo. `WasapiLoopbackCapture` está obsoleta no NAudio 3.3.0 e, nos alto-falantes Realtek do notebook, zera o sinal com o dispositivo mudo ou com volume 0 (medido na 0.5).
+- Silenciar a saída local: mudo do dispositivo (decisão da 0.6), ainda não implementado no app. Quando for: guardar o estado original e restaurá-lo ao parar, ao fechar e após queda.
+- VB-Cable: só para o microfone de retorno (Etapa 4). Nomes no Windows: `CABLE Input (VB-Audio Virtual Cable)` e `CABLE Output (VB-Audio Virtual Cable)`.
+
+## Estrutura e dependências
+```
+src/EarMerge.Core      lógica sem dependência de Windows (net10.0)
+src/EarMerge.Audio     captura e reprodução (net10.0-windows)
+src/EarMerge.Network   UDP e protocolo (net10.0)
+src/EarMerge.App       janela WPF (net10.0-windows)
+tests/EarMerge.Tests   xUnit
+tools/                 consoles de diagnóstico descartáveis
+docs/                  resultados e documentação
+scripts/               sync-branches.sh
+```
+- Core não referencia nada. Audio e Network referenciam só o Core. App referencia os três.
+- `tools/` é diagnóstico descartável (NetTest, LoopbackTest, ProcessLoopbackTest, CableTest). Não tem lógica de produção e nada de `src/` depende dele.
+- O `EarMerge.App` está só com a janela vazia. Captura, protocolo, jitter buffer e interface começam na Etapa 1 em diante.
+
+## Regras
+- Arquivos sempre com LF (`.gitattributes`: `* text=auto eol=lf`). Se o Visual Studio ou o `dotnet sln` gravar CRLF, converter antes do commit.
+- Repo público: nunca commitar segredo, chave, token, credencial nem dado pessoal. Nunca imprimir nem ler token ou senha. O `gh auth login` é do Marcos.
+- Documentação, comentários e commits em português do Brasil. Sem travessão (em dash): use vírgula, dois-pontos ou hífen.
+- Não inventar conteúdo técnico, comandos, versões nem números de medição.
+- **Não presumir resultado de teste real** (rede, mudo, VB-Cable, chamada, driver). Teste real é do Marcos: preparar o roteiro, receber os prints e registrar. O que não foi verificado vai escrito como "não verificado".
+- Todo resultado registrado em `docs/` leva data, máquina, versão do Windows e driver de áudio.
+- Windows mínimo a declarar no README e na Etapa 8: Windows 10 build 20348 ou superior, ou Windows 11. Só o build 10.0.26300 foi testado. O app deve checar a versão ao abrir e avisar.
+- O instalador do VB-Cable não é redistribuído: o app só abre a página oficial da VB-Audio. Ler a página de licenciamento antes da Etapa 4.
+- Não escrever fora de `Projetos_Dev\EarMerge`, exceto instalação aprovada ou edição do cofre pedida pelo Marcos.
+
+## Comandos
+Na raiz do repo, em PowerShell ou Git Bash:
+- Compilar: `dotnet build EarMerge.sln -c Release` (esperado: 0 avisos, 0 erros)
+- Testar: `dotnet test EarMerge.sln -c Release`
+- Rede UDP (0.4), no receptor `dotnet tools\NetTest\bin\Release\net10.0\NetTest.dll echo 50555` e no emissor `... NetTest.dll ping <ip> 50555 30`; precisa da regra de firewall `EarMerge NetTest UDP 50555` (entrada, UDP, perfil Privado, sub-rede local); remover com `Remove-NetFirewallRule -DisplayName "EarMerge NetTest UDP 50555"` (administrador)
+- Loopback do sistema (0.5): `dotnet tools\LoopbackTest\bin\Release\net10.0-windows\LoopbackTest.dll 10`
+- Captura por processo (0.6): `dotnet tools\ProcessLoopbackTest\bin\Release\net10.0-windows10.0.19041.0\ProcessLoopbackTest.dll 10`
+- VB-Cable (0.7): `dotnet tools\CableTest\bin\Release\net10.0-windows10.0.19041.0\CableTest.dll 5`; passa se houver eventos com sinal
+- Realinhar a `develop` depois de um merge na `main`: `scripts/sync-branches.sh`
+
+## Workflow
+- **Antes de qualquer alteração, conferir o ramo** (`git branch --show-current`). Trabalho sai da `develop`, em ramo curto: `feature/`, `fix/`, `docs/`, `chore/`. `hotfix/` sai da `main`. Nunca commitar direto na `main` nem na `develop`. Não há ramo `release/`.
+- Git local é livre dentro do repo: commits pequenos, uma ideia por commit, tipos `feat`, `fix`, `refactor`, `test`, `docs`, `chore`. Nunca `git add -A` nem `git add .`: adicionar arquivo por arquivo.
+- **Pedir confirmação ao Marcos, uma por ação, dizendo o que, onde e o comando exato, antes de:** criar repositório, `git push`, instalar qualquer ferramenta, marcar a rede como Privada, criar regra de firewall e qualquer ação que exija administrador. Autorização anterior não vale para a próxima.
+- Build e teste verdes antes de cada push, com a saída dos comandos como evidência.
+- Todo merge é por Pull Request com **Rebase and merge**: `gh pr merge <número> --rebase --delete-branch`. Nunca `--delete-branch` em PR cujo ramo de origem seja a `develop`. A exclusão automática de ramos do GitHub fica desligada (ela apagou a `develop` uma vez). Se a `develop` sumir: `git push origin origin/main:refs/heads/develop` e depois `scripts/sync-branches.sh`.
+- `main` protegida: check `build` obrigatório (`strict`), PR obrigatório, `enforce_admins`, sem force push, sem deleção. A `develop` fica desprotegida de propósito, porque o `sync-branches.sh` precisa de force push.
+- Em rebase os hashes mudam: hash de commit local não é definitivo.
+- Usar o e-mail noreply do GitHub nos commits (`105806291+MixuriM@users.noreply.github.com`), nunca o e-mail pessoal.
+- Planejar antes de criar vários arquivos de uma vez. Nada de Etapa 1 em diante sem o Marcos pedir.
+
+## Decisões fechadas (não reabrir)
+- .NET 10 em vez de .NET 8 (o .NET 8 saiu de suporte em 10/11/2026).
+- Repositório público desde o início. LICENSE adiada até a Etapa 8 (sem licença, todos os direitos reservados).
+- Git Flow, merge só com "Rebase and merge".
+- 0.6: mudo do dispositivo mais captura por processo. O VB-Cable não vai na saída do notebook, só no microfone.
+- Motivo da 0.6: no loopback do sistema, mudo e volume 0 zeram o sinal nos alto-falantes Realtek e mantêm no fone Bluetooth. A captura por processo manteve sinal nos dois (medido só no notebook, com o Spotify).
+
+## Pendências e riscos conhecidos
+- 0.7 parcial: o tom passou do `CABLE Input` ao `CABLE Output`, mas falta a chamada real com o outro lado ouvindo e a confirmação de que a saída padrão não mudou (roteiro na nota do cofre `EarMerge - Etapa 0 - O Que Falta Testar`).
+- Repetir o loopback e a captura por processo no PC (outro driver) é opcional.
+- Não verificado: mudo feito pelo próprio app, recuperação do mudo após queda, Windows abaixo do build 26300, latência do VB-Cable, outras fontes de áudio além do Spotify.
+- Notas do cofre a atualizar quando o Marcos mandar: itens 0.2 e 0.6 da Etapa 0, Etapa 1 (captura por processo), pré-requisitos e riscos da Etapa 4.
