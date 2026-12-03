@@ -488,3 +488,6 @@ $RECYCLE.BIN/
 
 # Plugin de memória do Claude Code (local)
 .remember/
+
+# Gravações de áudio de teste (podem ter voz e conteúdo privado)
+*.wav
