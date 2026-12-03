@@ -181,7 +181,7 @@ Observações do Marcos durante os 30 segundos:
 - No notebook, o tom não saiu nos alto-falantes.
 - O indicador de nível do microfone no Meet se mexeu nos dois lados (notebook e PC). Não se mexeu no teste de microfone que fica dentro do menu de três pontinhos do microfone no Meet. O Marcos acha que é normal. Não investigado.
 
-Resultado para o critério "VB-Cable validado como microfone em uma chamada de teste": o outro lado ouviu o tom e o notebook não o tocou. A saída padrão do Windows não foi conferida depois do teste, então esse ponto está **não verificado**. Pelo código, o `CableTest` abre os dispositivos por nome e não altera o padrão, e no Meet a saída seguiu em `Alto-falantes (Realtek(R) Audio)` durante a chamada, mas isso não substitui olhar a saída padrão em Configurações, Sistema, Som.
+Resultado para o critério "VB-Cable validado como microfone em uma chamada de teste": o outro lado ouviu o tom e o notebook não o tocou. A saída padrão do Windows foi conferida pelo Marcos às 15:12 de 03/12/2026, depois da chamada, na janela Som do Windows (prints enviados). Reprodução: `Alto-falantes (Realtek(R) Audio)` marcado como Dispositivo Padrão, com `CABLE Input` e `CABLE In 16ch` como "Pronta". Gravação: `Grupo de microfones (Realtek(R) Audio)` como Dispositivo Padrão, com `CABLE Output` como "Pronta". O Marcos relata que a troca só valeu dentro da chamada (Meet) e que o padrão do Windows não mudou. Os três pontos do critério foram atendidos.
 
 Limites: um notebook, um PC, uma chamada, um serviço de chamada (Meet). Latência não medida. Os 2990 de 4969 eventos com sinal (60 por cento) e os 492 de 998 da rodada de 02/12 (49 por cento) seguem sem causa investigada.
 
@@ -221,7 +221,9 @@ Leitura:
 - O maior intervalo entre eventos do loopback ficou em 64,07 a 64,16 ms, igual à faixa de 62 a 64 ms do notebook. Causa continua não investigada.
 - A decisão da 0.6 não muda: a captura por processo funcionou nas duas máquinas e nos dois drivers, e o loopback do sistema não é confiável com o dispositivo mudo (zera no notebook).
 
-Não verificado: se o som ficou audível ou não nas rodadas com mudo e volume 0 do PC (o Marcos não informou); o driver do `Headset (L80PRO)`; o PC com outras fontes além do Spotify.
+Confirmado pelo Marcos depois dos testes: nas rodadas do PC com mudo e com volume 0, o som não ficou audível (resultado esperado), e a captura manteve sinal.
+
+Não verificado: o driver do `Headset (L80PRO)` (o Marcos não informou); o PC com outras fontes além do Spotify.
 
 ### Teste 4: captura por processo com outro aplicativo
 
@@ -249,4 +251,4 @@ Caminhos, em ordem de preferência, a decidir pelos testes:
 
 Estado (atualizado em 02/12/2026 com os casos P1 a P3): o caminho 1 está viável. A captura por processo manteve sinal com o dispositivo mudo e com volume 0 (seção da 0.6), então o VB-Cable fica só para o microfone e o conflito deixa de existir no desenho. O que continua não verificado: o teste do VB-Cable na 0.7 (tom no "CABLE Input", leitura no "CABLE output") e o uso do "CABLE output" como microfone em uma chamada real, que é da Etapa 4. Os caminhos 2 e 3 só voltam se a 0.7 ou a Etapa 4 mostrarem problema. Decisão aprovada pelo Marcos em 02/12/2026.
 
-Atualização de 03/12/2026: a chamada real da 0.7 foi feita (subseção "Chamada real"). O outro lado ouviu o tom e o notebook não o tocou. A saída padrão do Windows depois do teste não foi conferida. O caminho 1 segue de pé. O mic de retorno completo (aplicativo, perfil de saída e laço de retorno) continua sendo da Etapa 4.
+Atualização de 03/12/2026: a chamada real da 0.7 foi feita (subseção "Chamada real"). O outro lado ouviu o tom e o notebook não o tocou. A saída padrão do Windows depois do teste foi conferida e não mudou. O caminho 1 segue de pé. O mic de retorno completo (aplicativo, perfil de saída e laço de retorno) continua sendo da Etapa 4.
