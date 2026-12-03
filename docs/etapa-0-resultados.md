@@ -144,7 +144,13 @@ Limites e o que não foi verificado:
 
 ## 0.7 VB-Cable
 
-Aguardando o Marcos. Instalação pelo site oficial `https://vb-audio.com/Cable/`, feita pelo Marcos: extrair todos os arquivos do zip, executar o setup como administrador e reiniciar.
+Escopo depois da decisão da 0.6: o VB-Cable só serve ao microfone de retorno (Etapa 4), não à saída do notebook.
+
+Ferramenta: `tools/CableTest`. Lista os dispositivos de reprodução e de gravação com o nome exato do Windows, toca um tom de 440 Hz no "CABLE Input" (ganho 0,25) e mede o sinal no "CABLE Output" por 5 s. Não muda dispositivo padrão nem volume. Sem o VB-Cable, termina com exit 1 e a mensagem "VB-Cable não encontrado" (verificado no notebook em 02/12/2026, que só tinha Alto-falantes e Grupo de microfones Realtek).
+
+Instalação pelo site oficial `https://vb-audio.com/Cable/`, feita pelo Marcos: extrair todos os arquivos do zip, executar o setup como administrador e reiniciar. Compilar: `dotnet build tools\CableTest\CableTest.csproj -c Release`. Rodar: `dotnet tools\CableTest\bin\Release\net10.0-windows10.0.19041.0\CableTest.dll 5`. Passou se o exit for 0 e houver eventos com sinal.
+
+Resultados: aguardando o Marcos.
 
 Fatos da página do fabricante, lidos em 02/12/2026: tudo que entra no "CABLE input" (dispositivo de reprodução) sai no "CABLE output" (dispositivo de gravação). O VB-CABLE básico é donationware. Os pacotes VB-CABLE A+B e C+D trazem mais dois cabos independentes cada, também donationware, para até 4 cabos. A página não traz o nome exato dos dispositivos no Windows, os valores em dinheiro nem os termos de redistribuição (ela remete à página "About Licensing / Distribution"). Conferir essa página antes da Etapa 8.
 
