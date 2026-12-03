@@ -134,13 +134,13 @@ Leitura:
 - O estado de mudo e volume foi mudado pelo Marcos no Windows. O estado lido pelo console confere com o caso. O mudo por código no app não foi testado.
 
 Limites e o que não foi verificado:
-- O Marcos não informou se o som ficou audível nos alto-falantes em P2 e P3. O estado mudo e volume 0 vem da leitura do console, não da escuta.
+- Confirmado pelo Marcos: nos alto-falantes, o som não ficou audível em P2 e P3 (resultado esperado), e a captura por processo manteve sinal.
 - Um notebook, um driver Realtek, um fone. Outros drivers de áudio não foram testados.
-- Windows: o notebook roda 10.0.26300. A Microsoft documenta a captura por processo a partir do build 20348 e o NAudio a partir do 19041. Versões mais antigas não foram testadas.
+- Windows: o notebook roda 10.0.26300. A Microsoft documenta a captura por processo a partir do build 20348 e o NAudio a partir do 19041. Versões mais antigas não foram testadas, e o Marcos não tem como testá-las.
 - O que acontece com o mudo do dispositivo se o app fechar de forma anormal não foi testado. O app terá de devolver o estado original.
 - Só o Spotify foi usado como fonte. Outros aplicativos (chamada, navegador) não foram medidos.
 
-**Decisão recomendada, aguardando o OK do Marcos:** silenciar a saída local por mudo do dispositivo, capturando por processo (`WithProcessLoopback`, excluindo o próprio processo). O VB-Cable deixa de ser exigido na saída do emissor. Isso substitui a decisão provisória acima, cuja primeira condição foi atendida. A segunda condição (teste da 0.7 com o VB-Cable como saída padrão) deixa de ser necessária para a saída. O VB-Cable continua necessário só para o microfone de retorno da Etapa 4.
+**Decisão aprovada pelo Marcos em 02/12/2026:** silenciar a saída local por mudo do dispositivo, capturando por processo (`WithProcessLoopback`, excluindo o próprio processo). O VB-Cable deixa de ser exigido na saída do emissor. Isso substitui a decisão provisória acima, cuja primeira condição foi atendida. A segunda condição (teste da 0.7 com o VB-Cable como saída padrão) deixa de ser necessária para a saída. O VB-Cable continua necessário só para o microfone de retorno da Etapa 4.
 
 ## 0.7 VB-Cable
 
@@ -159,4 +159,4 @@ Caminhos, em ordem de preferência, a decidir pelos testes:
 2. **Captura por processo não funciona.** A saída padrão vai para um cabo e o microfone usa outro. Isso exige dois cabos virtuais (o pacote A+B, donationware) e documentar isso na Etapa 8.
 3. **Dois cabos inaceitáveis.** O microfone de retorno sai do MVP da versão 1.0, que já o trata como opcional.
 
-Estado (atualizado em 02/12/2026 com os casos P1 a P3): o caminho 1 está viável. A captura por processo manteve sinal com o dispositivo mudo e com volume 0 (seção da 0.6), então o VB-Cable fica só para o microfone e o conflito deixa de existir no desenho. O que continua não verificado: o teste do VB-Cable na 0.7 (tom no "CABLE Input", leitura no "CABLE output") e o uso do "CABLE output" como microfone em uma chamada real, que é da Etapa 4. Os caminhos 2 e 3 só voltam se a 0.7 ou a Etapa 4 mostrarem problema. Aguarda o OK do Marcos para fechar como decisão.
+Estado (atualizado em 02/12/2026 com os casos P1 a P3): o caminho 1 está viável. A captura por processo manteve sinal com o dispositivo mudo e com volume 0 (seção da 0.6), então o VB-Cable fica só para o microfone e o conflito deixa de existir no desenho. O que continua não verificado: o teste do VB-Cable na 0.7 (tom no "CABLE Input", leitura no "CABLE output") e o uso do "CABLE output" como microfone em uma chamada real, que é da Etapa 4. Os caminhos 2 e 3 só voltam se a 0.7 ou a Etapa 4 mostrarem problema. Decisão aprovada pelo Marcos em 02/12/2026.
