@@ -5,7 +5,7 @@ Aplicativo Windows em C# (.NET, NAudio, UDP) que junta o áudio de vários PCs e
 ## Fonte de verdade
 - Plano, escopo e etapas: cofre Obsidian `C:\Users\Marcos Castelli\Documents\Notas\EarMerge`. É **somente leitura**: só editar quando o Marcos pedir, nota por nota.
 - Medições e decisões da Etapa 0: `docs/etapa-0-resultados.md`. Consultar sob demanda, não ler por padrão.
-- Conflito entre o cofre e este arquivo: avisar o Marcos, não escolher sozinho. O cofre foi atualizado em 02/12/2026 com as decisões abaixo (Etapas 0, 1, 2, 4 e 8, Escopo, Arquitetura, Stack, Riscos, Plano e Distribuição). Itens ainda abertos: guia `EarMerge - Etapa 0 - O Que Falta Testar`.
+- Conflito entre o cofre e este arquivo: avisar o Marcos, não escolher sozinho. O cofre foi atualizado em 02/12/2026 com as decisões abaixo (Etapas 0, 1, 2, 4 e 8, Escopo, Arquitetura, Stack, Riscos, Plano e Distribuição). A pasta `05 - Testes` do cofre (criada em 03/12/2026) tem `EarMerge - Testes Realizados` (todos os testes feitos) e `EarMerge - Testes Opcionais Pendentes` (os que ainda faltam, com passo a passo). A nota antiga `EarMerge - Etapa 0 - O Que Falta Testar` foi apagada a pedido do Marcos.
 
 ## Stack (travada, não questionar)
 - .NET 10 (SDK 10.0.404 em `global.json`, `rollForward: latestFeature`), C# 14, `Nullable` ligado, WPF para a janela.
@@ -74,4 +74,4 @@ Na raiz do repo, em PowerShell ou Git Bash:
 - 0.7 testada em 03/12/2026 (`docs/etapa-0-resultados.md`): na chamada real no Meet, o outro lado ouviu o tom do `CABLE Output`, o notebook não o tocou e a saída e o microfone padrão do Windows não mudaram (conferido na janela Som). O uso real pelo app é da Etapa 4.
 - Testes opcionais feitos em 03/12/2026: no PC (Realtek 6.0.9700.1 e fone Headset L80PRO) o loopback do sistema manteve sinal com mudo e volume 0, ao contrário do notebook; a captura por processo manteve sinal nos dois. No notebook, a captura por processo também manteve sinal com o Chrome tocando (mudo e normal).
 - Não verificado: mudo feito pelo próprio app, recuperação do mudo após queda, Windows abaixo do build 26300, latência do VB-Cable, causa do chiado no fim do tom, volume 0 com o Chrome, chamada com a captura por processo ativa.
-- Cofre (atualizado em 02/12/2026) ainda marca a 0.7 como pendente e a nota da Etapa 0 não tem os resultados de 03/12/2026. Atualizar o item 0.7 e o "Estado" só quando o Marcos pedir edição do cofre.
+- Cofre atualizado em 03/12/2026: a 0.7 e o "Estado" da Etapa 0 já refletem os testes. Testes opcionais ainda não feitos: Chrome sozinho com os três estados, captura por processo com chamada ativa, driver do Headset (L80PRO), chiado no fim do tom, outro aplicativo de chamada (lista em `05 - Testes` do cofre).
