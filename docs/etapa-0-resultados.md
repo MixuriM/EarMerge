@@ -100,7 +100,7 @@ Limites e o que não foi verificado:
 
 ## 0.6 Decisão sobre silenciar a saída local
 
-**Decisão provisória (02/12/2026, Marcos):** como nos alto-falantes Realtek do notebook o mudo e o volume 0 zeram o loopback, silenciar o dispositivo por código não serve como método principal. Pela regra da nota, a saída padrão do notebook passa a ser o VB-Cable, e o VB-Cable passa a ser exigido no emissor. Impacto a registrar no escopo e na Etapa 8.
+**Decisão provisória (02/12/2026, Marcos). Superada pela recomendação no fim da seção "Captura por processo":** como nos alto-falantes Realtek do notebook o mudo e o volume 0 zeram o loopback, silenciar o dispositivo por código não serve como método principal. Pela regra da nota, a saída padrão do notebook passa a ser o VB-Cable, e o VB-Cable passa a ser exigido no emissor. Impacto a registrar no escopo e na Etapa 8.
 
 A decisão fica **condicionada a dois testes ainda não feitos**:
 1. Captura por processo (seção abaixo): se ela continuar com sinal com o dispositivo mudo, o VB-Cable deixa de ser necessário na saída e a decisão muda.
@@ -116,7 +116,31 @@ Requisito de Windows: a documentação da Microsoft diz Windows 10 build 20348 o
 
 Teste de fumaça (sem fonte de áudio definida, não vale como resultado): 300 eventos em 3 s, buffer de 10 ms, 48000 Hz pedido, pico 0.
 
-Resultados: aguardando o Marcos.
+Resultados (02/12/2026, 21:50 a 21:55, `NOTEBOOK-MARCOS`, Windows 10.0.26300, driver Realtek 6.0.9500.1 nos alto-falantes, Spotify tocando, 10 s por rodada, 48000 Hz, 2 canais, 32 bits float pedido):
+
+| Caso | Saída padrão | Estado lido | Eventos | Com sinal | Marcados como silêncio | Pico | Buffer |
+|---|---|---|---|---|---|---|---|
+| P1 | Alto-falantes (Realtek) | mudo=False, volume 50% | 937 | 934 | 0 | 0,4855 | 4096 bytes (10,67 ms) |
+| P2 | Alto-falantes (Realtek) | mudo=True, volume 50% | 938 | 935 | 0 | 0,4889 | 4096 bytes (10,67 ms) |
+| P3 | Alto-falantes (Realtek) | mudo=False, volume 0% | 936 | 930 | 0 | 0,4845 | 4096 bytes (10,67 ms) |
+| P1 fone | Fone Bluetooth (i2GO Air Buds 400) | mudo=False, volume 50% | 999 | 996 | 0 | 0,4683 | 3840 bytes (10,00 ms) |
+| P2 fone | Fone Bluetooth | mudo=True, volume 50% | 1000 | 997 | 0 | 0,4683 | 3840 bytes (10,00 ms) |
+| P3 fone | Fone Bluetooth | mudo=False, volume 0% | 999 | 993 | 0 | 0,4679 | 3840 bytes (10,00 ms) |
+
+Leitura:
+- A captura por processo manteve sinal em todos os casos, inclusive com o dispositivo mudo e com volume 0, nos alto-falantes Realtek e no Bluetooth. Os 3 a 6 eventos sem sinal por rodada ficam no início da captura (inferência, não medido por evento).
+- Com o loopback do sistema (0.5), os mesmos alto-falantes davam zero com mudo e com volume 0. A captura por processo escapa disso.
+- O pico fica perto de 0,48 com volume 0%, 50% e mudo. Isso indica que a captura por processo vem antes do volume e do mudo do dispositivo (inferência a partir do pico: as rodadas de P1 a P3 usaram a mesma música nos alto-falantes e outra música no fone).
+- O estado de mudo e volume foi mudado pelo Marcos no Windows. O estado lido pelo console confere com o caso. O mudo por código no app não foi testado.
+
+Limites e o que não foi verificado:
+- O Marcos não informou se o som ficou audível nos alto-falantes em P2 e P3. O estado mudo e volume 0 vem da leitura do console, não da escuta.
+- Um notebook, um driver Realtek, um fone. Outros drivers de áudio não foram testados.
+- Windows: o notebook roda 10.0.26300. A Microsoft documenta a captura por processo a partir do build 20348 e o NAudio a partir do 19041. Versões mais antigas não foram testadas.
+- O que acontece com o mudo do dispositivo se o app fechar de forma anormal não foi testado. O app terá de devolver o estado original.
+- Só o Spotify foi usado como fonte. Outros aplicativos (chamada, navegador) não foram medidos.
+
+**Decisão recomendada, aguardando o OK do Marcos:** silenciar a saída local por mudo do dispositivo, capturando por processo (`WithProcessLoopback`, excluindo o próprio processo). O VB-Cable deixa de ser exigido na saída do emissor. Isso substitui a decisão provisória acima, cuja primeira condição foi atendida. A segunda condição (teste da 0.7 com o VB-Cable como saída padrão) deixa de ser necessária para a saída. O VB-Cable continua necessário só para o microfone de retorno da Etapa 4.
 
 ## 0.7 VB-Cable
 
@@ -131,8 +155,8 @@ O mesmo cabo não pode servir às duas funções ao mesmo tempo:
 - **Microfone:** se o aplicativo de chamada usar o "CABLE output" como microfone, quem está na chamada ouviria a música e a própria voz de volta.
 
 Caminhos, em ordem de preferência, a decidir pelos testes:
-1. **Captura por processo funciona com o dispositivo mudo.** O VB-Cable sai da saída. O app muta o dispositivo e captura por processo, excluindo o próprio processo. O VB-Cable fica só para o microfone, sem conflito, e a Etapa 4 segue como está. Depende de a captura por processo manter sinal com o dispositivo mudo e com volume 0 (casos P2 e P3).
+1. **Captura por processo funciona com o dispositivo mudo (confirmado nos casos P1 a P3).** O VB-Cable sai da saída. O app muta o dispositivo e captura por processo, excluindo o próprio processo. O VB-Cable fica só para o microfone, sem conflito, e a Etapa 4 segue como está. Depende de a captura por processo manter sinal com o dispositivo mudo e com volume 0 (casos P2 e P3).
 2. **Captura por processo não funciona.** A saída padrão vai para um cabo e o microfone usa outro. Isso exige dois cabos virtuais (o pacote A+B, donationware) e documentar isso na Etapa 8.
 3. **Dois cabos inaceitáveis.** O microfone de retorno sai do MVP da versão 1.0, que já o trata como opcional.
 
-Estado: aberta, depende da captura por processo (seção da 0.6) e do teste da 0.7.
+Estado (atualizado em 02/12/2026 com os casos P1 a P3): o caminho 1 está viável. A captura por processo manteve sinal com o dispositivo mudo e com volume 0 (seção da 0.6), então o VB-Cable fica só para o microfone e o conflito deixa de existir no desenho. O que continua não verificado: o teste do VB-Cable na 0.7 (tom no "CABLE Input", leitura no "CABLE output") e o uso do "CABLE output" como microfone em uma chamada real, que é da Etapa 4. Os caminhos 2 e 3 só voltam se a 0.7 ou a Etapa 4 mostrarem problema. Aguarda o OK do Marcos para fechar como decisão.
