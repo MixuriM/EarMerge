@@ -71,7 +71,7 @@ Na raiz do repo, em PowerShell ou Git Bash:
 - Motivo da 0.6: no loopback do sistema, mudo e volume 0 zeram o sinal nos alto-falantes Realtek e mantêm no fone Bluetooth. A captura por processo manteve sinal nos dois (medido no notebook com o Spotify e com o Chrome, e no PC com o Spotify). No PC o loopback do sistema não zerou: o comportamento varia por máquina e driver.
 
 ## Pendências e riscos conhecidos
-- 0.7 testada em 03/12/2026 (`docs/etapa-0-resultados.md`): na chamada real no Meet, o outro lado ouviu o tom do `CABLE Output` e o notebook não o tocou. Falta só conferir a saída padrão do Windows depois do teste (não verificado).
+- 0.7 testada em 03/12/2026 (`docs/etapa-0-resultados.md`): na chamada real no Meet, o outro lado ouviu o tom do `CABLE Output`, o notebook não o tocou e a saída e o microfone padrão do Windows não mudaram (conferido na janela Som). O uso real pelo app é da Etapa 4.
 - Testes opcionais feitos em 03/12/2026: no PC (Realtek 6.0.9700.1 e fone Headset L80PRO) o loopback do sistema manteve sinal com mudo e volume 0, ao contrário do notebook; a captura por processo manteve sinal nos dois. No notebook, a captura por processo também manteve sinal com o Chrome tocando (mudo e normal).
 - Não verificado: mudo feito pelo próprio app, recuperação do mudo após queda, Windows abaixo do build 26300, latência do VB-Cable, causa do chiado no fim do tom, volume 0 com o Chrome, chamada com a captura por processo ativa.
 - Cofre (atualizado em 02/12/2026) ainda marca a 0.7 como pendente e a nota da Etapa 0 não tem os resultados de 03/12/2026. Atualizar o item 0.7 e o "Estado" só quando o Marcos pedir edição do cofre.
