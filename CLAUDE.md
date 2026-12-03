@@ -68,10 +68,10 @@ Na raiz do repo, em PowerShell ou Git Bash:
 - Repositório público desde o início. LICENSE adiada até a Etapa 8 (sem licença, todos os direitos reservados).
 - Git Flow, merge só com "Rebase and merge".
 - 0.6: mudo do dispositivo mais captura por processo. O VB-Cable não vai na saída do notebook, só no microfone.
-- Motivo da 0.6: no loopback do sistema, mudo e volume 0 zeram o sinal nos alto-falantes Realtek e mantêm no fone Bluetooth. A captura por processo manteve sinal nos dois (medido só no notebook, com o Spotify).
+- Motivo da 0.6: no loopback do sistema, mudo e volume 0 zeram o sinal nos alto-falantes Realtek e mantêm no fone Bluetooth. A captura por processo manteve sinal nos dois (medido no notebook com o Spotify e com o Chrome, e no PC com o Spotify). No PC o loopback do sistema não zerou: o comportamento varia por máquina e driver.
 
 ## Pendências e riscos conhecidos
-- 0.7 parcial: o tom passou do `CABLE Input` ao `CABLE Output`, mas falta a chamada real com o outro lado ouvindo e a confirmação de que a saída padrão não mudou (roteiro na nota do cofre `EarMerge - Etapa 0 - O Que Falta Testar`).
-- Repetir o loopback e a captura por processo no PC (outro driver) é opcional.
-- Não verificado: mudo feito pelo próprio app, recuperação do mudo após queda, Windows abaixo do build 26300, latência do VB-Cable, outras fontes de áudio além do Spotify.
-- Cofre atualizado em 02/12/2026. A 0.7 continua marcada como pendente lá até o Marcos mandar os testes 1 e 2; ao receber, atualizar o item 0.7 e o "Estado" da nota da Etapa 0 (só se o Marcos pedir edição do cofre).
+- 0.7 testada em 03/12/2026 (`docs/etapa-0-resultados.md`): na chamada real no Meet, o outro lado ouviu o tom do `CABLE Output` e o notebook não o tocou. Falta só conferir a saída padrão do Windows depois do teste (não verificado).
+- Testes opcionais feitos em 03/12/2026: no PC (Realtek 6.0.9700.1 e fone Headset L80PRO) o loopback do sistema manteve sinal com mudo e volume 0, ao contrário do notebook; a captura por processo manteve sinal nos dois. No notebook, a captura por processo também manteve sinal com o Chrome tocando (mudo e normal).
+- Não verificado: mudo feito pelo próprio app, recuperação do mudo após queda, Windows abaixo do build 26300, latência do VB-Cable, causa do chiado no fim do tom, volume 0 com o Chrome, chamada com a captura por processo ativa.
+- Cofre (atualizado em 02/12/2026) ainda marca a 0.7 como pendente e a nota da Etapa 0 não tem os resultados de 03/12/2026. Atualizar o item 0.7 e o "Estado" só quando o Marcos pedir edição do cofre.
