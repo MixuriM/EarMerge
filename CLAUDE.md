@@ -68,6 +68,7 @@ Na raiz do repo, em PowerShell ou Git Bash:
 - Repositório público desde o início. LICENSE adiada até a Etapa 8 (sem licença, todos os direitos reservados).
 - Git Flow, merge só com "Rebase and merge".
 - 0.6: mudo do dispositivo mais captura por processo. O VB-Cable não vai na saída do notebook, só no microfone.
+- Etapa 1, formato fixo (D1): a captura por processo pede sempre 48000 Hz, 2 canais, float 32 bits. Sem downmix 5.1/7.1, mono, 44,1 kHz nem reamostragem (substitui a tarefa 1.2 da nota). Rever só se a parte 2 mostrar áudio ruim. Parte 1 feita (conversor, fragmentador, silêncio e medidor no Core); a parte 2 (classe de captura no Audio, `tools/CaptureTest`, WAV e testes reais) não foi feita.
 - Motivo da 0.6: no loopback do sistema, mudo e volume 0 zeram o sinal nos alto-falantes Realtek e mantêm no fone Bluetooth. A captura por processo manteve sinal nos dois (medido no notebook com o Spotify e com o Chrome, e no PC com o Spotify). No PC o loopback do sistema não zerou: o comportamento varia por máquina e driver.
 
 ## Pendências e riscos conhecidos
