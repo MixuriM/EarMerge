@@ -5,7 +5,7 @@ Aplicativo Windows em C# (.NET, NAudio, UDP) que junta o áudio de vários PCs e
 ## Fonte de verdade
 - Plano, escopo e etapas: cofre Obsidian `C:\Users\Marcos Castelli\Documents\Notas\EarMerge`. É **somente leitura**: só editar quando o Marcos pedir, nota por nota.
 - Medições e decisões da Etapa 0: `docs/etapa-0-resultados.md`. Consultar sob demanda, não ler por padrão.
-- Conflito entre o cofre e este arquivo: avisar o Marcos, não escolher sozinho. As decisões abaixo são mais recentes que partes do cofre (itens 0.2 e 0.6 da nota da Etapa 0 estão desatualizados).
+- Conflito entre o cofre e este arquivo: avisar o Marcos, não escolher sozinho. O cofre foi atualizado em 02/12/2026 com as decisões abaixo (Etapas 0, 1, 2, 4 e 8, Escopo, Arquitetura, Stack, Riscos, Plano e Distribuição). Itens ainda abertos: guia `EarMerge - Etapa 0 - O Que Falta Testar`.
 
 ## Stack (travada, não questionar)
 - .NET 10 (SDK 10.0.404 em `global.json`, `rollForward: latestFeature`), C# 14, `Nullable` ligado, WPF para a janela.
@@ -73,4 +73,4 @@ Na raiz do repo, em PowerShell ou Git Bash:
 - 0.7 parcial: o tom passou do `CABLE Input` ao `CABLE Output`, mas falta a chamada real com o outro lado ouvindo e a confirmação de que a saída padrão não mudou (roteiro na nota do cofre `EarMerge - Etapa 0 - O Que Falta Testar`).
 - Repetir o loopback e a captura por processo no PC (outro driver) é opcional.
 - Não verificado: mudo feito pelo próprio app, recuperação do mudo após queda, Windows abaixo do build 26300, latência do VB-Cable, outras fontes de áudio além do Spotify.
-- Notas do cofre a atualizar quando o Marcos mandar: itens 0.2 e 0.6 da Etapa 0, Etapa 1 (captura por processo), pré-requisitos e riscos da Etapa 4.
+- Cofre atualizado em 02/12/2026. A 0.7 continua marcada como pendente lá até o Marcos mandar os testes 1 e 2; ao receber, atualizar o item 0.7 e o "Estado" da nota da Etapa 0 (só se o Marcos pedir edição do cofre).
