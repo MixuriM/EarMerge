@@ -150,7 +150,21 @@ Ferramenta: `tools/CableTest`. Lista os dispositivos de reprodução e de grava�
 
 Instalação pelo site oficial `https://vb-audio.com/Cable/`, feita pelo Marcos: extrair todos os arquivos do zip, executar o setup como administrador e reiniciar. Compilar: `dotnet build tools\CableTest\CableTest.csproj -c Release`. Rodar: `dotnet tools\CableTest\bin\Release\net10.0-windows10.0.19041.0\CableTest.dll 5`. Passou se o exit for 0 e houver eventos com sinal.
 
-Resultados: aguardando o Marcos.
+Resultados (02/12/2026, 22:13, `NOTEBOOK-MARCOS`, Windows 10.0.26300, VB-CABLE instalado pelo Marcos com reinício, ramo `feature/etapa-0-cabletest`):
+
+Dispositivos como o Windows os lista:
+- Reprodução: `Alto-falantes (Realtek(R) Audio)`, `CABLE In 16ch (VB-Audio Virtual Cable)`, `CABLE Input (VB-Audio Virtual Cable)`.
+- Gravação: `CABLE Output (VB-Audio Virtual Cable)`, `Grupo de microfones (Realtek(R) Audio)`.
+
+Tom de 440 Hz, ganho 0,25, 5 s: 998 eventos de dados no "CABLE Output", 492 com sinal, pico máximo 0,2500 (igual ao ganho). O sinal passou do "CABLE Input" para o "CABLE Output".
+
+Limites e o que não foi verificado:
+- Só 492 de 998 eventos tiveram sinal. A causa não foi investigada (hipótese não testada: o início da reprodução atrasa em relação ao início da gravação, ou o cabo entrega pacotes vazios entre blocos de áudio).
+- O código de saída do processo não aparece no print. O critério "sinal presente" foi atendido.
+- A latência do cabo não foi medida.
+- O uso do "CABLE Output" como microfone em uma chamada real não foi testado. É da Etapa 4.
+- O pacote instalado criou também o dispositivo `CABLE In 16ch`. Não foi investigado se faz parte do mesmo instalador ou de outro pacote.
+- Um notebook, uma versão do driver do VB-Cable (versão não anotada).
 
 Fatos da página do fabricante, lidos em 02/12/2026: tudo que entra no "CABLE input" (dispositivo de reprodução) sai no "CABLE output" (dispositivo de gravação). O VB-CABLE básico é donationware. Os pacotes VB-CABLE A+B e C+D trazem mais dois cabos independentes cada, também donationware, para até 4 cabos. A página não traz o nome exato dos dispositivos no Windows, os valores em dinheiro nem os termos de redistribuição (ela remete à página "About Licensing / Distribution"). Conferir essa página antes da Etapa 8.
 
