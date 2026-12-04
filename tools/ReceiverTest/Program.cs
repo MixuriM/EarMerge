@@ -8,7 +8,7 @@ using EarMerge.Network;
 
 // Receptor da Etapa 2. Não faz parte do app.
 // Uso: ReceiverTest list
-//      ReceiverTest [porta] [identificador da saída] [--sem-audio]   (Ctrl+C para parar)
+//      ReceiverTest [porta] [identificador da saída] [--sem-audio] [--segundos N]   (Ctrl+C para parar; --segundos para depois de N segundos, útil em roteiro)
 // Escuta o UDP, conta pacotes pela sequência e toca o canal 1 na saída escolhida (padrão se omitida).
 // --sem-audio só conta pacotes, sem abrir nenhuma saída: use para testar na mesma máquina do emissor (com áudio haveria laço).
 // Fila só de prova (D7): sem pré-enchimento nem correção de drift. Volume, mudo e dispositivo padrão do Windows nunca são alterados.
@@ -16,7 +16,16 @@ using EarMerge.Network;
 Console.OutputEncoding = System.Text.Encoding.UTF8;
 
 var noAudio = args.Contains("--sem-audio");
-var positional = args.Where(a => a != "--sem-audio").ToArray();
+var maxSeconds = 0;
+var positionalList = new List<string>();
+for (var i = 0; i < args.Length; i++)
+{
+    if (args[i] == "--sem-audio") continue;
+    if (args[i] == "--segundos" && i + 1 < args.Length && int.TryParse(args[i + 1], out maxSeconds) && maxSeconds > 0) i++;
+    else positionalList.Add(args[i]);
+}
+
+var positional = positionalList.ToArray();
 
 if (positional.Length > 0 && positional[0] == "list")
 {
@@ -35,7 +44,7 @@ if (positional.Length > 0 && positional[0] == "list")
 var port = PacketHeader.DefaultPort;
 if (positional.Length > 0 && (!int.TryParse(positional[0], out port) || port is < 1 or > 65535) || positional.Length > 2)
 {
-    Console.WriteLine("uso: ReceiverTest list | ReceiverTest [porta] [identificador da saída] [--sem-audio]");
+    Console.WriteLine("uso: ReceiverTest list | ReceiverTest [porta] [identificador da saída] [--sem-audio] [--segundos N]");
     return 2;
 }
 
@@ -140,6 +149,7 @@ for (var t = 1; ; t++)
 
     Console.WriteLine($"t={t} s: recebidos {received - lastReceived} (total {received}), perdidos {stats.Lost}, fora de ordem {stats.OutOfOrder}, inválidos {stats.Invalid}, {queue}");
     lastReceived = received;
+    if (maxSeconds > 0 && t >= maxSeconds) break;
 }
 
 var clockSeconds = (Stopwatch.GetTimestamp() - start) / (double)Stopwatch.Frequency;
