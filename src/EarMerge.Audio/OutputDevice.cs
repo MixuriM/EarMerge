@@ -21,4 +21,18 @@ public sealed record OutputDeviceInfo(string Id, string Name, string MixFormat)
         var encoding = mix is WaveFormatExtensible extensible ? extensible.ToStandardWaveFormat().Encoding : mix.Encoding;
         return new OutputDeviceInfo(device.ID, device.FriendlyName, $"{mix.SampleRate} Hz, {mix.Channels} canais, {mix.BitsPerSample} bits {encoding}");
     }
+
+    /// <summary>Identificadores das saídas ativas, para o usuário escolher. Só leitura.</summary>
+    public static IReadOnlyList<OutputDeviceInfo> ListActive()
+    {
+        using var enumerator = new MMDeviceEnumerator();
+        var ids = new List<string>();
+        foreach (var device in enumerator.EnumerateAudioEndPoints(DataFlow.Render, DeviceState.Active))
+        {
+            ids.Add(device.ID);
+            device.Dispose();
+        }
+
+        return ids.Select(id => Resolve(id)).ToList();
+    }
 }
