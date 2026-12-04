@@ -50,13 +50,13 @@ Na raiz do repo, em PowerShell ou Git Bash:
 - Captura por processo (0.6): `dotnet tools\ProcessLoopbackTest\bin\Release\net10.0-windows10.0.19041.0\ProcessLoopbackTest.dll 10`
 - VB-Cable (0.7): `dotnet tools\CableTest\bin\Release\net10.0-windows10.0.19041.0\CableTest.dll 5`; passa se houver eventos com sinal
 - Captura da Etapa 1: `dotnet tools\CaptureTest\bin\Release\net10.0-windows10.0.19041.0\CaptureTest.dll <segundos> [caminho.wav ou -] [identificador da saída]`; o WAV (até 120 s, gravado ao fim) vai para `%TEMP%\EarMerge`, nunca para o repositório
-- Realinhar a `develop` depois de um merge na `main`: `scripts/sync-branches.sh`
+- Realinhar a `develop` depois de um merge na `main`: `scripts/sync-branches.sh` (sem pedir confirmação, autorizado pelo Marcos em 04/12/2026: rodar logo depois de cada merge de `develop` para `main` e conferir com `git ls-remote --heads origin main develop`)
 
 ## Workflow
 - **Antes de qualquer alteração, conferir o ramo** (`git branch --show-current`). Trabalho sai da `develop`, em ramo curto: `feature/`, `fix/`, `docs/`, `chore/`. `hotfix/` sai da `main`. Nunca commitar direto na `main` nem na `develop`. Não há ramo `release/`.
 - Git local é livre dentro do repo: commits pequenos, uma ideia por commit, tipos `feat`, `fix`, `refactor`, `test`, `docs`, `chore`. Nunca `git add -A` nem `git add .`: adicionar arquivo por arquivo.
 - **Sem pedir confirmação (autorizado pelo Marcos em 02/12/2026), para ramo de trabalho indo para a `develop`:** `git push -u origin <ramo>`, `gh pr create --base develop`, `gh pr checks --watch` e `gh pr merge <número> --rebase --delete-branch`. Antes do push, build e teste verdes com a saída como evidência. Se o CI falhar, parar e investigar, não juntar.
-- **Pedir confirmação ao Marcos, uma por ação, dizendo o que, onde e o comando exato, antes de:** qualquer PR ou merge de `develop` para `main` (e o `scripts/sync-branches.sh` que vem depois), criar repositório, instalar qualquer ferramenta, marcar a rede como Privada, criar regra de firewall e qualquer ação que exija administrador. Autorização anterior não vale para a próxima.
+- **Pedir confirmação ao Marcos, uma por ação, dizendo o que, onde e o comando exato, antes de:** qualquer PR ou merge de `develop` para `main`, criar repositório, instalar qualquer ferramenta, marcar a rede como Privada, criar regra de firewall e qualquer ação que exija administrador. Autorização anterior não vale para a próxima.
 - Build e teste verdes antes de cada push, com a saída dos comandos como evidência.
 - Todo merge é por Pull Request com **Rebase and merge**: `gh pr merge <número> --rebase --delete-branch`. Nunca `--delete-branch` em PR cujo ramo de origem seja a `develop`. A exclusão automática de ramos do GitHub fica desligada (ela apagou a `develop` uma vez). Se a `develop` sumir: `git push origin origin/main:refs/heads/develop` e depois `scripts/sync-branches.sh`.
 - `main` protegida: check `build` obrigatório (`strict`), PR obrigatório, `enforce_admins`, sem force push, sem deleção. A `develop` fica desprotegida de propósito, porque o `sync-branches.sh` precisa de force push.
