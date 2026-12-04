@@ -18,17 +18,17 @@ Aplicativo Windows em C# (.NET, NAudio, UDP) que junta o áudio de vários PCs e
 ## Estrutura e dependências
 ```
 src/EarMerge.Core      lógica sem dependência de Windows (net10.0)
-src/EarMerge.Audio     captura e reprodução (net10.0-windows)
+src/EarMerge.Audio     captura e reprodução (net10.0-windows10.0.19041.0)
 src/EarMerge.Network   UDP e protocolo (net10.0)
-src/EarMerge.App       janela WPF (net10.0-windows)
+src/EarMerge.App       janela WPF (net10.0-windows10.0.19041.0)
 tests/EarMerge.Tests   xUnit
 tools/                 consoles de diagnóstico descartáveis
 docs/                  resultados e documentação
 scripts/               sync-branches.sh
 ```
 - Core não referencia nada. Audio e Network referenciam só o Core. App referencia os três.
-- `tools/` é diagnóstico descartável (NetTest, LoopbackTest, ProcessLoopbackTest, CableTest). Não tem lógica de produção e nada de `src/` depende dele.
-- O `EarMerge.App` está só com a janela vazia. Captura, protocolo, jitter buffer e interface começam na Etapa 1 em diante.
+- `tools/` é diagnóstico descartável (NetTest, LoopbackTest, ProcessLoopbackTest, CableTest, CaptureTest). Não tem lógica de produção e nada de `src/` depende dele.
+- O `EarMerge.App` está só com a janela vazia. Protocolo, jitter buffer e interface começam na Etapa 2 em diante. A captura está no `EarMerge.Audio` (`SystemAudioCapture`, `OutputDeviceInfo`) e só o `tools/CaptureTest` a usa.
 
 ## Regras
 - Arquivos sempre com LF (`.gitattributes`: `* text=auto eol=lf`). Se o Visual Studio ou o `dotnet sln` gravar CRLF, converter antes do commit.
@@ -49,6 +49,7 @@ Na raiz do repo, em PowerShell ou Git Bash:
 - Loopback do sistema (0.5): `dotnet tools\LoopbackTest\bin\Release\net10.0-windows\LoopbackTest.dll 10`
 - Captura por processo (0.6): `dotnet tools\ProcessLoopbackTest\bin\Release\net10.0-windows10.0.19041.0\ProcessLoopbackTest.dll 10`
 - VB-Cable (0.7): `dotnet tools\CableTest\bin\Release\net10.0-windows10.0.19041.0\CableTest.dll 5`; passa se houver eventos com sinal
+- Captura da Etapa 1: `dotnet tools\CaptureTest\bin\Release\net10.0-windows10.0.19041.0\CaptureTest.dll <segundos> [caminho.wav ou -] [identificador da saída]`; o WAV (até 120 s, gravado ao fim) vai para `%TEMP%\EarMerge`, nunca para o repositório
 - Realinhar a `develop` depois de um merge na `main`: `scripts/sync-branches.sh`
 
 ## Workflow
@@ -68,11 +69,13 @@ Na raiz do repo, em PowerShell ou Git Bash:
 - Repositório público desde o início. LICENSE adiada até a Etapa 8 (sem licença, todos os direitos reservados).
 - Git Flow, merge só com "Rebase and merge".
 - 0.6: mudo do dispositivo mais captura por processo. O VB-Cable não vai na saída do notebook, só no microfone.
-- Etapa 1, formato fixo (D1): a captura por processo pede sempre 48000 Hz, 2 canais, float 32 bits. Sem downmix 5.1/7.1, mono, 44,1 kHz nem reamostragem (substitui a tarefa 1.2 da nota). Rever só se a parte 2 mostrar áudio ruim. Parte 1 feita (conversor, fragmentador, silêncio e medidor no Core); a parte 2 (classe de captura no Audio, `tools/CaptureTest`, WAV e testes reais) não foi feita.
+- Etapa 1, formato fixo (D1): a captura por processo pede sempre 48000 Hz, 2 canais, float 32 bits. Sem downmix 5.1/7.1, mono, 44,1 kHz nem reamostragem (substitui a tarefa 1.2 da nota). Parte 1 (Core) e parte 2 (`SystemAudioCapture`, `tools/CaptureTest`, testes T1 a T7 de 04/12/2026 em `docs/etapa-1-resultados.md`) feitas. Nos testes o Marcos relatou WAV sem defeito nos alto-falantes (48 kHz) e no fone Bluetooth (44,1 kHz), então o formato fixo fica.
+- Etapa 1, troca de saída (D3): a captura por processo continua sozinha quando a saída padrão muda (vazio de 306 ms medido, sem evento de parada, sem erro). O app não detecta a troca; se a saída padrão mudar enquanto o app mantém o mudo, o novo dispositivo não estará mudo.
+- Etapa 1, silêncio (D6): sem nada tocando, a captura por processo entrega eventos com zeros (5999 de 5999 em 60 s) e não parou de entregar eventos. Os 500 ms do detector seguem provisórios: proposta de manter, decisão do Marcos pendente.
 - Motivo da 0.6: no loopback do sistema, mudo e volume 0 zeram o sinal nos alto-falantes Realtek e mantêm no fone Bluetooth. A captura por processo manteve sinal nos dois (medido no notebook com o Spotify e com o Chrome, e no PC com o Spotify). No PC o loopback do sistema não zerou: o comportamento varia por máquina e driver.
 
 ## Pendências e riscos conhecidos
 - 0.7 testada em 03/12/2026 (`docs/etapa-0-resultados.md`): na chamada real no Meet, o outro lado ouviu o tom do `CABLE Output`, o notebook não o tocou e a saída e o microfone padrão do Windows não mudaram (conferido na janela Som). O uso real pelo app é da Etapa 4.
 - Testes opcionais feitos em 03/12/2026: no PC (Realtek 6.0.9700.1 e fone Headset L80PRO) o loopback do sistema manteve sinal com mudo e volume 0, ao contrário do notebook; a captura por processo manteve sinal nos dois. No notebook, a captura por processo também manteve sinal com o Chrome tocando (mudo e normal).
-- Não verificado: mudo feito pelo próprio app, recuperação do mudo após queda, Windows abaixo do build 26300, latência do VB-Cable, causa do chiado no fim do tom, volume 0 com o Chrome, chamada com a captura por processo ativa.
+- Não verificado: mudo feito pelo próprio app, estalos nos WAV por análise objetiva (só audição do Marcos), música com silêncio digital longo e o detector de 500 ms, ausência total de eventos na captura por processo (não observada), buffer de 4096 B com áudio e de 3840 B sem áudio nos alto-falantes (causa não investigada), recuperação do mudo após queda, Windows abaixo do build 26300, latência do VB-Cable, causa do chiado no fim do tom, volume 0 com o Chrome, chamada com a captura por processo ativa.
 - Cofre atualizado em 03/12/2026: a 0.7 e o "Estado" da Etapa 0 já refletem os testes. Testes opcionais ainda não feitos: Chrome sozinho com os três estados, captura por processo com chamada ativa, driver do Headset (L80PRO), chiado no fim do tom, outro aplicativo de chamada (lista em `05 - Testes` do cofre).
