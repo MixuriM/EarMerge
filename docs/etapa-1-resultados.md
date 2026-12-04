@@ -27,10 +27,12 @@ Todos com a saída padrão do Windows como veio, sem mudar mudo, volume nem disp
 | Caso | Hora | Saída | Duração | Eventos | Buffer (mín, médio, máx) | Intervalo entre eventos (médio, máx) | Eventos zerados | Blocos (por segundo) | Áudio contra relógio | CPU do processo | Mudanças de estado |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | T1 música | 09:57 | Alto-falantes | 30 s | 2810 | 4096 B (10,67 ms) fixo | não visível no print | não visível no print | não visível no print | não visível no print | não visível no print | não visível no print |
+| T1 repetido (resumo completo) | 11:04 | Alto-falantes | 30 s | 2811 | 4096 B (10,67 ms) fixo | 10,67 ms, 12,14 ms | 3 de 2811 | 5996 (199,9) | 29,984 s contra 30,000 s | 0,89% de um núcleo | 0 |
 | T2 vídeo | 10:00 | Alto-falantes | 30 s | 2810 | 4096 B (10,67 ms) fixo | 10,67 ms, 11,97 ms | 3 de 2810 | 5994 (199,8) | 29,973 s contra 30,000 s | 0,94% de um núcleo | 0 |
 | T3 jogo | 10:04 | Alto-falantes | 30 s | 2810 | 4096 B (10,67 ms) fixo | 10,67 ms, 12,91 ms | 3 de 2810 | 5994 (199,8) | 29,973 s contra 30,000 s | 0,36% de um núcleo | 0 |
 | T4 nada tocando | 10:07 | Alto-falantes | 60 s | 5999 | 3840 B (10,00 ms) fixo | 10,00 ms, 11,93 ms | 5999 de 5999 | 11998 (200,0) | 59,990 s contra 60,001 s | 0,81% de um núcleo | 1: ocioso em 0,506 s, sem volta |
 | T5 pausa de cerca de 5 s | 10:10 | Alto-falantes | 30 s | 2810 | 4096 B (10,67 ms) fixo | 10,67 ms, 15,12 ms | 547 de 2810 | 5994 (199,8) | 29,973 s contra 30,000 s | 0,99% de um núcleo | 2: ocioso em 11,121 s, ativo em 16,455 s |
+| T5 repetido (pausa em cerca de 10,8 s, volta em cerca de 16 s, relato) | 11:07 | Alto-falantes | 30 s | 2810 | 4096 B (10,67 ms) fixo | 10,67 ms, 12,49 ms | 516 de 2810 | 5994 (199,8) | 29,973 s contra 30,000 s | 0,83% de um núcleo | 2: ocioso em 11,336 s, ativo em 16,338 s |
 | T6 fone Bluetooth | 10:14 | Fone i2GO | 30 s | 2998 | 3840 B (10,00 ms) fixo | 10,00 ms, 11,35 ms | 3 de 2998 | 5996 (199,9) | 29,980 s contra 29,999 s | 1,15% de um núcleo | 0 |
 | T7 fone ligado e desligado | 10:16 | Fone i2GO, depois alto-falantes, depois fone | 40 s | 3880 | 3840 B (10,00 ms), 3911 B (10,18 ms), 4096 B (10,67 ms) | 10,30 ms, 306,29 ms | 36 de 3880 | 7902 (197,5) | 39,513 s contra 40,000 s | 1,29% de um núcleo | 0 |
 
@@ -59,6 +61,8 @@ Com nada tocando, a captura por processo continuou entregando eventos a cada 10 
 ### T5: pausa e retomada
 
 O detector ficou ocioso em 11,121 s e voltou a ativo em 16,455 s, no primeiro bloco com som. Pelos dados, o silêncio começou perto de 10,6 s (11,121 s menos os 500 ms do detector, inferência) e durou cerca de 5,8 s (544 eventos zerados além dos 3 da partida, a 10,67 ms cada). Os horários em que o Marcos pausou e retomou não foram informados, então não foi comparado com o relógio dele. A retomada não teve atraso além do bloco: o estado volta a ativo no mesmo bloco em que o som aparece, e o bloco passa. Se o início do som sai inteiro depois da retomada, só vale o que o Marcos ouviu no WAV (relato acima: sem erro).
+
+Repetição em 04/12/2026, 11:07 (sem WAV), com os horários anotados: o Marcos pausou com cerca de 10 s "quase 11" e retomou com cerca de 16 s. O detector ficou ocioso em 11,336 s e voltou a ativo em 16,338 s. Os 500 ms do detector põem o início do silêncio perto de 10,84 s (inferência), o que bate com a pausa relatada. O silêncio durou cerca de 5,5 s (513 eventos zerados além dos 3 da partida, a 10,67 ms cada). O console mostra `ocioso` de t=12 a t=16 e `ativo` a partir de t=17, com pico de -6,6 dBFS no primeiro segundo depois da retomada (os outros ficam perto de -4,8 dBFS). A retomada voltou a ativo no primeiro bloco com som. Os horários do Marcos são aproximados (segundos inteiros lidos na tela), então a diferença entre a retomada dele e os 16,338 s não é medida com precisão menor que cerca de 1 s.
 
 ### T7: fone desligado e ligado no meio da captura
 
@@ -92,7 +96,7 @@ Dados do console:
 Base (proposta feita antes da decisão):
 - T4: com nada tocando o detector fica ocioso em 0,506 s e continua ocioso por 60 s.
 - T5: a pausa de cerca de 5,8 s virou ocioso 500 ms depois do começo do silêncio e voltou a ativo no primeiro bloco com som.
-- Falso ocioso: não ocorreu em T2, T3, T6 e T7, onde o maior trecho de zeros foi de cerca de 30 ms na partida (T2, T3, T6) ou de cerca de 0,35 s somados nas trocas (T7), abaixo de 100 blocos.
+- Falso ocioso: não ocorreu em T1 (repetido), T2, T3, T6 e T7, onde o maior trecho de zeros foi de cerca de 30 ms na partida (T1, T2, T3, T6) ou de cerca de 0,35 s somados nas trocas (T7), abaixo de 100 blocos.
 
 O que os testes não cobrem: música com silêncio digital longo no meio (entre faixas, por exemplo) e outros aplicativos. Um valor menor economiza pouca banda (o fluxo é de 192 KB/s, cerca de 1,5 Mbit/s) e aumenta o risco de cortar o começo de sons depois de um silêncio. A constante `SilenceDetector.DefaultSilentBlocksToIdle` não foi alterada.
 
@@ -101,8 +105,8 @@ O que os testes não cobrem: música com silêncio digital longo no meio (entre 
 - Um notebook, um driver Realtek (6.0.9500.1), um fone (i2GO Air Buds 400). Windows 10.0.26300 apenas.
 - Fontes: Spotify, Chrome com YouTube e um jogo (Brotato). Chamada de voz com a captura ativa, outros navegadores e outros jogos: não verificado.
 - Os 5 WAV foram avaliados por audição do Marcos e pela análise objetiva de cliques e descontinuidades acima. Ruído de fundo, distorção suave e tom: não verificados.
-- T1: o print do resumo foi cortado, e só os eventos (2810) e o tamanho do buffer aparecem. Intervalo, eventos zerados, blocos, áudio contra relógio, CPU e mudanças de estado do T1: não verificados.
-- T5: os horários de pausa e retomada do Marcos não foram informados.
+- T1: o primeiro print do resumo foi cortado; a repetição de 04/12/2026 às 11:04 completou todos os números.
+- T5: os horários de pausa e retomada são o relato aproximado do Marcos (cerca de 10,8 s e cerca de 16 s), lidos em segundos inteiros na tela.
 - T7: os horários das trocas são o relato aproximado do Marcos (cerca de 15 s e cerca de 28 s), e o vazio de cada troca não é medido isoladamente.
 - Efeito do mudo do dispositivo com a captura por processo rodando pelo app: não verificado (o mudo ainda não está implementado no app).
 - Desempenho com a máquina sob carga, com a bateria fraca ou em modo de economia: não verificado.
