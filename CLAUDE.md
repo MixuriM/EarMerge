@@ -60,6 +60,7 @@ Na raiz do repo, em PowerShell ou Git Bash:
 - Build e teste verdes antes de cada push, com a saída dos comandos como evidência.
 - Todo merge é por Pull Request com **Rebase and merge**: `gh pr merge <número> --rebase --delete-branch`. Nunca `--delete-branch` em PR cujo ramo de origem seja a `develop`. A exclusão automática de ramos do GitHub fica desligada (ela apagou a `develop` uma vez). Se a `develop` sumir: `git push origin origin/main:refs/heads/develop` e depois `scripts/sync-branches.sh`.
 - `main` protegida: check `build` obrigatório (`strict`), PR obrigatório, `enforce_admins`, sem force push, sem deleção. A `develop` fica desprotegida de propósito, porque o `sync-branches.sh` precisa de force push.
+- **README a cada release (pedido do Marcos em 04/12/2026):** toda vez que a `main` for atualizada (PR de `develop` para `main`, uma por etapa), atualizar o `README.md` antes de abrir o PR: estado do projeto (etapa concluída e o que ainda não funciona), requisitos, comandos, estrutura e ferramentas. Fazer isso num commit `docs:` em ramo curto, que entra na `develop` pelo fluxo normal e chega na `main` junto com a release. Ao pedir a confirmação do PR para a `main`, dizer que o README foi atualizado.
 - Em rebase os hashes mudam: hash de commit local não é definitivo.
 - Usar o e-mail noreply do GitHub nos commits (`105806291+MixuriM@users.noreply.github.com`), nunca o e-mail pessoal.
 - Planejar antes de criar vários arquivos de uma vez. Nada de Etapa 1 em diante sem o Marcos pedir.
