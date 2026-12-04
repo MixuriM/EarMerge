@@ -6,21 +6,28 @@ using EarMerge.Core;
 using EarMerge.Network;
 
 // Emissor da Etapa 2. Não faz parte do app.
-// Uso: SenderTest <ip do receptor> [porta]   (Ctrl+C para parar)
+// Uso: SenderTest <ip do receptor> [porta] [--segundos N]   (Ctrl+C para parar; --segundos para depois de N segundos, útil em roteiro)
 // Captura o áudio do sistema por processo (D1), monta blocos de 5 ms e envia por UDP. Ocioso (500 ms de silêncio) não envia.
 // NUNCA rode junto do ReceiverTest com áudio na mesma máquina: a captura pegaria a saída do receptor e formaria laço.
 // Mudo, volume e dispositivo padrão do Windows nunca são alterados.
 
 Console.OutputEncoding = System.Text.Encoding.UTF8;
 
-if (args.Length < 1 || !IPAddress.TryParse(args[0], out var address)
-    || (args.Length > 1 && (!int.TryParse(args[1], out var port) || port is < 1 or > 65535)))
+var maxSeconds = 0;
+var positional = new List<string>();
+for (var i = 0; i < args.Length; i++)
 {
-    Console.WriteLine("uso: SenderTest <ip do receptor> [porta]");
-    return 2;
+    if (args[i] == "--segundos" && i + 1 < args.Length && int.TryParse(args[i + 1], out maxSeconds) && maxSeconds > 0) i++;
+    else positional.Add(args[i]);
 }
 
-var portNumber = args.Length > 1 ? int.Parse(args[1]) : PacketHeader.DefaultPort;
+var portNumber = PacketHeader.DefaultPort;
+if (positional.Count is < 1 or > 2 || !IPAddress.TryParse(positional[0], out var address)
+    || (positional.Count > 1 && (!int.TryParse(positional[1], out portNumber) || portNumber is < 1 or > 65535)))
+{
+    Console.WriteLine("uso: SenderTest <ip do receptor> [porta] [--segundos N]");
+    return 2;
+}
 
 UdpAudioSender sender;
 try
@@ -89,6 +96,7 @@ for (var t = 1; ; t++)
     Console.WriteLine($"t={t} s: enviados {sent - lastSent}, erros de envio {errors - lastErrors}, {(state.IsIdle ? "ocioso" : "ativo")}");
     lastSent = sent;
     lastErrors = errors;
+    if (maxSeconds > 0 && t >= maxSeconds) break;
 }
 
 var stopTimestamp = Stopwatch.GetTimestamp();
