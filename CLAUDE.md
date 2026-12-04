@@ -27,7 +27,7 @@ docs/                  resultados e documentação
 scripts/               sync-branches.sh
 ```
 - Core não referencia nada. Audio e Network referenciam só o Core. App referencia os três.
-- `tools/` é diagnóstico descartável (NetTest, LoopbackTest, ProcessLoopbackTest, CableTest, CaptureTest). Não tem lógica de produção e nada de `src/` depende dele.
+- `tools/` é diagnóstico descartável (NetTest, LoopbackTest, ProcessLoopbackTest, CableTest, CaptureTest, StartupGapTest). Não tem lógica de produção e nada de `src/` depende dele.
 - O `EarMerge.App` está só com a janela vazia. Protocolo, jitter buffer e interface começam na Etapa 2 em diante. A captura está no `EarMerge.Audio` (`SystemAudioCapture`, `OutputDeviceInfo`) e só o `tools/CaptureTest` a usa.
 
 ## Regras
