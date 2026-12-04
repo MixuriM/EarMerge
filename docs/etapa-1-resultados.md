@@ -51,7 +51,7 @@ Os blocos saem em rajadas de 2 a 3 por evento: 4096 B são 512 quadros (2,13 blo
   - Fronteiras de bloco de 240 quadros: salto médio na fronteira igual ao das outras posições (por exemplo 707,3 contra 702,7 no T1 canal L), sem descontinuidade do fragmentador.
   - Trechos de zeros de 1 ms ou mais: em todos os arquivos, 1600 quadros (33,3 ms) no início, que correspondem aos primeiros eventos zerados da partida (31,3 ms no T6). Só o T5 tem mais: 5835,3 ms a partir de 10,593 s (a pausa) e 16,7 ms em 16,437 s, logo depois da retomada. A causa dos 16,7 ms depois da retomada não foi investigada (pode ser o próprio Spotify).
   - Não detecta: ruído de fundo, chiado, distorção suave, tom ou velocidade errados. A duração bate com o relógio (diferença de 0,02 a 0,03 s), o que indica velocidade correta, mas tom não foi medido.
-  - Os 33 ms de zeros no início são o que a captura entregou nos primeiros eventos. Não foi medido se há som perdido nesse intervalo ou só silêncio antes do som.
+  - Os 33 ms de zeros no início são o que a captura entregou nos primeiros eventos. A medição da seção "Zeros do início da captura" mostra que havia som tocando nesse intervalo.
 - Os WAV ficavam em `%TEMP%\EarMerge`, fora do repositório (`*.wav` está no `.gitignore`), e foram apagados em 04/12/2026 depois da análise.
 
 ### T4 e D6: zeros contra ausência de eventos
@@ -75,6 +75,23 @@ Dados do console:
 - Eventos zerados: 36, contra 3 nos casos sem troca. Os 33 a mais, cerca de 0,35 s, devem estar nas trocas (inferência, o momento exato não é medido). Como ficaram abaixo de 500 ms, o detector não ficou ocioso.
 - O tamanho do buffer acompanhou o dispositivo: 3840 B (10,00 ms) no fone e 4096 B (10,67 ms) nos alto-falantes, com a captura aberta o tempo todo. Entre t=17 e t=27 o console mostra 94 eventos por segundo, o ritmo dos alto-falantes.
 - Conclusão para a Etapa 2 (D3): a captura por processo continua sozinha quando a saída padrão muda. Não há evento de parada para tratar a troca. O app só pode saber da troca observando o dispositivo padrão do Windows, o que não foi implementado.
+
+## Zeros do início da captura
+
+Medição em 04/12/2026, 11:25, `NOTEBOOK-MARCOS`, Windows 10.0.26300.0, alto-falantes Realtek(R) Audio (driver 6.0.9500.1), música tocando sem pausa no Spotify, sem mudo e com volume em 50% (relato do Marcos; o programa não lê o estado). Ferramenta: `tools/StartupGapTest`, 5 repetições de abrir e fechar a captura por processo, com um loopback do sistema (referência) rodando o tempo todo. Os dois gravadores entregam o QPC de cada pacote; o programa compara a janela de zeros da captura por processo com o que a referência viu na mesma janela. Usa a API do NAudio diretamente, não a classe `SystemAudioCapture` (mesma captura por processo, inferência de que o comportamento é igual).
+
+Resultado, igual nas 5 repetições:
+- Os 3 primeiros pacotes (512 quadros, 10,67 ms cada) chegam com todas as amostras em zero: janela de 32,00 ms, começando entre 10,25 e 11,43 ms depois do `Start` e terminando entre 42,25 e 43,40 ms.
+- O 4º pacote já tem som (picos de -5,1 a -18,8 dBFS) e a captura segue com som.
+- Na mesma janela, a referência tinha som em todos os pacotes que a cobrem, com picos de -12,7 a -26,9 dBFS (o pico máximo da referência na execução foi -10,4 dBFS).
+- Conclusão: o som existia e a captura por processo entregou zeros. Os cerca de 32 ms iniciais de cada captura são som perdido (ou zerado pelo Windows). A causa não foi investigada. Acontece em toda abertura da captura.
+
+Limites:
+- O alinhamento entre as duas capturas depende de os QPC dos dois pacotes terem o mesmo significado (horário do primeiro quadro). Como a referência tinha som em todos os pacotes de 4 a 50 ms depois do `Start`, a conclusão não depende de um alinhamento fino (inferência).
+- Um notebook, um driver, a saída nos alto-falantes. Não foi medido com o fone Bluetooth nem em outro driver.
+- Só a abertura da captura foi medida. Se o Windows repete isso em outras situações (retomada depois de a saída mudar, por exemplo), não foi verificado. No T7 a captura continuou sem reabrir, com o vazio de cerca de 306 ms descrito acima.
+
+Impacto: um corte único de cerca de 32 ms no começo de cada captura. Com o fluxo contínuo ele não se repete. Para o EarMerge é pequeno (a música já está tocando quando o app liga), mas o app não deve tratar esse trecho como silêncio real: o detector de silêncio precisa de 100 blocos zerados para ficar ocioso e os 6 blocos zerados do início não o acionam.
 
 ## Resposta às perguntas do critério de pronto
 
