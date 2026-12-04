@@ -62,13 +62,13 @@ O detector ficou ocioso em 11,121 s e voltou a ativo em 16,455 s, no primeiro bl
 
 ### T7: fone desligado e ligado no meio da captura
 
-Relato do Marcos: desligou o fone por volta de 15 s e o Windows trocou sozinho a saída para os alto-falantes do notebook, quase na hora. Ligou o fone de novo e o Windows voltou sozinho para ele. A música não parou, e o estado ficou `ativo` em todas as linhas.
+Relato do Marcos: desligou o fone com cerca de 15 s e o Windows trocou sozinho a saída para os alto-falantes do notebook, quase na hora. Ligou o fone de novo com cerca de 28 s (informado em 04/12/2026, aproximado) e o Windows voltou sozinho para ele. A música não parou, e o estado ficou `ativo` em todas as linhas.
 
 Dados do console:
 - A captura não terminou com erro e o código de saída foi 0 (relato do Marcos: todos os casos saíram com 0). Não houve evento de parada.
-- Dois segundos têm queda de eventos: t=16 (66 eventos, 136 blocos) e t=28 (85 eventos, 171 blocos). O maior vazio entre eventos foi 306,29 ms. Só o maior vazio é medido de forma isolada; pelas linhas por segundo, o segundo vazio foi menor (inferência).
+- Dois segundos têm queda de eventos: t=16 (66 eventos, 136 blocos) e t=28 (85 eventos, 171 blocos). Os horários do relato (cerca de 15 s e cerca de 28 s) batem com as duas quedas, com a precisão de cerca de 1 s. O maior vazio entre eventos foi 306,29 ms. Só o maior vazio é medido de forma isolada. Pelas linhas por segundo, a primeira troca (desligar) perdeu cerca de 30 eventos, uns 300 ms, e a segunda (ligar) cerca de 15, uns 150 ms (inferência).
 - O áudio capturado foi 39,513 s em 40,000 s de relógio, 0,488 s a menos, contra cerca de 0,02 s nos outros casos. A diferença vem das duas trocas.
-- Eventos zerados: 36, contra 3 nos casos sem troca. Os 33 a mais, cerca de 0,35 s, devem estar nas trocas (inferência, o momento não é medido). Como ficaram abaixo de 500 ms, o detector não ficou ocioso.
+- Eventos zerados: 36, contra 3 nos casos sem troca. Os 33 a mais, cerca de 0,35 s, devem estar nas trocas (inferência, o momento exato não é medido). Como ficaram abaixo de 500 ms, o detector não ficou ocioso.
 - O tamanho do buffer acompanhou o dispositivo: 3840 B (10,00 ms) no fone e 4096 B (10,67 ms) nos alto-falantes, com a captura aberta o tempo todo. Entre t=17 e t=27 o console mostra 94 eventos por segundo, o ritmo dos alto-falantes.
 - Conclusão para a Etapa 2 (D3): a captura por processo continua sozinha quando a saída padrão muda. Não há evento de parada para tratar a troca. O app só pode saber da troca observando o dispositivo padrão do Windows, o que não foi implementado.
 
@@ -103,7 +103,7 @@ O que os testes não cobrem: música com silêncio digital longo no meio (entre 
 - Os 5 WAV foram avaliados por audição do Marcos e pela análise objetiva de cliques e descontinuidades acima. Ruído de fundo, distorção suave e tom: não verificados.
 - T1: o print do resumo foi cortado, e só os eventos (2810) e o tamanho do buffer aparecem. Intervalo, eventos zerados, blocos, áudio contra relógio, CPU e mudanças de estado do T1: não verificados.
 - T5: os horários de pausa e retomada do Marcos não foram informados.
-- T7: o momento exato das trocas não foi anotado (relato: cerca de 15 s para desligar), e o vazio de cada troca não é medido isoladamente.
+- T7: os horários das trocas são o relato aproximado do Marcos (cerca de 15 s e cerca de 28 s), e o vazio de cada troca não é medido isoladamente.
 - Efeito do mudo do dispositivo com a captura por processo rodando pelo app: não verificado (o mudo ainda não está implementado no app).
 - Desempenho com a máquina sob carga, com a bateria fraca ou em modo de economia: não verificado.
 - Windows abaixo do build 26300: não verificado.
