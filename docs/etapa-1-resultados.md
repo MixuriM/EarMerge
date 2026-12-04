@@ -43,7 +43,14 @@ Os blocos saem em rajadas de 2 a 3 por evento: 4096 B são 512 quadros (2,13 blo
 - Conferido por script nesta máquina: os 5 arquivos têm 48000 Hz, 16 bits, 2 canais e 29,97 s (T6: 29,98 s), e o pico de cada arquivo bate com o impresso pelo console (T1 -7,07 dBFS, T2 -1,68, T3 -0,11, T5 -6,53, T6 -6,56).
 - Relato do Marcos (audição, sem análise objetiva de estalos): os 5 WAV ficaram com qualidade muito boa, sem erro, idênticos à saída de som original. Isso inclui o T6, com o dispositivo de 44,1 kHz pedindo 48 kHz. Não foi informado em que programa os arquivos foram ouvidos nem se o fone foi ouvido ao vivo durante o T6.
 - A condição de parada da decisão D2 (defeito audível no fone Bluetooth) não ocorreu. A decisão D1 (formato fixo) não precisa ser revista com base nestes testes.
-- Os WAV ficam em `%TEMP%\EarMerge`, fora do repositório (`*.wav` está no `.gitignore`).
+- Análise objetiva dos WAV (script em Python com numpy, 04/12/2026, sobre T1, T2, T3, T5 e T6; mede amostras, não o que se ouve):
+  - Formato e duração confirmados (48000 Hz, 16 bits, 2 canais, 29,97 s; T6 29,98 s).
+  - Cliques: 0 candidatos nos 2 canais dos 5 arquivos (critério: derivada segunda 40 vezes acima da média local e acima de 4000). Amostras saturadas: 0. O pico do T3 foi 32350 de 32767.
+  - Fronteiras de bloco de 240 quadros: salto médio na fronteira igual ao das outras posições (por exemplo 707,3 contra 702,7 no T1 canal L), sem descontinuidade do fragmentador.
+  - Trechos de zeros de 1 ms ou mais: em todos os arquivos, 1600 quadros (33,3 ms) no início, que correspondem aos primeiros eventos zerados da partida (31,3 ms no T6). Só o T5 tem mais: 5835,3 ms a partir de 10,593 s (a pausa) e 16,7 ms em 16,437 s, logo depois da retomada. A causa dos 16,7 ms depois da retomada não foi investigada (pode ser o próprio Spotify).
+  - Não detecta: ruído de fundo, chiado, distorção suave, tom ou velocidade errados. A duração bate com o relógio (diferença de 0,02 a 0,03 s), o que indica velocidade correta, mas tom não foi medido.
+  - Os 33 ms de zeros no início são o que a captura entregou nos primeiros eventos. Não foi medido se há som perdido nesse intervalo ou só silêncio antes do som.
+- Os WAV ficavam em `%TEMP%\EarMerge`, fora do repositório (`*.wav` está no `.gitignore`), e foram apagados em 04/12/2026 depois da análise.
 
 ### T4 e D6: zeros contra ausência de eventos
 
@@ -78,11 +85,11 @@ Dados do console:
 - O maior período sem evento nos casos sem troca (17,84 a 31,09 ms) é sempre o tempo entre iniciar a captura e o primeiro evento.
 - A diferença de 0,011 s a 0,027 s entre o áudio capturado e o relógio é compatível com esse atraso de partida mais o último buffer parcial (inferência).
 
-## Proposta para os 500 ms do detector de silêncio (decisão do Marcos pendente)
+## Decisão sobre os 500 ms do detector de silêncio
 
-Proposta: manter 500 ms (100 blocos).
+**Decidido pelo Marcos em 04/12/2026: manter 500 ms (100 blocos).** A constante `SilenceDetector.DefaultSilentBlocksToIdle` fica como está. A decisão vale para o que foi testado; rever se aparecer silêncio digital longo no meio de uma música ou outro aplicativo.
 
-Base:
+Base (proposta feita antes da decisão):
 - T4: com nada tocando o detector fica ocioso em 0,506 s e continua ocioso por 60 s.
 - T5: a pausa de cerca de 5,8 s virou ocioso 500 ms depois do começo do silêncio e voltou a ativo no primeiro bloco com som.
 - Falso ocioso: não ocorreu em T2, T3, T6 e T7, onde o maior trecho de zeros foi de cerca de 30 ms na partida (T2, T3, T6) ou de cerca de 0,35 s somados nas trocas (T7), abaixo de 100 blocos.
@@ -93,7 +100,7 @@ O que os testes não cobrem: música com silêncio digital longo no meio (entre 
 
 - Um notebook, um driver Realtek (6.0.9500.1), um fone (i2GO Air Buds 400). Windows 10.0.26300 apenas.
 - Fontes: Spotify, Chrome com YouTube e um jogo (Brotato). Chamada de voz com a captura ativa, outros navegadores e outros jogos: não verificado.
-- Os 5 WAV foram avaliados só por audição do Marcos. Análise objetiva de estalos e descontinuidades: não feita.
+- Os 5 WAV foram avaliados por audição do Marcos e pela análise objetiva de cliques e descontinuidades acima. Ruído de fundo, distorção suave e tom: não verificados.
 - T1: o print do resumo foi cortado, e só os eventos (2810) e o tamanho do buffer aparecem. Intervalo, eventos zerados, blocos, áudio contra relógio, CPU e mudanças de estado do T1: não verificados.
 - T5: os horários de pausa e retomada do Marcos não foram informados.
 - T7: o momento exato das trocas não foi anotado (relato: cerca de 15 s para desligar), e o vazio de cada troca não é medido isoladamente.
