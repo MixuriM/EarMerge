@@ -2,7 +2,7 @@
 
 Áudio do notebook (emissor) chegando por UDP e tocando no PC (receptor). Ferramentas: `tools/SenderTest` (captura por processo, blocos de 5 ms, detector de silêncio, `PacketBuilder`, `UdpAudioSender`) e `tools/ReceiverTest` (`UdpAudioReceiver`, `PcmPlayer` com `WasapiPlayerBuilder` em modo compartilhado, event sync, latência pedida de 30 ms, fila `BufferedWaveProvider` de 100 ms sem pré-enchimento). Mudo do notebook feito pelo app e prova do marco M1 ficam para a parte 2.
 
-Fonte dos dados: prints e saída de terminal enviados pelo Marcos em `Prints parte 1 etapa 2.docx` (fora do repositório). Nada aqui foi medido por mim: tudo vem desse material. O relato de audição veio depois, em uma frase só (04/12/2026, 23:29): "Ouvi música sem cortes no cabo; no Wi-Fi cortou bastante". Ele vale para o cabo e para o Wi-Fi em geral, não caso a caso. Silêncio no notebook e volume restaurado seguem não informados.
+Fonte dos dados: prints e saída de terminal enviados pelo Marcos em `Prints parte 1 etapa 2.docx` (fora do repositório). Nada aqui foi medido por mim: tudo vem desse material. O relato de audição veio depois, em uma frase só (04/12/2026, 23:29): "Ouvi música sem cortes no cabo; no Wi-Fi cortou bastante". Ele vale para o cabo e para o Wi-Fi em geral, não caso a caso. Depois (23:33) o Marcos disse que os alto-falantes do notebook ficaram em silêncio. Esse silêncio veio do volume do Windows em 0, ajustado por ele conforme o roteiro: o app não mexe em mudo nem em volume nesta parte, então o resultado não prova nada sobre o mudo do app (parte 2). Se o volume foi restaurado ao fim: não informado.
 
 ## Ambiente
 
@@ -92,7 +92,7 @@ Com o emissor rodando por 90 s, o receptor foi aberto cerca de 29 s depois (esti
 
 ## Limites e não verificado
 
-- Relato de audição só em geral (cabo sem cortes, Wi-Fi com muitos cortes), sem horário nem caso. Não informado: silêncio ou som nos alto-falantes do notebook, volume do notebook zerado antes e restaurado depois. Os números acima não provam que se ouviu corte nem que não se ouviu.
+- Relato de audição só em geral (cabo sem cortes, Wi-Fi com muitos cortes), sem horário nem caso. Silêncio do notebook veio do volume em 0 feito à mão, não do app. Não informado: se o volume foi restaurado ao fim. Os números acima não provam que se ouviu corte nem que não se ouviu.
 - Não verificado: T3 em outra mídia, outro roteador ou outro adaptador Wi-Fi; dispositivo de saída a 44100 Hz (o `LG TV` do PC; o `WasapiPlayer` não reamostra); `Headset (L80PRO)` com outro driver; qualquer teste de 30 minutos; mudo e restauração do notebook (parte 2).
 - Um PC, um notebook, uma rede, um driver de cada. Só o Windows 10.0.26300.0.
 - `PcmPlayer` não tem teste automático por depender de hardware. O resultado dele aqui vem só dos contadores do `ReceiverTest`.
