@@ -34,6 +34,18 @@ public sealed class PacketBuilder(PacketChannel channel, uint firstSequence = 0,
         return PacketHeader.Size + payload.Length;
     }
 
+    /// <summary>
+    /// Devolve o número de sequência do último <see cref="Build"/> quando o envio falhou (D2: a sequência avança só em pacote enviado).
+    /// O timestamp não volta: o tempo passou. Chamar no máximo uma vez por <see cref="Build"/>.
+    /// </summary>
+    public void UndoSequence()
+    {
+        unchecked
+        {
+            _sequence--;
+        }
+    }
+
     /// <summary>Bloco capturado e não enviado (ocioso): avança só o timestamp, em um bloco de 5 ms.</summary>
     public void SkipBlock()
     {
