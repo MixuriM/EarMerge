@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Sockets;
 using EarMerge.Core;
 using EarMerge.Network;
 
@@ -75,6 +76,18 @@ public class UdpIntegrationTests
         Esperar(() => Contagem(recebidos) == 1);
         Esperar(() => receptor.Stats.Invalid == 2);
         Assert.Equal(1, receptor.Stats.Received);
+    }
+
+    [Fact]
+    public void Erro_de_envio_guarda_o_codigo_do_soquete()
+    {
+        using var emissor = new UdpAudioSender(IPAddress.Loopback, 50555);
+        Assert.Equal(SocketError.Success, emissor.LastError);
+
+        Assert.False(emissor.Send(new byte[70000])); // maior que o máximo de um datagrama UDP
+
+        Assert.Equal(1, emissor.Errors);
+        Assert.Equal(SocketError.MessageSize, emissor.LastError);
     }
 
     [Fact]

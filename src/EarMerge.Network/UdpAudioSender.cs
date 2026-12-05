@@ -14,6 +14,7 @@ public sealed class UdpAudioSender : IDisposable
     private readonly Socket _socket;
     private readonly SocketAddress _target;
     private long _sent, _errors;
+    private int _lastError;
 
     public UdpAudioSender(IPAddress address, int port = PacketHeader.DefaultPort)
     {
@@ -39,6 +40,9 @@ public sealed class UdpAudioSender : IDisposable
 
     public long Errors => Interlocked.Read(ref _errors);
 
+    /// <summary>Código do último erro de soquete (<see cref="SocketError.Success"/> se nunca houve). Só para diagnóstico.</summary>
+    public SocketError LastError => (SocketError)Volatile.Read(ref _lastError);
+
     /// <summary>Envia um datagrama. Falso se o envio falhou (contado em <see cref="Errors"/>).</summary>
     public bool Send(ReadOnlySpan<byte> packet)
     {
@@ -50,6 +54,7 @@ public sealed class UdpAudioSender : IDisposable
         }
         catch (Exception e) when (e is SocketException or ObjectDisposedException)
         {
+            if (e is SocketException socketException) Volatile.Write(ref _lastError, (int)socketException.SocketErrorCode);
             Interlocked.Increment(ref _errors);
             return false;
         }
