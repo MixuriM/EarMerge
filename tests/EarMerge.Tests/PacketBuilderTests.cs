@@ -82,6 +82,34 @@ public class PacketBuilderTests
     }
 
     [Fact]
+    public void Envio_que_falhou_devolve_o_numero_da_sequencia_e_o_timestamp_segue_o_tempo()
+    {
+        var montador = new PacketBuilder(PacketChannel.System);
+        var destino = new byte[PacketBuilder.MaxPacketBytes];
+
+        var primeiro = Ler(destino.AsSpan(0, montador.Build(Payload(), destino)));
+        montador.Build(Payload(), destino); // este envio falhou
+        montador.UndoSequence();
+        var depois = Ler(destino.AsSpan(0, montador.Build(Payload(), destino)));
+
+        Assert.Equal(primeiro.Sequence + 1, depois.Sequence); // sem salto: o receptor não vê perda
+        Assert.Equal(primeiro.Timestamp + 2 * 240, depois.Timestamp); // o tempo passou mesmo assim
+    }
+
+    [Fact]
+    public void Desfazer_a_sequencia_em_zero_da_a_volta_do_uint32()
+    {
+        var montador = new PacketBuilder(PacketChannel.System);
+        var destino = new byte[PacketBuilder.MaxPacketBytes];
+
+        montador.Build(Payload(), destino);
+        montador.UndoSequence();
+        var depois = Ler(destino.AsSpan(0, montador.Build(Payload(), destino)));
+
+        Assert.Equal(0u, depois.Sequence);
+    }
+
+    [Fact]
     public void Usa_o_canal_pedido()
     {
         var montador = new PacketBuilder(PacketChannel.Microphone);
