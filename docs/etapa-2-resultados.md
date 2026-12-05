@@ -69,7 +69,7 @@ Nenhum pacote perdido nem fora de ordem pela sequência, mas a entrega ficou em 
 
 Repetido em 04/12/2026, 23:55 (emissor 23:55:34, receptor 23:55:56), mesmas duas máquinas, mesmo cabo, código da `develop` em `8495df4`. Emissor: 119993 blocos capturados, 119993 enviados, 0 erros de envio, CPU 1,50%. Receptor: 119993 recebidos, 0 perdidos, 0 fora de ordem, 0 duplicados, 0 inválidos, 0 esvaziamentos, 0 estouros, 604,90 s.
 
-Os 203 erros de envio do primeiro T3 não voltaram. Isso não mostra a causa nem prova que a correção da D2 funciona na prática: como nenhum envio falhou, o `UndoSequence()` nunca foi exercido neste teste (ele só tem teste automático). A causa do primeiro episódio continua desconhecida e pode ser intermitente; o código do soquete não foi capturado porque o erro não ocorreu. Esvaziamento isolado aos 56 s do primeiro T3 também não apareceu. O que foi ouvido neste teste: não informado.
+Os 203 erros de envio do primeiro T3 não voltaram. Isso não mostra a causa nem prova que a correção da D2 funciona na prática: como nenhum envio falhou, o `UndoSequence()` nunca foi exercido neste teste (ele só tem teste automático). A causa do primeiro episódio continua desconhecida e pode ser intermitente; o código do soquete não foi capturado porque o erro não ocorreu. Esvaziamento isolado aos 56 s do primeiro T3 também não apareceu. Ouvido neste teste (relato do Marcos, 00:11 de 05/12/2026): zero cortes nos 10 min.
 
 ### T4, pausar a música e voltar (cabo)
 
