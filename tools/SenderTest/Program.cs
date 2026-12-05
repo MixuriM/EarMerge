@@ -93,7 +93,7 @@ for (var t = 1; ; t++)
 
     var sent = sender.Sent;
     var errors = sender.Errors;
-    Console.WriteLine($"t={t} s: enviados {sent - lastSent}, erros de envio {errors - lastErrors}, {(state.IsIdle ? "ocioso" : "ativo")}");
+    Console.WriteLine($"t={t} s: enviados {sent - lastSent}, erros de envio {errors - lastErrors}{(errors > lastErrors ? $" ({sender.LastError})" : "")}, {(state.IsIdle ? "ocioso" : "ativo")}");
     lastSent = sent;
     lastErrors = errors;
     if (maxSeconds > 0 && t >= maxSeconds) break;
@@ -119,7 +119,7 @@ else if (endedByError)
 Console.WriteLine("--- resumo ---");
 Console.WriteLine($"duração: {clockSeconds:F2} s");
 Console.WriteLine($"blocos capturados: {state.Blocks} ({state.Blocks / clockSeconds:F1} por segundo), enviados: {sender.Sent}, não enviados por ociosidade: {state.SkippedIdle}");
-Console.WriteLine($"erros de envio: {sender.Errors}");
+Console.WriteLine($"erros de envio: {sender.Errors}" + (sender.Errors > 0 ? $" (último código do soquete: {sender.LastError})" : ""));
 Console.WriteLine($"CPU do processo inteiro: {cpuSeconds / clockSeconds * 100:F2}% de um núcleo ({cpuSeconds:F3} s de CPU em {clockSeconds:F2} s)");
 
 return failure is null && !endedByError ? 0 : 1;
@@ -158,7 +158,8 @@ sealed class SenderState
         }
         else
         {
-            _sender.Send(_packet.AsSpan(0, _builder.Build(block, _packet)));
+            if (!_sender.Send(_packet.AsSpan(0, _builder.Build(block, _packet))))
+                _builder.UndoSequence();
         }
 
         Volatile.Write(ref _blocks, _blocks + 1);
