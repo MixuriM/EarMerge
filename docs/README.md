@@ -4,3 +4,4 @@ Decisões técnicas, resultados das medições e relatórios das etapas do EarMe
 
 - [etapa-0-resultados.md](etapa-0-resultados.md): decisões e medições da Etapa 0 (ambiente, rede, loopback, mute e VB-Cable).
 - [etapa-1-resultados.md](etapa-1-resultados.md): resultados da captura em console (Etapa 1, parte 2): ritmo dos buffers, silêncio, CPU, WAV e troca de dispositivo.
+- [etapa-2-resultados.md](etapa-2-resultados.md): resultados da Etapa 2, parte 1 (áudio do notebook por UDP tocando no PC): perdas, fila, deriva, Wi-Fi contra cabo, ociosidade e reinício do emissor.
