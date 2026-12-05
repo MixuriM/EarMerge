@@ -2,7 +2,7 @@
 
 Áudio do notebook (emissor) chegando por UDP e tocando no PC (receptor). Ferramentas: `tools/SenderTest` (captura por processo, blocos de 5 ms, detector de silêncio, `PacketBuilder`, `UdpAudioSender`) e `tools/ReceiverTest` (`UdpAudioReceiver`, `PcmPlayer` com `WasapiPlayerBuilder` em modo compartilhado, event sync, latência pedida de 30 ms, fila `BufferedWaveProvider` de 100 ms sem pré-enchimento). Mudo do notebook feito pelo app e prova do marco M1 ficam para a parte 2.
 
-Fonte dos dados: prints e saída de terminal enviados pelo Marcos em `Prints parte 1 etapa 2.docx` (fora do repositório). Nada aqui foi medido por mim: tudo vem desse material. Não há relato do que foi ouvido (cortes, silêncio no notebook, volume restaurado), por isso esses itens estão como "não informado".
+Fonte dos dados: prints e saída de terminal enviados pelo Marcos em `Prints parte 1 etapa 2.docx` (fora do repositório). Nada aqui foi medido por mim: tudo vem desse material. O relato de audição veio depois, em uma frase só (04/12/2026, 23:29): "Ouvi música sem cortes no cabo; no Wi-Fi cortou bastante". Ele vale para o cabo e para o Wi-Fi em geral, não caso a caso. Silêncio no notebook e volume restaurado seguem não informados.
 
 ## Ambiente
 
@@ -53,19 +53,19 @@ A latência efetiva informada pelo `WasapiPlayer` foi de 30 ms em todas as execu
 
 ### T1, música por 2 minutos
 
-Com cabo: 23995 pacotes enviados e 23995 recebidos, sem perda, sem esvaziamento e sem estouro. Com Wi-Fi: também sem perda pela sequência, mas a fila oscilou entre 0 e 100 ms, com 79 esvaziamentos e 5090 estouros em 134 s. Mesmo padrão do T2 (abaixo). O que foi ouvido: não informado.
+Com cabo: 23995 pacotes enviados e 23995 recebidos, sem perda, sem esvaziamento e sem estouro. Com Wi-Fi: também sem perda pela sequência, mas a fila oscilou entre 0 e 100 ms, com 79 esvaziamentos e 5090 estouros em 134 s. Mesmo padrão do T2 (abaixo). Ouvido (relato geral do Wi-Fi): cortou bastante.
 
 ### T2, música por 10 minutos em Wi-Fi 5 GHz
 
-Nenhum pacote perdido nem fora de ordem pela sequência, mas a entrega ficou em rajadas. Os primeiros 17 s foram limpos (fila 0 a 25 ms, 1 esvaziamento). A partir de cerca de 18 s o receptor passou a ver segundos com 100 a 300 pacotes, fila indo de 0 a 100 ms, esvaziamentos e estouros em sequência. Ao fim: 497 esvaziamentos e 31859 estouros. Os 31859 estouros equivalem a cerca de 26,6% dos pacotes recebidos (31859 de 119797) que não couberam na fila, ou seja, áudio descartado no receptor mesmo sem perda na rede. Nos trechos entre rajadas a fila ficou parada em 75 a 100 ms. O T1 em Wi-Fi mostrou o mesmo comportamento, também começando por volta de 17 a 18 s. A causa (economia de energia do adaptador, varredura do Windows, agregação de quadros) não foi investigada. O que foi ouvido: não informado.
+Nenhum pacote perdido nem fora de ordem pela sequência, mas a entrega ficou em rajadas. Os primeiros 17 s foram limpos (fila 0 a 25 ms, 1 esvaziamento). A partir de cerca de 18 s o receptor passou a ver segundos com 100 a 300 pacotes, fila indo de 0 a 100 ms, esvaziamentos e estouros em sequência. Ao fim: 497 esvaziamentos e 31859 estouros. Os 31859 estouros equivalem a cerca de 26,6% dos pacotes recebidos (31859 de 119797) que não couberam na fila, ou seja, áudio descartado no receptor mesmo sem perda na rede. Nos trechos entre rajadas a fila ficou parada em 75 a 100 ms. O T1 em Wi-Fi mostrou o mesmo comportamento, também começando por volta de 17 a 18 s. A causa (economia de energia do adaptador, varredura do Windows, agregação de quadros) não foi investigada. Ouvido (relato geral do Wi-Fi): cortou bastante, coerente com os esvaziamentos e estouros contados, apesar de 0 perdidos pela sequência.
 
 ### T3, música por 10 minutos em cabo
 
-203 pacotes perdidos (0,169%, acima da meta de 0,1% do Plano para cabo), todos em um único intervalo. O emissor registrou 203 erros de envio em dois segundos seguidos (105 no primeiro e 98 no segundo, com cerca de metade dos blocos enviados em cada um), nenhum outro erro na sessão. Logo a perda nasceu no envio e não na rede, e o receptor mostrou o salto na sequência (149 pacotes e depois 49 em dois segundos). O código do erro do soquete não é registrado pelo `SenderTest`, então a causa não é conhecida. Houve ainda 1 esvaziamento aos 56 s sem perda associada, cuja causa também não é conhecida. O que foi ouvido: não informado.
+203 pacotes perdidos (0,169%, acima da meta de 0,1% do Plano para cabo), todos em um único intervalo. O emissor registrou 203 erros de envio em dois segundos seguidos (105 no primeiro e 98 no segundo, com cerca de metade dos blocos enviados em cada um), nenhum outro erro na sessão. Logo a perda nasceu no envio e não na rede, e o receptor mostrou o salto na sequência (149 pacotes e depois 49 em dois segundos). O código do erro do soquete não é registrado pelo `SenderTest`, então a causa não é conhecida. Houve ainda 1 esvaziamento aos 56 s sem perda associada, cuja causa também não é conhecida. Ouvido (relato geral do cabo): sem cortes. Os 203 pacotes perdidos somam cerca de 1 s de áudio faltando e o relato não os menciona: não sei se passaram sem ser notados ou se o relato não os cobre.
 
 ### T4, pausar a música e voltar (cabo)
 
-Com a música pausada o emissor mostrou `ocioso` e 0 enviados por segundo (2229 blocos não enviados, cerca de 11,1 s). O receptor ficou 10 s sem pacotes (fila 0 a 0 ms) e, ao retomar, 0 perdidos: o detector de silêncio e a sequência retomaram sem perda falsa. Ao retomar apareceram 2 esvaziamentos, coerentes com a fila vazia e sem pré-enchimento (D7). O que foi ouvido: não informado.
+Com a música pausada o emissor mostrou `ocioso` e 0 enviados por segundo (2229 blocos não enviados, cerca de 11,1 s). O receptor ficou 10 s sem pacotes (fila 0 a 0 ms) e, ao retomar, 0 perdidos: o detector de silêncio e a sequência retomaram sem perda falsa. Ao retomar apareceram 2 esvaziamentos, coerentes com a fila vazia e sem pré-enchimento (D7). Ouvido (relato geral do cabo): sem cortes.
 
 ### T5, reiniciar o emissor (cabo)
 
@@ -92,7 +92,7 @@ Com o emissor rodando por 90 s, o receptor foi aberto cerca de 29 s depois (esti
 
 ## Limites e não verificado
 
-- Não informado no material enviado: se a música foi ouvida no fone do PC, cortes ouvidos em cada caso, silêncio ou som nos alto-falantes do notebook, volume do notebook zerado antes e restaurado depois. Os números acima não provam que se ouviu corte nem que não se ouviu.
+- Relato de audição só em geral (cabo sem cortes, Wi-Fi com muitos cortes), sem horário nem caso. Não informado: silêncio ou som nos alto-falantes do notebook, volume do notebook zerado antes e restaurado depois. Os números acima não provam que se ouviu corte nem que não se ouviu.
 - Não verificado: T3 em outra mídia, outro roteador ou outro adaptador Wi-Fi; dispositivo de saída a 44100 Hz (o `LG TV` do PC; o `WasapiPlayer` não reamostra); `Headset (L80PRO)` com outro driver; qualquer teste de 30 minutos; mudo e restauração do notebook (parte 2).
 - Um PC, um notebook, uma rede, um driver de cada. Só o Windows 10.0.26300.0.
 - `PcmPlayer` não tem teste automático por depender de hardware. O resultado dele aqui vem só dos contadores do `ReceiverTest`.
