@@ -84,7 +84,7 @@ Com o emissor rodando por 90 s, o receptor foi aberto cerca de 29 s depois (esti
 
 ## Divergências e achados
 
-- D2 (sequência avança só em pacote enviado): no `SenderTest` o `PacketBuilder.Build` avança a sequência antes do `Send`, então um envio que falha consome um número de sequência e vira "perdido" no receptor (foi o que aconteceu no T3: 203 erros de envio e 203 perdidos). Literalmente isso difere da D2. A decisão de manter ou mudar fica com o Marcos.
+- D2 (sequência avança só em pacote enviado): no `SenderTest` o `PacketBuilder.Build` avança a sequência antes do `Send`, então um envio que falha consome um número de sequência e vira "perdido" no receptor (foi o que aconteceu no T3: 203 erros de envio e 203 perdidos). Isso diferia da D2. Corrigido depois (ramo `fix/sequencia-so-em-envio-ok`): o `SenderTest` chama `PacketBuilder.UndoSequence()` quando o `Send` falha, então a sequência avança só em pacote enviado e o `UdpAudioSender` guarda o último código de erro do soquete (`LastError`). Os resultados acima são de antes da correção e não foram refeitos: o T3 em cabo precisa ser repetido para saber a causa dos 203 erros.
 - O cofre (nota da Etapa 2 e Arquitetura) fala em `WasapiOut`. O código usa `WasapiPlayerBuilder`, conforme a D6, porque `WasapiOut` está obsoleto no NAudio 3.3.0.
 - O Plano (3.7) lista o cabeçalho de 20 bytes na mesma ordem da D1 e chama o timestamp de "em amostras"; o código usa quadros por canal e little-endian, que o cofre não define.
 - `--segundos N` nos dois consoles não estava na especificação; foi adicionado para parar sozinho nos testes.
