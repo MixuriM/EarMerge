@@ -15,6 +15,10 @@
 - `tools/SenderTest` e `tools/ReceiverTest`: emissor e receptor de teste com `--segundos N`; o receptor tem o modo `list` e `--sem-audio` (Etapa 2, parte 1).
 - `docs/etapa-2-resultados.md`: resultados dos testes T1 a T6 de 04/12/2026.
 
+### Corrigido
+- Core: `PacketBuilder.UndoSequence()` e `SenderTest`: a sequência passa a avançar só em pacote enviado (D2); antes um envio que falhava virava perda falsa no receptor.
+- Network: `UdpAudioSender.LastError` guarda o código do último erro de soquete; `SenderTest` o imprime.
+
 ### Alterado
 - `EarMerge.Audio` e `EarMerge.App` passam para `net10.0-windows10.0.19041.0`.
 - `.gitignore` ignora `*.wav`.
