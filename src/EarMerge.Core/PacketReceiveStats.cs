@@ -61,6 +61,12 @@ public sealed class PacketReceiveStats
             return PacketVerdict.Invalid;
         }
 
+        return Accept(header);
+    }
+
+    /// <summary>Conta um cabeçalho já validado por <see cref="PacketHeader.TryParse"/> (o jitter buffer lê o cabeçalho uma vez só).</summary>
+    public PacketVerdict Accept(in PacketHeader header)
+    {
         var sequence = header.Sequence;
         if (!_started)
         {
