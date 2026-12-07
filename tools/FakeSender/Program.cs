@@ -148,7 +148,7 @@ static void FillTone(Span<byte> destination, long firstFrame, double hz)
     }
 }
 
-static partial class Native
+static class Native
 {
     [DllImport("winmm.dll", EntryPoint = "timeBeginPeriod")]
     public static extern uint TimeBeginPeriod(uint milliseconds);

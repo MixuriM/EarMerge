@@ -199,7 +199,8 @@ public class JitterBufferStateTests
         {
             var s = b.GetSnapshot(System.Diagnostics.Stopwatch.GetTimestamp(), 20, null);
             // Recebidos, perdidos e fora de ordem são lidos no mesmo instante: recebidos nunca anda para trás e a perda é um percentual válido.
-            if (s.Received < last || s.LossPercent is < 0 or > 100) inconsistent++;
+            // O produtor é contíguo e o consumidor nunca passa do alvo de pré-enchimento sem dados: nada pode estar perdido, trocado ou ressincronizado.
+            if (s.Received < last || s.Lost != 0 || s.OutOfOrder != 0 || s.Resyncs != 0 || s.Underruns < 0 || s.BufferedFrames is < 0 or > JitterBuffer.RingFrames) inconsistent++;
             last = s.Received;
         }
         stop.Set();
