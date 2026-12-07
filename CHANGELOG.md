@@ -2,6 +2,10 @@
 
 ## [Não lançado]
 
+## [0.1.0] - 2026-12-07
+
+Marco M1, prova de conceito: o áudio do notebook toca no fone do PC por UDP com o notebook mudo, só pelos consoles de `tools/`.
+
 ### Adicionado
 - Estrutura inicial da solução, testes de exemplo e integração contínua.
 - Core: conversor float para PCM 16 bits, fragmentador em blocos de 5 ms, detector de silêncio e medidor de nível (Etapa 1, parte 1).
