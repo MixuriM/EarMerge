@@ -189,6 +189,21 @@ public class OutputMuteGuardTests
     }
 
     [Fact]
+    public void Troca_silencia_o_novo_antes_de_restaurar_o_antigo_para_nao_vazar_som()
+    {
+        var c = new Cenario(comB: true);
+        var g = c.NovaGuarda();
+        g.Engage();
+        var ordem = new List<string>();
+        c.Devices.Before = (id, mudo) => ordem.Add($"{id}:{mudo}");
+
+        c.Devices.Default = B;
+        g.OnDefaultChanged();
+
+        Assert.Equal([$"{B}:True", $"{A}:False"], ordem);
+    }
+
+    [Fact]
     public void Troca_com_o_antigo_ausente_mantem_a_entrada_dele_e_volta_com_o_original()
     {
         var c = new Cenario(comB: true);

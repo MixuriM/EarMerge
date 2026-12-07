@@ -83,13 +83,12 @@ public sealed class OutputMuteGuard(IMuteDevices devices, IPendingMuteStore stor
             var id = devices.GetDefaultOutputId();
             if (id is not null && id != _engagedId)
             {
-                // Dispositivo que já estava mudo (D6) não tem entrada: não há o que restaurar.
-                if (_engagedId is not null && _pending.ContainsKey(_engagedId)) RestoreOne(_engagedId);
+                // Silencia o novo ANTES de devolver o antigo: o som já sai no novo padrão e não pode vazar enquanto se restaura o antigo.
                 _engagedId = null;
                 Apply(id);
             }
 
-            // Um dispositivo pendente que voltou (fone reconectado) é restaurado agora, sem tocar no que está silenciado.
+            // Restaura o antigo (dispositivo já mudo, D6, não tem entrada) e qualquer pendente que voltou (fone reconectado), sem tocar no silenciado.
             foreach (var other in _pending.Keys.Where(k => k != _engagedId).ToList()) RestoreOne(other);
         }
     }
