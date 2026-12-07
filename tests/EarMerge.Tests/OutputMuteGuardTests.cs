@@ -233,6 +233,36 @@ public class OutputMuteGuardTests
     }
 
     [Fact]
+    public void Troca_a_partir_de_dispositivo_que_ja_estava_mudo_silencia_o_novo_e_mantem_o_antigo_mudo()
+    {
+        var c = new Cenario(aMudo: true, comB: true);
+        var g = c.NovaGuarda();
+        g.Engage(); // A já mudo: sem entrada
+
+        c.Devices.Default = B;
+        g.OnDefaultChanged();
+
+        Assert.True(c.Devices.Muted[A]); // D6
+        Assert.True(c.Devices.Muted[B]);
+        Assert.Equal([B], c.Store.Disco.Keys);
+        g.Release();
+        Assert.True(c.Devices.Muted[A]);
+        Assert.False(c.Devices.Muted[B]);
+        Assert.Empty(c.Store.Disco);
+    }
+
+    [Fact]
+    public void Arquivo_ilegivel_na_restauracao_nao_diz_que_esta_tudo_certo()
+    {
+        var c = new Cenario();
+        c.Store.FalhaAoLer = true;
+        var g = c.NovaGuarda();
+
+        Assert.True(g.RestorePending() > 0);
+        Assert.True(g.Release() > 0);
+    }
+
+    [Fact]
     public void Falha_ao_silenciar_devolve_falso_e_mantem_a_entrada_para_restaurar()
     {
         var c = new Cenario();
