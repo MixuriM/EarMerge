@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Diagnostics;
 
 namespace EarMerge.Core;
 
@@ -61,6 +62,8 @@ public sealed class JitterBuffer
     private readonly bool[] _present = new bool[RingFrames];
     private readonly PacketReceiveStats _stats = new();
     private readonly int _targetFrames;
+    private readonly SenderStateMachine _machine;
+    private readonly LossWindow _loss;
 
     // Linha do tempo: o leitor está em _read, o dado mais à frente termina em _write (posições em quadros, uint32 com volta).
     private bool _anchored;
@@ -74,6 +77,10 @@ public sealed class JitterBuffer
     // A contagem da sequência recomeça a cada ressincronização: o que já foi contado fica aqui, para os totais não voltarem a zero.
     private long _carryReceived, _carryLost, _carryOutOfOrder, _carryDuplicates;
     private long _late, _underruns, _overflows, _resyncs, _truncated;
+
+    // Esvaziamento recém-contado que ainda pode ser silêncio intencional do emissor (ver Push) ou emissor ocioso.
+    private bool _underrunPending;
+    private Level _level;
 
     // Drift: média móvel do nível e histerese. Direção 1 = nível alto demais (descarta quadros), -1 = baixo demais (repete quadros).
     private double _averageLevel;
@@ -89,10 +96,19 @@ public sealed class JitterBuffer
     private int _lastLeft, _lastRight, _baseLeft, _baseRight;
 
     public JitterBuffer(int targetMs = DefaultTargetMs)
+        : this(targetMs, Stopwatch.Frequency)
+    {
+    }
+
+    /// <param name="targetMs">Atraso alvo do buffer, de 5 a 200 ms (o plano usa 20 a 40). Precisa cobrir uma leitura inteira da saída mais uma folga.</param>
+    /// <param name="ticksPerSecond">Frequência dos ticks passados a <see cref="Push"/> e <see cref="Read"/>; <c>Stopwatch.Frequency</c> no uso real.</param>
+    public JitterBuffer(int targetMs, long ticksPerSecond)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(targetMs, MinTargetMs);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(targetMs, MaxTargetMs);
         _targetFrames = targetMs * FramesPerMs;
+        _machine = new SenderStateMachine(ticksPerSecond);
+        _loss = new LossWindow(ticksPerSecond);
     }
 
     public long Received => Locked(() => _carryReceived + _stats.Received);
@@ -131,11 +147,16 @@ public sealed class JitterBuffer
         lock (_gate) return read();
     }
 
-    /// <summary>Entrega um pacote já validado por <see cref="PacketHeader.TryParse"/>. Chamar só da thread de recepção.</summary>
-    public void Push(in PacketHeader header, ReadOnlySpan<byte> payload)
+    /// <summary>
+    /// Entrega um pacote já validado por <see cref="PacketHeader.TryParse"/>. Chamar só da thread de recepção.
+    /// <paramref name="nowTicks"/> é o instante da chegada, em ticks de <c>Stopwatch.GetTimestamp()</c>.
+    /// </summary>
+    public void Push(in PacketHeader header, ReadOnlySpan<byte> payload, long nowTicks)
     {
         lock (_gate)
         {
+            if (Settle(nowTicks)) ResetTimeline(); // o emissor volta de Idle ou Disconnected: o pré-enchimento recomeça, sem contar como ressincronização
+
             var frames = payload.Length / BytesPerFrame;
             if (payload.Length % BytesPerFrame != 0 || frames > MaxPayloadFrames)
             {
@@ -147,8 +168,12 @@ public sealed class JitterBuffer
             var sequenceJump = _hasSequence && Math.Abs((long)sequenceDelta) > MaxSequenceJump;
             var timestampJump = frames > 0 && _anchored && IsTimestampJump(unchecked((int)(header.Timestamp - _read)));
             if (sequenceJump || timestampJump) Resync();
+            _machine.OnPacket(nowTicks);
 
+            var receivedBefore = _stats.Received;
+            var lostBefore = _stats.Lost;
             var verdict = _stats.Accept(header);
+            _loss.Record(nowTicks, _stats.Received - receivedBefore, _stats.Lost - lostBefore);
             if (!_hasSequence || unchecked((int)(header.Sequence - _highestSequence)) > 0)
             {
                 _highestSequence = header.Sequence;
@@ -166,6 +191,8 @@ public sealed class JitterBuffer
             }
 
             var offset = unchecked((int)(timestamp - _read));
+            var pending = _underrunPending;
+            _underrunPending = false;
             if (offset + frames <= 0)
             {
                 _late++;
@@ -183,6 +210,8 @@ public sealed class JitterBuffer
             else if (offset > 0 && _prefilling && _read == _write)
             {
                 // Nada pendente e esperando o pré-enchimento: o buraco à frente é silêncio e não vale esperar por ele.
+                // Se a sequência é contínua, o emissor só ficou em silêncio digital: o esvaziamento contado ali foi falso alarme.
+                if (pending && sequenceDelta == 1) _underruns--;
                 _read = _write = timestamp;
                 offset = 0;
             }
@@ -208,6 +237,7 @@ public sealed class JitterBuffer
             if (_prefilling && unchecked((int)(_write - _read)) >= _targetFrames)
             {
                 _prefilling = false;
+                _machine.OnPlaybackStarted();
                 // O pré-enchimento terminou com mais que o alvo (rajada ou pacote que chegou antes do anterior): descarta o excesso do começo,
                 // que de qualquer forma sobe em fade-in, para a latência já começar no alvo e a correção de deriva não gaste segundos nisso.
                 var excess = unchecked((int)(_write - _read)) - _targetFrames;
@@ -219,12 +249,13 @@ public sealed class JitterBuffer
 
     /// <summary>
     /// Preenche <paramref name="destination"/> inteiro com PCM 16 bits estéreo: áudio, ou silêncio quando faltar. Aceita qualquer tamanho.
-    /// Bytes que não completam um quadro ficam zerados. Chamar só da thread de saída.
+    /// Bytes que não completam um quadro ficam zerados. Chamar só da thread de saída. <paramref name="nowTicks"/> é o instante da leitura.
     /// </summary>
-    public void Read(Span<byte> destination)
+    public void Read(Span<byte> destination, long nowTicks)
     {
         lock (_gate)
         {
+            Settle(nowTicks);
             var frames = destination.Length / BytesPerFrame;
             var first = 0;
             if (frames > 0 && _anchored && !_prefilling)
@@ -255,6 +286,7 @@ public sealed class JitterBuffer
                     _averageStarted = false;
                     _driftDirection = 0;
                     _underruns++;
+                    _underrunPending = true;
                     playing = false;
                 }
 
@@ -277,7 +309,52 @@ public sealed class JitterBuffer
             }
 
             destination[(frames * BytesPerFrame)..].Clear();
+            if (frames > 0) _level = LevelMeter.Measure(destination[..(frames * BytesPerFrame)]);
         }
+    }
+
+    /// <summary>
+    /// Fotografia consistente de tudo o que a interface mostra (ver <see cref="SenderSnapshot"/>). O nível é o da última leitura.
+    /// O atraso do buffer é o nível médio real quando está tocando e o alvo antes disso.
+    /// </summary>
+    public SenderSnapshot GetSnapshot(long nowTicks, double outputLatencyMs, double? rttMs)
+    {
+        lock (_gate)
+        {
+            Settle(nowTicks);
+            var playing = !_prefilling && _averageStarted;
+            var bufferDelayMs = (playing ? _averageLevel : _targetFrames) / FramesPerMs;
+            return new SenderSnapshot(
+                _machine.State,
+                _carryReceived + _stats.Received,
+                _carryLost + _stats.Lost,
+                _carryOutOfOrder + _stats.OutOfOrder,
+                _carryDuplicates + _stats.Duplicates,
+                _late, _underruns, _overflows, _resyncs, _truncated, _driftDrops, _driftRepeats,
+                _anchored ? unchecked((int)(_write - _read)) : 0,
+                _averageLevel,
+                _level,
+                _loss.Percent(nowTicks),
+                bufferDelayMs,
+                outputLatencyMs,
+                rttMs,
+                SenderSnapshot.EstimateLatencyMs(bufferDelayMs, outputLatencyMs, rttMs));
+        }
+    }
+
+    /// <summary>
+    /// Aplica o tempo à máquina de estados. Devolve verdadeiro se o emissor está ocioso ou desconectado, e então um esvaziamento
+    /// recém-contado era só o emissor calado e é desfeito.
+    /// </summary>
+    private bool Settle(long nowTicks)
+    {
+        if (_machine.Update(nowTicks) is not (SenderState.Idle or SenderState.Disconnected)) return false;
+        if (_underrunPending)
+        {
+            _underruns--;
+            _underrunPending = false;
+        }
+        return true;
     }
 
     /// <summary>Atualiza a média do nível e decide a correção desta leitura: 1 descarta um quadro, -1 repete um, 0 nada.</summary>
@@ -321,10 +398,18 @@ public sealed class JitterBuffer
         _carryDuplicates += _stats.Duplicates;
         _stats.Reset();
         _hasSequence = false;
+        _machine.Restart();
+        ResetTimeline();
+    }
+
+    /// <summary>Esquece a linha do tempo (posições e correção de deriva) e espera o próximo pacote para refazer o pré-enchimento. Os contadores ficam.</summary>
+    private void ResetTimeline()
+    {
         _anchored = false;
         _prefilling = true;
         _averageStarted = false;
         _driftDirection = 0;
+        _underrunPending = false;
         Array.Clear(_present);
     }
 

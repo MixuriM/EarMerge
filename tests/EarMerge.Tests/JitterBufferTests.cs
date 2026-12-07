@@ -33,14 +33,14 @@ internal static class JitterTestSupport
         var payload = Constant(value);
         var sequence = unchecked(firstSequence + (uint)(index + sequenceSkip));
         var timestamp = unchecked(firstTimestamp + (uint)((index + timestampSkipBlocks) * Block));
-        buffer.Push(Header(sequence, timestamp, payload.Length), payload);
+        buffer.Push(Header(sequence, timestamp, payload.Length), payload, 0);
     }
 
     /// <summary>Lê <paramref name="frames"/> quadros e devolve o canal esquerdo.</summary>
     public static short[] ReadLeft(JitterBuffer buffer, int frames)
     {
         var bytes = new byte[frames * 4];
-        buffer.Read(bytes);
+        buffer.Read(bytes, 0);
         var left = new short[frames];
         for (var i = 0; i < frames; i++) left[i] = BinaryPrimitives.ReadInt16LittleEndian(bytes.AsSpan(i * 4));
         return left;
@@ -252,14 +252,14 @@ public class JitterBufferTests
             for (var i = 0; i < 12; i++)
             {
                 var payload = JitterTestSupport.Payload(Block, j => (short)(500 + (i * Block + j) % 1000));
-                b.Push(JitterTestSupport.Header((uint)i, (uint)(i * Block), payload.Length), payload);
+                b.Push(JitterTestSupport.Header((uint)i, (uint)(i * Block), payload.Length), payload, 0);
             }
             return b;
         }
 
         const int total = 12 * Block - 100; // deixa uma folga para nunca chegar ao esvaziamento
         var unica = new byte[total * 4];
-        Preparado().Read(unica);
+        Preparado().Read(unica, 0);
 
         var variada = Preparado();
         var colada = new byte[total * 4];
@@ -267,7 +267,7 @@ public class JitterBufferTests
         for (int lido = 0, k = 0; lido < total; k++)
         {
             var n = Math.Min(tamanhos[k % tamanhos.Length], total - lido);
-            variada.Read(colada.AsSpan(lido * 4, n * 4));
+            variada.Read(colada.AsSpan(lido * 4, n * 4), 0);
             lido += n;
         }
 
@@ -282,7 +282,7 @@ public class JitterBufferTests
         var destino = new byte[4 * 3 + 3];
         Array.Fill(destino, (byte)0xAB);
 
-        buffer.Read(destino);
+        buffer.Read(destino, 0);
 
         Assert.All(destino, b => Assert.Equal(0, b));
     }
@@ -292,7 +292,7 @@ public class JitterBufferTests
     {
         var buffer = Novo();
         var payload = new byte[Block * 4 + 3];
-        buffer.Push(JitterTestSupport.Header(0, 0, payload.Length), payload);
+        buffer.Push(JitterTestSupport.Header(0, 0, payload.Length), payload, 0);
 
         Assert.Equal(Block, buffer.BufferedFrames);
         Assert.Equal(1, buffer.TruncatedPayloads);
@@ -307,8 +307,8 @@ public class JitterBufferTests
     public void Payload_de_qualquer_tamanho_valido_nunca_lanca(int tamanho)
     {
         var buffer = Novo();
-        buffer.Push(JitterTestSupport.Header(0, 0, tamanho), new byte[tamanho]);
-        buffer.Push(JitterTestSupport.Header(1, (uint)(tamanho / 4), tamanho), new byte[tamanho]);
+        buffer.Push(JitterTestSupport.Header(0, 0, tamanho), new byte[tamanho], 0);
+        buffer.Push(JitterTestSupport.Header(1, (uint)(tamanho / 4), tamanho), new byte[tamanho], 0);
 
         Assert.Equal(2, buffer.Received);
         Assert.Equal(tamanho / 4 * 2, buffer.BufferedFrames);
@@ -322,16 +322,16 @@ public class JitterBufferTests
 
         // Emissor reiniciado na mesma porta (sequência e tempo recomeçam) ou pacote forjado.
         var payload = JitterTestSupport.Constant(2000);
-        buffer.Push(JitterTestSupport.Header(1_000_000_000, 2_000_000_000, payload.Length), payload);
+        buffer.Push(JitterTestSupport.Header(1_000_000_000, 2_000_000_000, payload.Length), payload, 0);
         Assert.Equal(1, buffer.Resyncs);
         Assert.Equal(Block, buffer.BufferedFrames); // recomeçou só com o pacote novo
 
         // Salto só de timestamp, com a sequência contínua.
-        buffer.Push(JitterTestSupport.Header(1_000_000_001, 100, payload.Length), payload);
+        buffer.Push(JitterTestSupport.Header(1_000_000_001, 100, payload.Length), payload, 0);
         Assert.Equal(2, buffer.Resyncs);
 
         // Salto só de sequência, com o tempo contínuo.
-        buffer.Push(JitterTestSupport.Header(5, 100 + Block, payload.Length), payload);
+        buffer.Push(JitterTestSupport.Header(5, 100 + Block, payload.Length), payload, 0);
         Assert.Equal(3, buffer.Resyncs);
         Assert.True(buffer.Lost < 1000, "o salto não pode virar 'perdidos' de bilhões");
     }
@@ -349,8 +349,8 @@ public class JitterBufferTests
         {
             var tamanho = i % 3 == 0 ? rng.Next(0, PacketHeader.MaxPayload + 1) : tamanhos[i % tamanhos.Length];
             rng.NextBytes(payload.AsSpan(0, tamanho));
-            buffer.Push(JitterTestSupport.Header((uint)rng.NextInt64(0, uint.MaxValue), (uint)rng.NextInt64(0, uint.MaxValue), tamanho), payload.AsSpan(0, tamanho));
-            buffer.Read(saida.AsSpan(0, rng.Next(0, saida.Length + 1)));
+            buffer.Push(JitterTestSupport.Header((uint)rng.NextInt64(0, uint.MaxValue), (uint)rng.NextInt64(0, uint.MaxValue), tamanho), payload.AsSpan(0, tamanho), 0);
+            buffer.Read(saida.AsSpan(0, rng.Next(0, saida.Length + 1)), 0);
         }
 
         for (var i = 0; i < 2000; i++) Ciclo(i); // aquecimento
@@ -373,8 +373,8 @@ public class JitterBufferTests
 
         void Ciclo()
         {
-            buffer.Push(JitterTestSupport.Header(n, n * Block, payload.Length), payload);
-            buffer.Read(saida);
+            buffer.Push(JitterTestSupport.Header(n, n * Block, payload.Length), payload, 0);
+            buffer.Read(saida, 0);
             n++;
         }
 
@@ -401,7 +401,7 @@ public class JitterBufferTests
             {
                 var first = (int)n * Block;
                 var payload = JitterTestSupport.Payload(Block, j => (short)((first + j) % period + 1));
-                buffer.Push(JitterTestSupport.Header(n, n * Block, payload.Length), payload);
+                buffer.Push(JitterTestSupport.Header(n, n * Block, payload.Length), payload, 0);
                 n++;
                 var due = n * 5.0; // um pacote a cada 5 ms de relógio real
                 while (clock.Elapsed.TotalMilliseconds < due && !stop.IsSet) Thread.SpinWait(50);
@@ -419,7 +419,7 @@ public class JitterBufferTests
             var next = 10.0;
             while (!stop.IsSet)
             {
-                buffer.Read(bytes);
+                buffer.Read(bytes, 0);
                 for (var i = 0; i < 480; i++)
                 {
                     var l = BinaryPrimitives.ReadInt16LittleEndian(bytes.AsSpan(i * 4));
