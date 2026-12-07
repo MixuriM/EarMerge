@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\EarMerge.Core\EarMerge.Core.csproj" />
+    <ProjectReference Include="..\..\src\EarMerge.Network\EarMerge.Network.csproj" />
+  </ItemGroup>
+
+</Project>
