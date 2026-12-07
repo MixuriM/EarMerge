@@ -1,0 +1,286 @@
+using System.Buffers.Binary;
+
+namespace EarMerge.Core;
+
+/// <summary>
+/// Jitter buffer de um emissor: PCM 16 bits, 48000 Hz, 2 canais. Um produtor (<see cref="Push"/>, thread de recepção)
+/// e um consumidor (<see cref="Read"/>, thread do WASAPI).
+/// <para>
+/// Desenho (D4): anel endereçado pelo timestamp. Cada pacote é gravado na posição do seu timestamp e o leitor avança no ritmo da saída.
+/// Posição não gravada na hora de ler vira silêncio, então perda (salto de sequência) e silêncio intencional do emissor
+/// (salto só de timestamp) têm exatamente o tamanho certo sem contabilidade extra, e a reordenação é só gravar na posição certa.
+/// Um <c>lock</c> curto protege tudo: cada seção copia no máximo 1400 bytes, o que custa microssegundos. Um desenho sem lock
+/// precisaria de versão por posição para não rasgar quadros e não compensa neste tamanho.
+/// </para>
+/// Sem alocação nem E/S depois do construtor. Nenhum valor recebido lança exceção.
+/// </summary>
+public sealed class JitterBuffer
+{
+    public const int FramesPerMs = PcmBlockFragmenter.SampleRate / 1000;
+    public const int BytesPerFrame = PacketHeader.SupportedChannels * sizeof(short);
+
+    public const int DefaultTargetMs = 30;
+    public const int MinTargetMs = 5;
+
+    /// <summary>O Wi-Fi 5 GHz da Etapa 2 entregou em rajadas maiores que 100 ms. O valor para Wi-Fi sai de medição (Etapa 3, parte 3).</summary>
+    public const int MaxTargetMs = 200;
+
+    public const int MinCapacityMs = 500;
+
+    /// <summary>Potência de 2, para o índice do anel ser uma máscara. 32768 quadros = 682 ms, acima dos 500 ms mínimos.</summary>
+    public const int RingFrames = 32768;
+
+    /// <summary>Fade de 1,5 ms nas bordas entre áudio e silêncio (faixa pedida de 1 a 2 ms).</summary>
+    public const int FadeFrames = 72;
+
+    /// <summary>Pacote mais de 1 s atrás do leitor não é atraso de rede: é emissor reiniciado ou pacote forjado.</summary>
+    public const int MaxLateFrames = PcmBlockFragmenter.SampleRate;
+
+    /// <summary>Pacote mais de 5 s à frente do leitor: o silêncio intencional do emissor dura menos que isso até ele ficar ocioso.</summary>
+    public const int MaxAheadFrames = 5 * PcmBlockFragmenter.SampleRate;
+
+    /// <summary>Salto de sequência acima de 2000 pacotes (10 s) não é perda de rede, é recomeço do emissor.</summary>
+    public const int MaxSequenceJump = 2000;
+
+    private const int Mask = RingFrames - 1;
+    private const int MaxPayloadFrames = PacketHeader.MaxPayload / BytesPerFrame;
+
+    private readonly Lock _gate = new();
+    private readonly short[] _ring = new short[RingFrames * PacketHeader.SupportedChannels];
+    private readonly bool[] _present = new bool[RingFrames];
+    private readonly PacketReceiveStats _stats = new();
+    private readonly int _targetFrames;
+
+    // Linha do tempo: o leitor está em _read, o dado mais à frente termina em _write (posições em quadros, uint32 com volta).
+    private bool _anchored;
+    private bool _prefilling = true;
+    private uint _read;
+    private uint _write;
+
+    private bool _hasSequence;
+    private uint _highestSequence;
+
+    // A contagem da sequência recomeça a cada ressincronização: o que já foi contado fica aqui, para os totais não voltarem a zero.
+    private long _carryReceived, _carryLost, _carryOutOfOrder, _carryDuplicates;
+    private long _late, _underruns, _overflows, _resyncs, _truncated;
+
+    // Estado do fade na saída.
+    private bool _lastWasAudio;
+    private int _audioRun = FadeFrames;
+    private int _silentRun = FadeFrames;
+    private int _lastLeft, _lastRight, _baseLeft, _baseRight;
+
+    public JitterBuffer(int targetMs = DefaultTargetMs)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(targetMs, MinTargetMs);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(targetMs, MaxTargetMs);
+        _targetFrames = targetMs * FramesPerMs;
+    }
+
+    public long Received => Locked(() => _carryReceived + _stats.Received);
+    public long Lost => Locked(() => _carryLost + _stats.Lost);
+    public long OutOfOrder => Locked(() => _carryOutOfOrder + _stats.OutOfOrder);
+    public long Duplicates => Locked(() => _carryDuplicates + _stats.Duplicates);
+
+    /// <summary>Pacotes que chegaram depois de o leitor passar da posição deles (descartados).</summary>
+    public long LateDiscarded => Locked(() => _late);
+
+    /// <summary>Episódios em que o leitor pediu e não havia dados com o emissor tocando.</summary>
+    public long Underruns => Locked(() => _underruns);
+
+    /// <summary>Pacotes que não cabiam no anel (descartados).</summary>
+    public long Overflows => Locked(() => _overflows);
+
+    public long Resyncs => Locked(() => _resyncs);
+
+    /// <summary>Pacotes cujo payload não era múltiplo de 4 bytes ou passava de 1400: o quadro incompleto foi descartado.</summary>
+    public long TruncatedPayloads => Locked(() => _truncated);
+
+    /// <summary>Quadros entre o leitor e o fim do último dado recebido (inclui buracos de perda).</summary>
+    public int BufferedFrames => Locked(() => _anchored ? (int)(_write - _read) : 0);
+
+    private T Locked<T>(Func<T> read)
+    {
+        lock (_gate) return read();
+    }
+
+    /// <summary>Entrega um pacote já validado por <see cref="PacketHeader.TryParse"/>. Chamar só da thread de recepção.</summary>
+    public void Push(in PacketHeader header, ReadOnlySpan<byte> payload)
+    {
+        lock (_gate)
+        {
+            var frames = payload.Length / BytesPerFrame;
+            if (payload.Length % BytesPerFrame != 0 || frames > MaxPayloadFrames)
+            {
+                _truncated++;
+                frames = Math.Min(frames, MaxPayloadFrames);
+            }
+
+            var sequenceDelta = unchecked((int)(header.Sequence - _highestSequence));
+            var sequenceJump = _hasSequence && Math.Abs((long)sequenceDelta) > MaxSequenceJump;
+            var timestampJump = frames > 0 && _anchored && IsTimestampJump(unchecked((int)(header.Timestamp - _read)));
+            if (sequenceJump || timestampJump) Resync();
+
+            var verdict = _stats.Accept(header);
+            if (!_hasSequence || unchecked((int)(header.Sequence - _highestSequence)) > 0)
+            {
+                _highestSequence = header.Sequence;
+                _hasSequence = true;
+            }
+
+            if (verdict == PacketVerdict.Duplicate || frames == 0) return;
+
+            var timestamp = header.Timestamp;
+            if (!_anchored)
+            {
+                _read = _write = timestamp;
+                _anchored = true;
+                _prefilling = true;
+            }
+
+            var offset = unchecked((int)(timestamp - _read));
+            if (offset + frames <= 0)
+            {
+                _late++;
+                return;
+            }
+
+            var skip = 0;
+            if (offset < 0)
+            {
+                // shortcut: pacote que o leitor já atravessou pela metade: toca só o que ainda não foi lido. Evoluir se a Etapa 3 medir isso na rede.
+                skip = -offset;
+                timestamp = _read;
+                offset = 0;
+            }
+            else if (offset > 0 && _prefilling && _read == _write)
+            {
+                // Nada pendente e esperando o pré-enchimento: o buraco à frente é silêncio e não vale esperar por ele.
+                _read = _write = timestamp;
+                offset = 0;
+            }
+
+            var count = frames - skip;
+            if (offset + count > RingFrames)
+            {
+                _overflows++;
+                return;
+            }
+
+            var source = payload[(skip * BytesPerFrame)..];
+            for (var j = 0; j < count; j++)
+            {
+                var slot = (int)((timestamp + (uint)j) & Mask);
+                _ring[slot * 2] = BinaryPrimitives.ReadInt16LittleEndian(source[(j * BytesPerFrame)..]);
+                _ring[slot * 2 + 1] = BinaryPrimitives.ReadInt16LittleEndian(source[(j * BytesPerFrame + 2)..]);
+                _present[slot] = true;
+            }
+
+            var end = timestamp + (uint)count;
+            if (unchecked((int)(end - _write)) > 0) _write = end;
+            if (_prefilling && unchecked((int)(_write - _read)) >= _targetFrames) _prefilling = false;
+        }
+    }
+
+    /// <summary>
+    /// Preenche <paramref name="destination"/> inteiro com PCM 16 bits estéreo: áudio, ou silêncio quando faltar. Aceita qualquer tamanho.
+    /// Bytes que não completam um quadro ficam zerados. Chamar só da thread de saída.
+    /// </summary>
+    public void Read(Span<byte> destination)
+    {
+        lock (_gate)
+        {
+            var frames = destination.Length / BytesPerFrame;
+            for (var i = 0; i < frames; i++)
+            {
+                var playing = _anchored && !_prefilling;
+                if (playing && _read == _write)
+                {
+                    _prefilling = true;
+                    _underruns++;
+                    playing = false;
+                }
+
+                var audio = false;
+                short left = 0, right = 0;
+                if (playing)
+                {
+                    var slot = (int)(_read & Mask);
+                    audio = _present[slot];
+                    if (audio)
+                    {
+                        left = _ring[slot * 2];
+                        right = _ring[slot * 2 + 1];
+                        _present[slot] = false;
+                    }
+                    _read++;
+                }
+
+                WriteFrame(destination[(i * BytesPerFrame)..], audio, left, right);
+            }
+
+            destination[(frames * BytesPerFrame)..].Clear();
+        }
+    }
+
+    private static bool IsTimestampJump(int offset) => offset < -MaxLateFrames || offset > MaxAheadFrames;
+
+    /// <summary>Descarta o conteúdo e recomeça no próximo pacote, refazendo o pré-enchimento. Só este buffer é afetado.</summary>
+    private void Resync()
+    {
+        _resyncs++;
+        _carryReceived += _stats.Received;
+        _carryLost += _stats.Lost;
+        _carryOutOfOrder += _stats.OutOfOrder;
+        _carryDuplicates += _stats.Duplicates;
+        _stats.Reset();
+        _hasSequence = false;
+        _anchored = false;
+        _prefilling = true;
+        Array.Clear(_present);
+    }
+
+    /// <summary>
+    /// Grava um quadro na saída. Áudio que começa depois de silêncio sobe em rampa de <see cref="FadeFrames"/> quadros (misturado com o resto da
+    /// cauda anterior), e silêncio depois de áudio desce em rampa a partir do último valor: o sinal nunca dá degrau.
+    /// </summary>
+    private void WriteFrame(Span<byte> destination, bool audio, short left, short right)
+    {
+        int outLeft, outRight;
+        if (audio)
+        {
+            if (!_lastWasAudio) _audioRun = 0;
+            if (_audioRun >= FadeFrames)
+            {
+                outLeft = left;
+                outRight = right;
+            }
+            else
+            {
+                _audioRun++;
+                var tail = _silentRun < FadeFrames ? FadeFrames - _silentRun : 0;
+                if (_silentRun < FadeFrames) _silentRun++;
+                outLeft = (left * _audioRun + _baseLeft * tail / FadeFrames * (FadeFrames - _audioRun)) / FadeFrames;
+                outRight = (right * _audioRun + _baseRight * tail / FadeFrames * (FadeFrames - _audioRun)) / FadeFrames;
+            }
+        }
+        else
+        {
+            if (_lastWasAudio)
+            {
+                _baseLeft = _lastLeft;
+                _baseRight = _lastRight;
+                _silentRun = 0;
+            }
+            if (_silentRun < FadeFrames) _silentRun++;
+            outLeft = _baseLeft * (FadeFrames - _silentRun) / FadeFrames;
+            outRight = _baseRight * (FadeFrames - _silentRun) / FadeFrames;
+        }
+
+        _lastWasAudio = audio;
+        _lastLeft = outLeft;
+        _lastRight = outRight;
+        BinaryPrimitives.WriteInt16LittleEndian(destination, (short)outLeft);
+        BinaryPrimitives.WriteInt16LittleEndian(destination[2..], (short)outRight);
+    }
+}
