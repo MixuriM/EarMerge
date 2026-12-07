@@ -213,6 +213,26 @@ public class OutputMuteGuardTests
     }
 
     [Fact]
+    public void Dispositivo_pendente_que_volta_e_restaurado_sem_tocar_no_que_esta_silenciado()
+    {
+        var c = new Cenario(comB: true);
+        c.Store.Disco[A] = false; // pendência de uma queda anterior
+        c.Devices.Muted[A] = true;
+        c.Devices.Muted.Remove(A); // fone ausente na abertura
+        var g = c.NovaGuarda();
+        Assert.Equal(1, g.RestorePending());
+        c.Devices.Default = B;
+        g.Engage();
+
+        c.Devices.Muted[A] = true; // o fone volta ainda mudo
+        g.OnDefaultChanged(); // aviso de dispositivo novo, padrão continua B
+
+        Assert.False(c.Devices.Muted[A]);
+        Assert.True(c.Devices.Muted[B]);
+        Assert.Equal([B], c.Store.Disco.Keys);
+    }
+
+    [Fact]
     public void Falha_ao_silenciar_devolve_falso_e_mantem_a_entrada_para_restaurar()
     {
         var c = new Cenario();
