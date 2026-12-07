@@ -70,7 +70,7 @@ public sealed class OutputMuteGuard(IMuteDevices devices, IPendingMuteStore stor
         }
     }
 
-    /// <summary>A saída padrão pode ter mudado (D5): devolve o estado do antigo e silencia o novo. Mesmo dispositivo: não faz nada (D7).</summary>
+    /// <summary>A saída padrão pode ter mudado ou um dispositivo pode ter voltado (D4, D5): devolve o estado do antigo e silencia o novo. Mesmo dispositivo: não silencia de novo (D7).</summary>
     public void OnDefaultChanged()
     {
         lock (_lock)
@@ -78,11 +78,15 @@ public sealed class OutputMuteGuard(IMuteDevices devices, IPendingMuteStore stor
             if (_closed || !_active || !EnsureLoaded()) return;
 
             var id = devices.GetDefaultOutputId();
-            if (id is null || id == _engagedId) return;
+            if (id is not null && id != _engagedId)
+            {
+                if (_engagedId is not null) RestoreOne(_engagedId);
+                _engagedId = null;
+                Apply(id);
+            }
 
-            if (_engagedId is not null) RestoreOne(_engagedId);
-            _engagedId = null;
-            Apply(id);
+            // Um dispositivo pendente que voltou (fone reconectado) é restaurado agora, sem tocar no que está silenciado.
+            foreach (var other in _pending.Keys.Where(k => k != _engagedId).ToList()) RestoreOne(other);
         }
     }
 
