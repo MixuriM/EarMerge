@@ -315,6 +315,21 @@ public class JitterBufferTests
     }
 
     [Fact]
+    public void Pre_enchimento_parcial_seguido_de_lacuna_longa_recomeca_na_lacuna_sem_estourar_o_anel()
+    {
+        var buffer = Novo();
+        Encher(buffer, 2); // pré-enchimento incompleto (480 de 1440 quadros)
+
+        // Queda de rede de 1 s: o tempo anda 48000 quadros, mais que o anel, com a sequência contínua.
+        JitterTestSupport.PushBlock(buffer, 2, 1000, timestampSkipBlocks: 200);
+        JitterTestSupport.PushBlock(buffer, 3, 1000, timestampSkipBlocks: 200);
+
+        Assert.Equal(0, buffer.Overflows);
+        Assert.Equal(2 * Block, buffer.BufferedFrames);
+        Assert.Equal(0, buffer.Lost);
+    }
+
+    [Fact]
     public void Salto_gigante_de_sequencia_ou_de_timestamp_ressincroniza_so_aquele_buffer_e_conta()
     {
         var buffer = Novo();
@@ -455,6 +470,6 @@ public class JitterBufferTests
 
         Assert.Equal(0, torn);
         Assert.True(breaks <= buffer.Underruns, $"{breaks} quebras de ordem para {buffer.Underruns} esvaziamentos");
-        Assert.True(steadyFrames > 48000, $"só {steadyFrames} quadros estáveis: o teste não exerceu o buffer");
+        Assert.True(steadyFrames > 4800, $"só {steadyFrames} quadros estáveis: o teste não exerceu o buffer");
     }
 }

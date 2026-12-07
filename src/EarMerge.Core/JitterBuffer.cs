@@ -83,7 +83,7 @@ public sealed class JitterBuffer
     private Level _level;
 
     // Drift: média móvel do nível e histerese. Direção 1 = nível alto demais (descarta quadros), -1 = baixo demais (repete quadros).
-    private double _averageLevel;
+    private double _averageLevel, _driftReference;
     private bool _averageStarted;
     private int _driftDirection;
     private int _framesSinceCorrection = DriftMinIntervalFrames;
@@ -207,11 +207,13 @@ public sealed class JitterBuffer
                 timestamp = _read;
                 offset = 0;
             }
-            else if (offset > 0 && _prefilling && _read == _write)
+            else if (offset > 0 && _prefilling && (_read == _write || offset + frames > RingFrames))
             {
-                // Nada pendente e esperando o pré-enchimento: o buraco à frente é silêncio e não vale esperar por ele.
+                // Esperando o pré-enchimento com o buraco à frente: é silêncio e não vale esperar por ele. Também vale se o buraco não cabe no anel,
+                // senão o leitor parado (o pré-enchimento nunca consome) faria todo pacote seguinte estourar até o salto de 5 s ressincronizar.
                 // Se a sequência é contínua, o emissor só ficou em silêncio digital: o esvaziamento contado ali foi falso alarme.
                 if (pending && sequenceDelta == 1) _underruns--;
+                if (_read != _write) Array.Clear(_present); // o que havia era menos que o alvo e nunca foi lido: sai junto com o rebase
                 _read = _write = timestamp;
                 offset = 0;
             }
@@ -364,13 +366,15 @@ public sealed class JitterBuffer
         var level = unchecked((int)(_write - _read)) - frames / 2.0;
         if (!_averageStarted)
         {
-            _averageLevel = level; // ponto de operação inicial: o nível da primeira leitura, já sem o excesso do pré-enchimento
+            // Ponto de operação: o nível da primeira leitura, já sem o excesso do pré-enchimento. A deriva é medida contra ele, não contra o alvo:
+            // o nível no meio de uma leitura fica abaixo do alvo por meia leitura, e isso depende do tamanho da leitura da saída.
+            _averageLevel = _driftReference = level;
             _averageStarted = true;
             _framesSinceCorrection = 0; // nada de correção nos primeiros 10 ms depois de começar a tocar
         }
         _averageLevel += (level - _averageLevel) * Math.Min(1.0, frames / (double)DriftAverageFrames);
 
-        var deviation = _averageLevel - _targetFrames;
+        var deviation = _averageLevel - _driftReference;
         if (_driftDirection == 0)
             _driftDirection = deviation > DriftStartFrames ? 1 : deviation < -DriftStartFrames ? -1 : 0;
         else if (_driftDirection * deviation <= DriftStopFrames)
