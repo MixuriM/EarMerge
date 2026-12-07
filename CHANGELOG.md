@@ -2,6 +2,13 @@
 
 ## [Não lançado]
 
+### Adicionado
+- Core: `JitterBuffer` por emissor (anel endereçado pelo timestamp, pré-enchimento, reordenação, perda e silêncio intencional com o tamanho exato, fade de 1,5 ms nas bordas, esvaziamento e transbordamento contados à parte, entrada hostil sem exceção nem alocação) e correção de deriva de um quadro por vez com média móvel e histerese (Etapa 3, parte 1).
+- Core: `SenderStateMachine` (Connecting, Active, Idle, Disconnected, com o tempo por parâmetro), `LossWindow` (perda em janela deslizante de cerca de 10 s) e `SenderSnapshot` (leitura consistente com a latência estimada) (Etapa 3, parte 1).
+- Core: `PacketReceiveStats.Accept` aceita um cabeçalho já lido.
+- `tools/FakeSender`: emissor simulado com tom, `--ppm`, `--perda`, `--atraso-ms`, `--jitter-ms`, `--reordenar`, `--rajada`, `--seq-inicial` e `--semente`; cada instância usa a própria porta local (Etapa 3, parte 1).
+- `docs/etapa-3-resultados.md`: resultados da Etapa 3, parte 1.
+
 ## [0.1.0] - 2026-12-07
 
 Marco M1, prova de conceito: o áudio do notebook toca no fone do PC por UDP com o notebook mudo, só pelos consoles de `tools/`.
