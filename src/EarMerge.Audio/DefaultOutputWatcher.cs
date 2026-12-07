@@ -5,7 +5,7 @@ namespace EarMerge.Audio;
 /// <summary>
 /// Observa a saída padrão (Multimedia) e a chegada de dispositivos. Os eventos do Windows chegam na thread de áudio dele
 /// e só sinalizam; <paramref name="onChange"/> roda numa thread própria, onde pode chamar a pilha de áudio sem risco de deadlock.
-/// Sinais em rajada são juntados em uma chamada.
+/// O primeiro sinal age na hora; os sinais que chegam nos 300 ms seguintes são juntados numa segunda chamada.
 /// </summary>
 public sealed class DefaultOutputWatcher : IDisposable
 {
@@ -45,7 +45,7 @@ public sealed class DefaultOutputWatcher : IDisposable
         WaitHandle[] handles = [_signal, _quit.WaitHandle];
         while (WaitHandle.WaitAny(handles) == 0)
         {
-            if (_quit.Wait(DebounceMs)) return;
+            // Age já no primeiro sinal (o som novo vaza até o mudo); só depois espera, para juntar a rajada seguinte numa chamada.
             try
             {
                 _onChange();
@@ -54,6 +54,8 @@ public sealed class DefaultOutputWatcher : IDisposable
             {
                 // O guarda já registra as falhas dele; uma exceção aqui não pode matar a observação.
             }
+
+            if (_quit.Wait(DebounceMs)) return;
         }
     }
 
