@@ -42,6 +42,17 @@ public sealed class JitterBuffer
     /// <summary>Salto de sequência acima de 2000 pacotes (10 s) não é perda de rede, é recomeço do emissor.</summary>
     public const int MaxSequenceJump = 2000;
 
+    /// <summary>Janela da média móvel do nível: 1 s. Longa o bastante para o jitter de rede não parecer deriva.</summary>
+    public const int DriftAverageFrames = PcmBlockFragmenter.SampleRate;
+
+    /// <summary>A correção começa quando a média passa de 6 ms (mais de um pacote) do alvo e só para abaixo de 3 ms: a faixa evita vai e vem.</summary>
+    public const int DriftStartFrames = 6 * FramesPerMs;
+
+    public const int DriftStopFrames = 3 * FramesPerMs;
+
+    /// <summary>No máximo uma correção a cada 10 ms (100 por segundo, cerca de 2000 ppm), para a correção nunca virar um zumbido.</summary>
+    public const int DriftMinIntervalFrames = 10 * FramesPerMs;
+
     private const int Mask = RingFrames - 1;
     private const int MaxPayloadFrames = PacketHeader.MaxPayload / BytesPerFrame;
 
@@ -63,6 +74,13 @@ public sealed class JitterBuffer
     // A contagem da sequência recomeça a cada ressincronização: o que já foi contado fica aqui, para os totais não voltarem a zero.
     private long _carryReceived, _carryLost, _carryOutOfOrder, _carryDuplicates;
     private long _late, _underruns, _overflows, _resyncs, _truncated;
+
+    // Drift: média móvel do nível e histerese. Direção 1 = nível alto demais (descarta quadros), -1 = baixo demais (repete quadros).
+    private double _averageLevel;
+    private bool _averageStarted;
+    private int _driftDirection;
+    private int _framesSinceCorrection = DriftMinIntervalFrames;
+    private long _driftDrops, _driftRepeats;
 
     // Estado do fade na saída.
     private bool _lastWasAudio;
@@ -95,6 +113,15 @@ public sealed class JitterBuffer
 
     /// <summary>Pacotes cujo payload não era múltiplo de 4 bytes ou passava de 1400: o quadro incompleto foi descartado.</summary>
     public long TruncatedPayloads => Locked(() => _truncated);
+
+    /// <summary>Quadros descartados pela correção de deriva (o emissor está mais rápido que a saída).</summary>
+    public long DriftDrops => Locked(() => _driftDrops);
+
+    /// <summary>Quadros repetidos pela correção de deriva (o emissor está mais lento que a saída).</summary>
+    public long DriftRepeats => Locked(() => _driftRepeats);
+
+    /// <summary>Média móvel do nível, em quadros, que a correção de deriva usa.</summary>
+    public double AverageLevelFrames => Locked(() => _averageLevel);
 
     /// <summary>Quadros entre o leitor e o fim do último dado recebido (inclui buracos de perda).</summary>
     public int BufferedFrames => Locked(() => _anchored ? (int)(_write - _read) : 0);
@@ -178,7 +205,15 @@ public sealed class JitterBuffer
 
             var end = timestamp + (uint)count;
             if (unchecked((int)(end - _write)) > 0) _write = end;
-            if (_prefilling && unchecked((int)(_write - _read)) >= _targetFrames) _prefilling = false;
+            if (_prefilling && unchecked((int)(_write - _read)) >= _targetFrames)
+            {
+                _prefilling = false;
+                // O pré-enchimento terminou com mais que o alvo (rajada ou pacote que chegou antes do anterior): descarta o excesso do começo,
+                // que de qualquer forma sobe em fade-in, para a latência já começar no alvo e a correção de deriva não gaste segundos nisso.
+                var excess = unchecked((int)(_write - _read)) - _targetFrames;
+                for (var j = 0; j < excess; j++) _present[(int)((_read + (uint)j) & Mask)] = false;
+                _read += (uint)excess;
+            }
         }
     }
 
@@ -191,12 +226,34 @@ public sealed class JitterBuffer
         lock (_gate)
         {
             var frames = destination.Length / BytesPerFrame;
-            for (var i = 0; i < frames; i++)
+            var first = 0;
+            if (frames > 0 && _anchored && !_prefilling)
+            {
+                var correction = DriftCorrection(frames);
+                if (correction > 0 && unchecked((int)(_write - _read)) > 1)
+                {
+                    _present[(int)(_read & Mask)] = false;
+                    _read++;
+                    _driftDrops++;
+                }
+                else if (correction < 0)
+                {
+                    // shortcut: repete o último quadro de saída, o que é audível como um estalo fraco se a taxa passar de poucas por segundo (acima de cerca de 2000 ppm); trocar por reamostragem adaptativa, pós-1.0.
+                    BinaryPrimitives.WriteInt16LittleEndian(destination, (short)_lastLeft);
+                    BinaryPrimitives.WriteInt16LittleEndian(destination[2..], (short)_lastRight);
+                    _driftRepeats++;
+                    first = 1;
+                }
+            }
+
+            for (var i = first; i < frames; i++)
             {
                 var playing = _anchored && !_prefilling;
                 if (playing && _read == _write)
                 {
                     _prefilling = true;
+                    _averageStarted = false;
+                    _driftDirection = 0;
                     _underruns++;
                     playing = false;
                 }
@@ -223,6 +280,35 @@ public sealed class JitterBuffer
         }
     }
 
+    /// <summary>Atualiza a média do nível e decide a correção desta leitura: 1 descarta um quadro, -1 repete um, 0 nada.</summary>
+    private int DriftCorrection(int frames)
+    {
+        // O nível no começo da leitura é o pico da serra (os pacotes se acumulam até a leitura levar um bloco): a média do ciclo fica meia leitura abaixo.
+        var level = unchecked((int)(_write - _read)) - frames / 2.0;
+        if (!_averageStarted)
+        {
+            _averageLevel = level; // ponto de operação inicial: o nível da primeira leitura, já sem o excesso do pré-enchimento
+            _averageStarted = true;
+            _framesSinceCorrection = 0; // nada de correção nos primeiros 10 ms depois de começar a tocar
+        }
+        _averageLevel += (level - _averageLevel) * Math.Min(1.0, frames / (double)DriftAverageFrames);
+
+        var deviation = _averageLevel - _targetFrames;
+        if (_driftDirection == 0)
+            _driftDirection = deviation > DriftStartFrames ? 1 : deviation < -DriftStartFrames ? -1 : 0;
+        else if (_driftDirection * deviation <= DriftStopFrames)
+            _driftDirection = 0;
+
+        if (_driftDirection == 0 || _framesSinceCorrection < DriftMinIntervalFrames)
+        {
+            _framesSinceCorrection = (int)Math.Min(int.MaxValue / 2L, _framesSinceCorrection + (long)frames);
+            return 0;
+        }
+        _framesSinceCorrection = frames; // esta leitura já conta para o intervalo da próxima
+        _averageLevel -= _driftDirection; // a correção mexeu no nível em um quadro
+        return _driftDirection;
+    }
+
     private static bool IsTimestampJump(int offset) => offset < -MaxLateFrames || offset > MaxAheadFrames;
 
     /// <summary>Descarta o conteúdo e recomeça no próximo pacote, refazendo o pré-enchimento. Só este buffer é afetado.</summary>
@@ -237,6 +323,8 @@ public sealed class JitterBuffer
         _hasSequence = false;
         _anchored = false;
         _prefilling = true;
+        _averageStarted = false;
+        _driftDirection = 0;
         Array.Clear(_present);
     }
 
