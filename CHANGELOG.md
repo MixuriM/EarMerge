@@ -13,9 +13,14 @@
 - Network: `UdpAudioSender` (soquete não conectado, sem fragmentação IP, erros contados) e `UdpAudioReceiver` (thread própria, troca de origem zera contadores) (Etapa 2, parte 1).
 - Audio: `PcmPlayer` (`WasapiPlayerBuilder`, modo compartilhado, event sync, 30 ms) com fila `BufferedWaveProvider`, e `OutputDeviceInfo.ListActive()` (Etapa 2, parte 1).
 - `tools/SenderTest` e `tools/ReceiverTest`: emissor e receptor de teste com `--segundos N`; o receptor tem o modo `list` e `--sem-audio` (Etapa 2, parte 1).
-- `docs/etapa-2-resultados.md`: resultados dos testes T1 a T6 de 04/12/2026.
+- `docs/etapa-2-resultados.md`: resultados dos testes T1 a T6 de 04/12/2026 e, na parte 2, dos testes T1 a T8 do mudo de 07/12/2026.
+- Core: `OutputMuteGuard` (grava o estado original antes de silenciar e só apaga a entrada depois de restaurar), `FilePendingMuteStore` (arquivo atômico em `%LOCALAPPDATA%\EarMerge\mudo-pendente.json`) e as interfaces `IMuteDevices` e `IPendingMuteStore` (Etapa 2, parte 2).
+- Audio: `CoreAudioMuteDevices` (mudo por dispositivo, só em dispositivo ativo) e `DefaultOutputWatcher` (observa troca da saída padrão e chegada de dispositivo) (Etapa 2, parte 2).
+- `tools/SenderTest`: silencia a saída padrão do notebook por padrão e restaura ao parar, no Ctrl+C, ao fechar a janela e na próxima abertura; novas opções `--sem-mudo` e `--restaurar`, e uma instância por vez (Etapa 2, parte 2).
 
 ### Corrigido
+- Troca da saída padrão com o mudo ativo: o novo dispositivo é silenciado antes de o antigo ser restaurado e o observador age no primeiro sinal, para o som do notebook não vazar por cerca de meio segundo (PR #35).
+- `CoreAudioMuteDevices` só lê e escreve o mudo de dispositivo ativo e confere a leitura depois de escrever: um fone Bluetooth desligado aceitou a restauração sem efeito e voltou mudo ao reconectar (PR #36).
 - Core: `PacketBuilder.UndoSequence()` e `SenderTest`: a sequência passa a avançar só em pacote enviado (D2); antes um envio que falhava virava perda falsa no receptor.
 - Network: `UdpAudioSender.LastError` guarda o código do último erro de soquete; `SenderTest` o imprime.
 
