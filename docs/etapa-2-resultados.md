@@ -170,7 +170,7 @@ CPU do emissor: entre 1,81% (T8) e 5,00% (execução de 5 s do T4). As execuçõ
 - T3: o log do emissor se perdeu com a janela. A prova é o print do ícone e o `--restaurar` sem pendência. Não sei qual caminho restaurou (o tratador de `SIGHUP` ou outro) nem em quanto tempo. Só o Windows Terminal foi usado; a janela clássica do PowerShell não.
 - T4: a saída de `--restaurar` depois da morte forçada (passo 4 do roteiro) não foi enviada. "Finalizar tarefa" do Gerenciador de Tarefas não foi testado.
 - T5: não conferi se o arquivo de pendências deixou de existir depois do T5. O log não registrou criação.
-- T7: o relato de que o som voltou a tocar no fone depois da restauração das 13:24 não veio. O log e o arquivo ausente mostram a restauração; o som no fone é não verificado.
+- T7: depois da restauração das 13:24, o Marcos relatou (07/12/2026, 13:56) que o som voltou a tocar no fone. O log e o arquivo ausente mostram a restauração.
 - T8: duração da contagem e número de rodadas não foram informados. O estado do microfone do notebook no Meet não foi confirmado.
 - Logoff, desligamento, queda de energia e falha do disco ao gravar o arquivo de pendências em uso real não foram testados. A falha ao gravar tem teste automático com o falso.
 - O prazo que o Windows dá ao tratador de fechamento da janela (`CTRL_CLOSE_EVENT`) não foi lido: a tabela de timeouts da documentação veio ilegível.
