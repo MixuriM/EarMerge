@@ -6,27 +6,84 @@ using EarMerge.Core;
 using EarMerge.Network;
 
 // Emissor da Etapa 2. Não faz parte do app.
-// Uso: SenderTest <ip do receptor> [porta] [--segundos N]   (Ctrl+C para parar; --segundos para depois de N segundos, útil em roteiro)
+// Uso: SenderTest <ip do receptor> [porta] [--segundos N] [--sem-mudo]   (Ctrl+C para parar; --segundos para depois de N segundos, útil em roteiro)
+//      SenderTest --restaurar   (só devolve o mudo pendente e sai, sem IP)
 // Captura o áudio do sistema por processo (D1), monta blocos de 5 ms e envia por UDP. Ocioso (500 ms de silêncio) não envia.
 // NUNCA rode junto do ReceiverTest com áudio na mesma máquina: a captura pegaria a saída do receptor e formaria laço.
-// Mudo, volume e dispositivo padrão do Windows nunca são alterados.
+// Por padrão silencia a saída padrão pelo MUDO do dispositivo (nunca volume, nunca troca o dispositivo padrão) depois que a captura inicia,
+// com o estado original gravado em %LOCALAPPDATA%\EarMerge\mudo-pendente.json antes de silenciar, e devolve ao parar, fechar a janela ou na próxima abertura.
+// --sem-mudo não toca em mudo nenhum, como na parte 1. Uma instância por vez (mutex).
 
 Console.OutputEncoding = System.Text.Encoding.UTF8;
 
 var maxSeconds = 0;
+bool noMute = false, restoreOnly = false;
 var positional = new List<string>();
 for (var i = 0; i < args.Length; i++)
 {
     if (args[i] == "--segundos" && i + 1 < args.Length && int.TryParse(args[i + 1], out maxSeconds) && maxSeconds > 0) i++;
+    else if (args[i] == "--sem-mudo") noMute = true;
+    else if (args[i] == "--restaurar") restoreOnly = true;
     else positional.Add(args[i]);
 }
 
+const string Usage = "uso: SenderTest <ip do receptor> [porta] [--segundos N] [--sem-mudo]   ou   SenderTest --restaurar";
 var portNumber = PacketHeader.DefaultPort;
-if (positional.Count is < 1 or > 2 || !IPAddress.TryParse(positional[0], out var address)
+IPAddress address = IPAddress.None;
+if (restoreOnly)
+{
+    if (positional.Count > 0 || noMute || maxSeconds > 0)
+    {
+        Console.WriteLine(Usage);
+        return 2;
+    }
+}
+else if (positional.Count is < 1 or > 2 || !IPAddress.TryParse(positional[0], out address!)
     || (positional.Count > 1 && (!int.TryParse(positional[1], out portNumber) || portNumber is < 1 or > 65535)))
 {
-    Console.WriteLine("uso: SenderTest <ip do receptor> [porta] [--segundos N]");
+    Console.WriteLine(Usage);
     return 2;
+}
+
+// D11: uma instância por vez, inclusive no --restaurar (para não tirar o mudo de uma execução ativa).
+// Mutex abandonado = a instância anterior foi morta à força: este processo passa a ser o dono e restaura na abertura.
+using var instance = new Mutex(false, "Global\\EarMerge.SenderTest");
+try
+{
+    if (!instance.WaitOne(0))
+    {
+        Console.WriteLine("já existe outro SenderTest rodando nesta máquina. Pare-o antes (Ctrl+C na janela dele).");
+        return 2;
+    }
+}
+catch (AbandonedMutexException)
+{
+}
+
+var muteLog = (string line) => Console.WriteLine($"[mudo] {line}");
+var mutePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "EarMerge", "mudo-pendente.json");
+var guard = new OutputMuteGuard(new CoreAudioMuteDevices(), new FilePendingMuteStore(mutePath), muteLog);
+
+if (restoreOnly)
+{
+    Console.WriteLine($"arquivo de pendências: {mutePath}");
+    var left = guard.Release();
+    Console.WriteLine(left == 0 ? "[mudo] nada pendente (ou tudo restaurado)" : $"[mudo] ainda pendentes: {left} (dispositivo ausente ou falha ao restaurar)");
+    return left == 0 ? 0 : 1;
+}
+
+// D8: restaura em Ctrl+C (abaixo), fechar a janela (SIGHUP = CTRL_CLOSE_EVENT), SIGTERM, saída do processo e exceção não tratada.
+// O .NET 10 não dispara ProcessExit nos sinais de fechamento do console, por isso o registro explícito. Release é idempotente e travado.
+using var onClose = PosixSignalRegistration.Create(PosixSignal.SIGHUP, _ => guard.Release());
+using var onTerm = PosixSignalRegistration.Create(PosixSignal.SIGTERM, _ => guard.Release());
+AppDomain.CurrentDomain.ProcessExit += (_, _) => guard.Release();
+AppDomain.CurrentDomain.UnhandledException += (_, _) => guard.Release();
+
+if (!noMute)
+{
+    // D4: antes de qualquer outra coisa, devolve o que uma queda anterior deixou.
+    var pending = guard.RestorePending();
+    if (pending > 0) Console.WriteLine($"[mudo] ainda pendentes na abertura: {pending} (dispositivo ausente?); arquivo: {mutePath}");
 }
 
 UdpAudioSender sender;
@@ -45,6 +102,7 @@ using var _ = sender;
 Console.WriteLine($"data: {DateTime.Now:yyyy-MM-dd HH:mm:ss}, máquina: {Environment.MachineName}, Windows: {Environment.OSVersion.Version} ({RuntimeInformation.OSDescription})");
 Console.WriteLine($"destino: {address}:{portNumber}, formato: {PacketHeader.SupportedSampleRate} Hz, {PacketHeader.SupportedChannels} canais, PCM 16 bits, blocos de {PcmBlockFragmenter.BlockBytes} bytes (5 ms)");
 Console.WriteLine("não rode o receptor com áudio nesta máquina (laço). Ctrl+C para parar.");
+Console.WriteLine(noMute ? "mudo: DESLIGADO (--sem-mudo)" : $"mudo: ligado, pendências em {mutePath}");
 
 SystemAudioCapture capture;
 try
@@ -84,45 +142,65 @@ catch (Exception e)
     return 1;
 }
 
-WaitHandle[] stopHandles = [cancel.Token.WaitHandle, stopped.WaitHandle];
-long lastSent = 0, lastErrors = 0;
-for (var t = 1; ; t++)
+// D9: só silencia depois de a captura ter iniciado. A partir daqui todo caminho de saída passa pelo finally.
+DefaultOutputWatcher? watcher = null;
+try
 {
-    var remainingMs = (start + t * Stopwatch.Frequency - Stopwatch.GetTimestamp()) * 1000 / Stopwatch.Frequency;
-    if (WaitHandle.WaitAny(stopHandles, (int)Math.Max(remainingMs, 0)) != WaitHandle.WaitTimeout) break;
+    if (!noMute)
+    {
+        guard.Engage();
+        watcher = new DefaultOutputWatcher(guard.OnDefaultChanged);
+    }
 
-    var sent = sender.Sent;
-    var errors = sender.Errors;
-    Console.WriteLine($"t={t} s: enviados {sent - lastSent}, erros de envio {errors - lastErrors}{(errors > lastErrors ? $" ({sender.LastError})" : "")}, {(state.IsIdle ? "ocioso" : "ativo")}");
-    lastSent = sent;
-    lastErrors = errors;
-    if (maxSeconds > 0 && t >= maxSeconds) break;
+    WaitHandle[] stopHandles = [cancel.Token.WaitHandle, stopped.WaitHandle];
+    long lastSent = 0, lastErrors = 0;
+    for (var t = 1; ; t++)
+    {
+        var remainingMs = (start + t * Stopwatch.Frequency - Stopwatch.GetTimestamp()) * 1000 / Stopwatch.Frequency;
+        if (WaitHandle.WaitAny(stopHandles, (int)Math.Max(remainingMs, 0)) != WaitHandle.WaitTimeout) break;
+
+        var sent = sender.Sent;
+        var errors = sender.Errors;
+        Console.WriteLine($"t={t} s: enviados {sent - lastSent}, erros de envio {errors - lastErrors}{(errors > lastErrors ? $" ({sender.LastError})" : "")}, {(state.IsIdle ? "ocioso" : "ativo")}");
+        lastSent = sent;
+        lastErrors = errors;
+        if (maxSeconds > 0 && t >= maxSeconds) break;
+    }
+
+    var stopTimestamp = Stopwatch.GetTimestamp();
+    var endedByError = stopped.IsSet;
+    if (!endedByError)
+    {
+        capture.Stop();
+        stopped.Wait(2000);
+    }
+
+    process.Refresh();
+    var cpuSeconds = (process.TotalProcessorTime - cpuStart).TotalSeconds;
+    var clockSeconds = (stopTimestamp - start) / (double)Stopwatch.Frequency;
+
+    if (failure is not null)
+        Console.WriteLine($"a captura terminou com erro aos {clockSeconds:F1} s: {failure.GetType().Name}: {failure.Message}");
+    else if (endedByError)
+        Console.WriteLine($"a captura parou sozinha, sem erro, aos {clockSeconds:F1} s");
+
+    Console.WriteLine("--- resumo ---");
+    Console.WriteLine($"duração: {clockSeconds:F2} s");
+    Console.WriteLine($"blocos capturados: {state.Blocks} ({state.Blocks / clockSeconds:F1} por segundo), enviados: {sender.Sent}, não enviados por ociosidade: {state.SkippedIdle}");
+    Console.WriteLine($"erros de envio: {sender.Errors}" + (sender.Errors > 0 ? $" (último código do soquete: {sender.LastError})" : ""));
+    Console.WriteLine($"CPU do processo inteiro: {cpuSeconds / clockSeconds * 100:F2}% de um núcleo ({cpuSeconds:F3} s de CPU em {clockSeconds:F2} s)");
+
+    return failure is null && !endedByError ? 0 : 1;
 }
-
-var stopTimestamp = Stopwatch.GetTimestamp();
-var endedByError = stopped.IsSet;
-if (!endedByError)
+finally
 {
-    capture.Stop();
-    stopped.Wait(2000);
+    watcher?.Dispose();
+    if (!noMute)
+    {
+        var left = guard.Release();
+        if (left > 0) Console.WriteLine($"[mudo] ATENÇÃO: {left} pendência(s) não restaurada(s). Rode: SenderTest --restaurar. Arquivo: {mutePath}");
+    }
 }
-
-process.Refresh();
-var cpuSeconds = (process.TotalProcessorTime - cpuStart).TotalSeconds;
-var clockSeconds = (stopTimestamp - start) / (double)Stopwatch.Frequency;
-
-if (failure is not null)
-    Console.WriteLine($"a captura terminou com erro aos {clockSeconds:F1} s: {failure.GetType().Name}: {failure.Message}");
-else if (endedByError)
-    Console.WriteLine($"a captura parou sozinha, sem erro, aos {clockSeconds:F1} s");
-
-Console.WriteLine("--- resumo ---");
-Console.WriteLine($"duração: {clockSeconds:F2} s");
-Console.WriteLine($"blocos capturados: {state.Blocks} ({state.Blocks / clockSeconds:F1} por segundo), enviados: {sender.Sent}, não enviados por ociosidade: {state.SkippedIdle}");
-Console.WriteLine($"erros de envio: {sender.Errors}" + (sender.Errors > 0 ? $" (último código do soquete: {sender.LastError})" : ""));
-Console.WriteLine($"CPU do processo inteiro: {cpuSeconds / clockSeconds * 100:F2}% de um núcleo ({cpuSeconds:F3} s de CPU em {clockSeconds:F2} s)");
-
-return failure is null && !endedByError ? 0 : 1;
 
 // Escrito só pela thread de captura. A thread principal lê os contadores por Volatile. Nada aloca, bloqueia nem faz E/S por bloco.
 sealed class SenderState
