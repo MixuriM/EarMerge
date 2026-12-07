@@ -41,12 +41,15 @@ public sealed class OutputMuteGuard(IMuteDevices devices, IPendingMuteStore stor
     private string? _engagedId;
     private bool _active, _closed, _loaded;
 
+    // Arquivo ilegível por outro motivo que não corrupção: não dá para saber quantas pendências existem, então nunca devolve 0.
+    private const int UnknownPending = 1;
+
     /// <summary>Restaura todas as pendências (D4). Devolve quantas continuam pendentes.</summary>
     public int RestorePending()
     {
         lock (_lock)
         {
-            return EnsureLoaded() ? RestoreAll() : 0;
+            return EnsureLoaded() ? RestoreAll() : UnknownPending;
         }
     }
 
@@ -80,7 +83,8 @@ public sealed class OutputMuteGuard(IMuteDevices devices, IPendingMuteStore stor
             var id = devices.GetDefaultOutputId();
             if (id is not null && id != _engagedId)
             {
-                if (_engagedId is not null) RestoreOne(_engagedId);
+                // Dispositivo que já estava mudo (D6) não tem entrada: não há o que restaurar.
+                if (_engagedId is not null && _pending.ContainsKey(_engagedId)) RestoreOne(_engagedId);
                 _engagedId = null;
                 Apply(id);
             }
@@ -97,7 +101,7 @@ public sealed class OutputMuteGuard(IMuteDevices devices, IPendingMuteStore stor
         {
             _closed = true;
             _engagedId = null;
-            return EnsureLoaded() ? RestoreAll() : 0;
+            return EnsureLoaded() ? RestoreAll() : UnknownPending;
         }
     }
 
