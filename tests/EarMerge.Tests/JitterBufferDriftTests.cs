@@ -144,7 +144,8 @@ public class JitterBufferDriftTests(ITestOutputHelper output)
 
         Assert.True(b.DriftDrops > 0);
         Assert.Equal(0, b.DriftRepeats);
-        Assert.InRange(b.AverageLevelFrames, TargetFrames - JitterBuffer.DriftStopFrames, TargetFrames + JitterBuffer.DriftStopFrames + 48); // a média para de ser puxada em Stop; sem a histerese pararia em Start, 144 quadros acima
+        var centro = TargetFrames - ReadFrames / 2;
+        Assert.InRange(b.AverageLevelFrames, centro - JitterBuffer.DriftStopFrames, centro + JitterBuffer.DriftStopFrames + 48); // sem a histerese pararia em Start, 144 quadros acima
     }
 
     [Fact]
