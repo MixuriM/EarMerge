@@ -247,7 +247,8 @@ public class JitterBufferTests
     {
         static JitterBuffer Preparado()
         {
-            var b = new JitterBuffer(30);
+            // Alvo de 60 ms = 12 blocos: o buffer começa no alvo e a correção de deriva não age no meio do teste.
+            var b = new JitterBuffer(60);
             for (var i = 0; i < 12; i++)
             {
                 var payload = JitterTestSupport.Payload(Block, j => (short)(500 + (i * Block + j) % 1000));
