@@ -66,6 +66,12 @@ public class LossWindowTests
         _window.Record(5000, 10, 0);
         _window.Record(100, 10, 10);
 
-        Assert.InRange(_window.Percent(5100), 0, 100);
+        Assert.Equal(10.0 / 30 * 100, _window.Percent(5100), 6);
+    }
+
+    [Fact]
+    public void Frequencia_invalida_e_recusada_no_construtor()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => new LossWindow(0));
     }
 }

@@ -4,14 +4,21 @@ namespace EarMerge.Core;
 /// Perda em porcentagem numa janela deslizante de cerca de 10 s (baldes de 1 s), com o tempo em ticks recebido por parâmetro.
 /// A janela cobre de 9 a 10 s: o balde mais antigo sai inteiro de uma vez. Não é thread-safe.
 /// </summary>
-public sealed class LossWindow(long ticksPerSecond)
+public sealed class LossWindow
 {
     public const int Seconds = 10;
 
+    private readonly long _ticksPerSecond;
     private readonly long[] _received = new long[Seconds];
     private readonly long[] _lost = new long[Seconds];
     private bool _started;
     private long _current;
+
+    public LossWindow(long ticksPerSecond)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(ticksPerSecond, 1);
+        _ticksPerSecond = ticksPerSecond;
+    }
 
     /// <summary>
     /// Soma ao balde do instante. <paramref name="lost"/> pode ser negativo: um pacote atrasado que chega desfaz uma perda já contada.
@@ -44,7 +51,7 @@ public sealed class LossWindow(long ticksPerSecond)
     // Relógio que anda para trás fica no balde atual: a janela nunca volta no tempo.
     private void Advance(long now)
     {
-        var second = Math.Max(now, 0) / ticksPerSecond;
+        var second = Math.Max(now, 0) / _ticksPerSecond;
         if (!_started)
         {
             _started = true;

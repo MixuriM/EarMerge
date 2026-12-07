@@ -18,23 +18,24 @@ public class JitterBufferDriftTests(ITestOutputHelper output)
 
     private sealed record Result(JitterBuffer Buffer, long UnderrunsAfterSettle, long OverflowsAfterSettle, int MinLevel, int MaxLevel, long CorrectionsAtSettle);
 
-    private static Result Simulate(double ppm, double seconds, double jitterMs, int seed = 1, double settleSeconds = 60, double stallSecond = -1, double stallSeconds = 0)
+    private static Result Simulate(double ppm, double seconds, double jitterMs, int seed = 1, double settleSeconds = 60, double stallSecond = -1, double stallSeconds = 0, int readFrames = ReadFrames)
     {
         var buffer = new JitterBuffer(JitterBuffer.DefaultTargetMs, TicksPerSecond);
         var rng = new Random(seed);
         var period = PacketPeriod / (1 + ppm * 1e-6);
         var payload = JitterTestSupport.Constant(1000);
-        var bytes = new byte[ReadFrames * 4];
+        var bytes = new byte[readFrames * 4];
+        var readPeriod = readFrames / 48000.0;
         var arrivals = new PriorityQueue<uint, double>();
         long nextSend = 0;
         long underruns = 0, overflows = 0, corrections = 0;
         int min = int.MaxValue, max = int.MinValue;
 
-        var reads = (long)(seconds / ReadPeriod);
-        var settleRead = (long)(settleSeconds / ReadPeriod);
+        var reads = (long)(seconds / readPeriod);
+        var settleRead = (long)(settleSeconds / readPeriod);
         for (long k = 0; k < reads; k++)
         {
-            var t = k * ReadPeriod;
+            var t = k * readPeriod;
             while (nextSend * period <= t + 0.02)
             {
                 var jitter = (rng.NextDouble() * 2 - 1) * jitterMs / 1000;
@@ -90,7 +91,9 @@ public class JitterBufferDriftTests(ITestOutputHelper output)
         Assert.Equal(0, r.OverflowsAfterSettle);
         Assert.InRange(r.MinLevel, TargetFrames - Band, TargetFrames + Band);
         Assert.InRange(r.MaxLevel, TargetFrames - Band, TargetFrames + Band);
-        Assert.InRange(b.AverageLevelFrames, TargetFrames - JitterBuffer.DriftStartFrames, TargetFrames + JitterBuffer.DriftStartFrames);
+        // A média é a do nível no meio da leitura: o alvo menos meia leitura.
+        var centro = TargetFrames - ReadFrames / 2;
+        Assert.InRange(b.AverageLevelFrames, centro - JitterBuffer.DriftStartFrames, centro + JitterBuffer.DriftStartFrames);
 
         // Produtor mais rápido acumula dado: a correção descarta quadros. Mais lento esvazia: a correção repete.
         var corrigidos = ppm > 0 ? b.DriftDrops : b.DriftRepeats;
@@ -103,6 +106,18 @@ public class JitterBufferDriftTests(ITestOutputHelper output)
     public void Sem_deriva_o_relogio_igual_nao_dispara_correcao()
     {
         var r = Simulate(0, 1800, jitterMs: 0);
+
+        Assert.Equal(0, r.Buffer.DriftDrops + r.Buffer.DriftRepeats);
+        Assert.Equal(0, r.UnderrunsAfterSettle);
+    }
+
+    [Theory]
+    [InlineData(240)]
+    [InlineData(960)]
+    [InlineData(1441)]
+    public void Sem_deriva_a_leitura_de_qualquer_tamanho_nao_dispara_correcao(int readFrames)
+    {
+        var r = Simulate(0, 600, jitterMs: 0, settleSeconds: 30, readFrames: readFrames);
 
         Assert.Equal(0, r.Buffer.DriftDrops + r.Buffer.DriftRepeats);
         Assert.Equal(0, r.UnderrunsAfterSettle);
