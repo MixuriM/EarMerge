@@ -9,6 +9,7 @@ namespace EarMerge.Tests;
 /// </summary>
 public class JitterBufferDriftTests(ITestOutputHelper output)
 {
+    private const long TicksPerSecond = 1_000_000;
     private const int Block = JitterTestSupport.Block;
     private const int ReadFrames = 480;
     private const double ReadPeriod = 0.010;
@@ -19,7 +20,7 @@ public class JitterBufferDriftTests(ITestOutputHelper output)
 
     private static Result Simulate(double ppm, double seconds, double jitterMs, int seed = 1, double settleSeconds = 60, double stallSecond = -1, double stallSeconds = 0)
     {
-        var buffer = new JitterBuffer();
+        var buffer = new JitterBuffer(JitterBuffer.DefaultTargetMs, TicksPerSecond);
         var rng = new Random(seed);
         var period = PacketPeriod / (1 + ppm * 1e-6);
         var payload = JitterTestSupport.Constant(1000);
@@ -44,7 +45,7 @@ public class JitterBufferDriftTests(ITestOutputHelper output)
             while (arrivals.TryPeek(out var sequence, out var at) && at <= t)
             {
                 arrivals.Dequeue();
-                buffer.Push(JitterTestSupport.Header(sequence, unchecked(sequence * (uint)Block), payload.Length), payload);
+                buffer.Push(JitterTestSupport.Header(sequence, unchecked(sequence * (uint)Block), payload.Length), payload, (long)(at * TicksPerSecond));
             }
 
             if (k == settleRead)
@@ -62,7 +63,7 @@ public class JitterBufferDriftTests(ITestOutputHelper output)
 
             // Consumidor parado por um tempo (stall): o nível sobe de uma vez.
             if (t >= stallSecond && t < stallSecond + stallSeconds) continue;
-            buffer.Read(bytes);
+            buffer.Read(bytes, (long)(t * TicksPerSecond));
         }
 
         return new Result(buffer, buffer.Underruns - underruns, buffer.Overflows - overflows, min, max, corrections);
