@@ -10,12 +10,14 @@ using EarMerge.Network;
 // com defeitos de rede programáveis. Cada processo usa a porta local que o sistema der, então várias instâncias no mesmo PC são
 // emissores distintos (D2: o receptor identifica o emissor por IP e porta de origem).
 // Uso: FakeSender <ip> [porta] [--tom HZ] [--segundos N] [--ppm N] [--perda PERCENT] [--atraso-ms N] [--jitter-ms N]
-//                 [--reordenar PERCENT] [--rajada MS] [--seq-inicial N] [--semente N]
+//                 [--reordenar PERCENT] [--rajada MS] [--seq-inicial N] [--semente N] [--sem-controle] [--so-controle-apos N]
+// Por padrão manda 1 ping por segundo pelo mesmo soquete do áudio (canal de controle, Etapa 3 parte 3) e mede o RTT; --sem-controle desliga.
+// --so-controle-apos N para o áudio depois de N s e segue só pingando até --segundos (obrigatório, maior que N): simula o PC do emissor em silêncio com o app vivo.
 // Sem --segundos roda até Ctrl+C. Para testar na mesma máquina use o ReceiverTest com --sem-audio (nunca com áudio: forma laço).
 
 Console.OutputEncoding = System.Text.Encoding.UTF8;
 
-const string Usage = "uso: FakeSender <ip> [porta] [--tom HZ] [--segundos N] [--ppm N] [--perda PERCENT] [--atraso-ms N] [--jitter-ms N] [--reordenar PERCENT] [--rajada MS] [--seq-inicial N] [--semente N]";
+const string Usage = "uso: FakeSender <ip> [porta] [--tom HZ] [--segundos N] [--ppm N] [--perda PERCENT] [--atraso-ms N] [--jitter-ms N] [--reordenar PERCENT] [--rajada MS] [--seq-inicial N] [--semente N] [--sem-controle] [--so-controle-apos N]";
 
 if (!Options.TryParse(args, out var options, out var error))
 {
@@ -27,9 +29,12 @@ if (!Options.TryParse(args, out var options, out var error))
 var seed = options.Seed ?? Environment.TickCount;
 var rng = new Random(seed);
 Console.WriteLine($"data: {DateTime.Now:yyyy-MM-dd HH:mm:ss}, máquina: {Environment.MachineName}, Windows: {Environment.OSVersion.Version} ({RuntimeInformation.OSDescription})");
-Console.WriteLine($"destino {options.Address}:{options.Port}, tom {options.ToneHz} Hz, {(options.Seconds > 0 ? options.Seconds + " s" : "até Ctrl+C")}, ppm {options.Ppm}, perda {options.LossPercent}%, atraso {options.DelayMs} ms, jitter {options.JitterMs} ms, reordenar {options.ReorderPercent}%, rajada {options.BurstMs} ms, sequência inicial {options.FirstSequence}, semente {seed}");
+Console.WriteLine($"destino {options.Address}:{options.Port}, tom {options.ToneHz} Hz, {(options.Seconds > 0 ? options.Seconds + " s" : "até Ctrl+C")}, ppm {options.Ppm}, perda {options.LossPercent}%, atraso {options.DelayMs} ms, jitter {options.JitterMs} ms, reordenar {options.ReorderPercent}%, rajada {options.BurstMs} ms, sequência inicial {options.FirstSequence}, semente {seed}, controle {(options.NoControl ? "desligado" : "ligado")}{(options.ControlOnlyAfter > 0 ? $", só controle depois de {options.ControlOnlyAfter} s" : "")}");
 
 using var sender = new UdpAudioSender(options.Address, options.Port);
+var rtt = new RttTracker(Stopwatch.Frequency);
+using var pinger = new ControlPinger(sender, rtt);
+if (!options.NoControl) pinger.Start();
 using var cancel = new CancellationTokenSource();
 Console.CancelKeyPress += (_, e) =>
 {
@@ -52,6 +57,8 @@ byte[]? held = null; // pacote segurado para sair depois do próximo (--reordena
 long order = 0, generated = 0, simulatedLosses = 0, reordered = 0, maxLateTicks = 0, lastBlockClock = 0;
 
 var start = Stopwatch.GetTimestamp();
+var audioBlocks = options.ControlOnlyAfter > 0 ? Math.Min(totalBlocks, (long)options.ControlOnlyAfter * PcmBlockFragmenter.SampleRate / FramesPerBlock) : totalBlocks;
+var endTime = options.ControlOnlyAfter > 0 ? start + options.Seconds * Stopwatch.Frequency : 0; // com só controle, o laço espera até o fim em vez de sair quando o áudio acaba
 var burstTicks = (long)(options.BurstMs * Stopwatch.Frequency / 1000);
 var delayTicks = (long)(options.DelayMs * Stopwatch.Frequency / 1000);
 var jitterTicks = (long)(options.JitterMs * Stopwatch.Frequency / 1000);
@@ -66,7 +73,7 @@ while (!cancel.IsCancellationRequested)
     }
 
     var blockTime = start + (long)(generated * ticksPerBlock); // instante absoluto: nunca soma esperas
-    if (generated < totalBlocks && blockTime <= now)
+    if (generated < audioBlocks && blockTime <= now)
     {
         maxLateTicks = Math.Max(maxLateTicks, now - blockTime);
         lastBlockClock = now;
@@ -102,16 +109,16 @@ while (!cancel.IsCancellationRequested)
         continue;
     }
 
-    if (generated >= totalBlocks && releases.Count == 0 && held is null) break;
+    if (generated >= audioBlocks && releases.Count == 0 && held is null && now >= endTime) break;
 
-    if (generated >= totalBlocks && held is not null)
+    if (generated >= audioBlocks && held is not null)
     {
         releases.Enqueue(held, (now, order++));
         held = null;
         continue;
     }
 
-    var next = generated < totalBlocks ? blockTime : long.MaxValue;
+    var next = generated < audioBlocks ? blockTime : endTime > 0 ? endTime : long.MaxValue;
     if (releases.TryPeek(out _, out var head)) next = Math.Min(next, head.Time);
     WaitUntil(next);
 }
@@ -123,7 +130,12 @@ Console.WriteLine("--- resumo ---");
 var blockSeconds = (lastBlockClock - start) / (double)Stopwatch.Frequency;
 Console.WriteLine($"duração: {clockSeconds:F2} s, blocos de 5 ms gerados: {generated}, ritmo medido {(generated - 1) / blockSeconds:F3} por segundo (nominal {200 * (1 + options.Ppm * 1e-6):F3}), maior atraso do agendador {maxLateTicks * 1000.0 / Stopwatch.Frequency:F2} ms");
 Console.WriteLine($"enviados: {sender.Sent}, perdidos simulados: {simulatedLosses}, trocados de ordem: {reordered}, erros de envio: {sender.Errors}, LastError: {sender.LastError}");
+Console.WriteLine(options.NoControl
+    ? "controle: desligado (--sem-controle)"
+    : $"controle: pings enviados {rtt.PingsSent}, ecos recebidos {rtt.EchoesReceived}, descartados {rtt.Discarded}, inválidos {pinger.InvalidEchoes}, descartados na recepção {sender.DiscardedReceived}; RTT último {FormatMs(rtt.LastRttMs)}, média {FormatMs(rtt.AverageRttMs)}");
 return sender.Errors == 0 ? 0 : 1;
+
+static string FormatMs(double? ms) => ms is null ? "não medido" : $"{ms.Value:F2} ms";
 
 // Espera híbrida: dorme até cerca de 2 ms antes e gira no resto.
 static void WaitUntil(long target)
@@ -157,7 +169,7 @@ static class Native
     public static extern uint TimeEndPeriod(uint milliseconds);
 }
 
-sealed record Options(IPAddress Address, int Port, double ToneHz, int Seconds, double Ppm, double LossPercent, double DelayMs, double JitterMs, double ReorderPercent, double BurstMs, uint FirstSequence, int? Seed)
+sealed record Options(IPAddress Address, int Port, double ToneHz, int Seconds, double Ppm, double LossPercent, double DelayMs, double JitterMs, double ReorderPercent, double BurstMs, uint FirstSequence, int? Seed, bool NoControl, int ControlOnlyAfter)
 {
     public static bool TryParse(string[] args, out Options options, out string error)
     {
@@ -165,7 +177,8 @@ sealed record Options(IPAddress Address, int Port, double ToneHz, int Seconds, d
         error = "";
         var positional = new List<string>();
         double tone = 440, ppm = 0, loss = 0, delay = 0, jitter = 0, reorder = 0, burst = 0;
-        int seconds = 0;
+        int seconds = 0, controlOnlyAfter = 0;
+        bool noControl = false;
         uint firstSequence = 0;
         int? seed = null;
 
@@ -174,6 +187,12 @@ sealed record Options(IPAddress Address, int Port, double ToneHz, int Seconds, d
             if (!args[i].StartsWith("--", StringComparison.Ordinal))
             {
                 positional.Add(args[i]);
+                continue;
+            }
+
+            if (args[i] == "--sem-controle")
+            {
+                noControl = true;
                 continue;
             }
 
@@ -195,6 +214,7 @@ sealed record Options(IPAddress Address, int Port, double ToneHz, int Seconds, d
                 "--reordenar" => Number(value, out reorder) && reorder is >= 0 and <= 100,
                 "--rajada" => Number(value, out burst) && burst >= 0,
                 "--seq-inicial" => uint.TryParse(value, CultureInfo.InvariantCulture, out firstSequence),
+                "--so-controle-apos" => int.TryParse(value, CultureInfo.InvariantCulture, out controlOnlyAfter) && controlOnlyAfter > 0,
                 "--semente" => int.TryParse(value, CultureInfo.InvariantCulture, out var s) && (seed = s) is not null,
                 _ => false,
             };
@@ -218,7 +238,13 @@ sealed record Options(IPAddress Address, int Port, double ToneHz, int Seconds, d
             return false;
         }
 
-        options = new Options(address, port, tone, seconds, ppm, loss, delay, jitter, reorder, burst, firstSequence, seed);
+        if (controlOnlyAfter > 0 && (noControl || seconds <= controlOnlyAfter))
+        {
+            error = "--so-controle-apos N pede --segundos maior que N e não combina com --sem-controle";
+            return false;
+        }
+
+        options = new Options(address, port, tone, seconds, ppm, loss, delay, jitter, reorder, burst, firstSequence, seed, noControl, controlOnlyAfter);
         return true;
     }
 
