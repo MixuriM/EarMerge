@@ -22,7 +22,7 @@ public sealed class SenderRegistry
     private readonly long _ticksPerSecond;
     private SenderEntry[] _entries = [];
     private long _lastSweep;
-    private long _created, _expired, _rejected, _ignoredChannel;
+    private long _created, _expired, _rejected, _ignoredChannel, _controlPings, _controlUnknown, _controlInvalid;
 
     /// <param name="targetMs">Atraso alvo de cada jitter buffer (5 a 200).</param>
     /// <param name="ticksPerSecond">Frequência dos ticks recebidos; zero (padrão) usa <c>Stopwatch.Frequency</c>, que é o uso real.</param>
@@ -41,28 +41,39 @@ public sealed class SenderRegistry
 
     public long Created => Interlocked.Read(ref _created);
 
-    /// <summary>Emissores removidos por terem chegado a Disconnected (10 s sem pacote).</summary>
+    /// <summary>Emissores removidos: Disconnected pelo áudio (10 s sem pacote) e também sem ping há 10 s.</summary>
     public long Expired => Interlocked.Read(ref _expired);
 
     /// <summary>Pacotes de emissor novo recusados porque os <see cref="MaxSenders"/> lugares estavam ocupados.</summary>
     public long Rejected => Interlocked.Read(ref _rejected);
 
-    /// <summary>Pacotes válidos de canal diferente do 1 (microfone é da Etapa 4, controle é da parte 3 da Etapa 3).</summary>
+    /// <summary>Pacotes válidos do canal 2 (microfone, que é da Etapa 4). O controle tem contadores próprios.</summary>
     public long IgnoredChannel => Interlocked.Read(ref _ignoredChannel);
+
+    /// <summary>Pings válidos de emissor já registrado (renovaram a vida dele e o RTT informado).</summary>
+    public long ControlPings => Interlocked.Read(ref _controlPings);
+
+    /// <summary>Pings válidos de chave que não está no registro: recebem eco no receptor, mas não criam entrada nem contam como rejeitados (só áudio cria).</summary>
+    public long ControlUnknownSender => Interlocked.Read(ref _controlUnknown);
+
+    /// <summary>Payloads de controle que não eram ping válido (tamanho errado, tipo desconhecido, eco no lugar de ping).</summary>
+    public long ControlInvalid => Interlocked.Read(ref _controlInvalid);
 
     /// <summary>
     /// Entrega um pacote já validado por <see cref="PacketHeader.TryParse"/>. Só da thread de recepção. Devolve falso se o pacote foi ignorado
-    /// (outro canal, ou emissor novo com o registro cheio). Cria o emissor no primeiro pacote válido de canal 1.
+    /// (microfone, controle que não renovou uma entrada, ou emissor novo com o registro cheio). Só o primeiro pacote válido de canal 1 (áudio) cria o emissor.
+    /// O canal 3 (controle) só renova a vida e o RTT de quem já está no registro: nunca toca no <see cref="JitterBuffer"/>.
     /// </summary>
     public bool Push(SenderKey key, in PacketHeader header, ReadOnlySpan<byte> payload, long nowTicks)
     {
-        if (header.Channel != PacketChannel.System)
+        if (header.Channel == PacketChannel.Microphone)
         {
             Interlocked.Increment(ref _ignoredChannel);
             return false;
         }
 
         if (nowTicks - Volatile.Read(ref _lastSweep) >= _ticksPerSecond) Sweep(nowTicks);
+        if (header.Channel == PacketChannel.Control) return PushControl(key, payload, nowTicks);
 
         foreach (var entry in Entries)
         {
@@ -91,15 +102,36 @@ public sealed class SenderRegistry
             buffer.Push(header, payload, nowTicks); // antes de publicar: uma varredura não vê o buffer ainda em Disconnected
             var next = new SenderEntry[current.Length + 1];
             current.CopyTo(next, 0);
-            next[^1] = new SenderEntry(key, buffer);
+            next[^1] = new SenderEntry(key, buffer, new SenderControl(_ticksPerSecond));
             Volatile.Write(ref _entries, next);
             Interlocked.Increment(ref _created);
             return true;
         }
     }
 
+    private bool PushControl(SenderKey key, ReadOnlySpan<byte> payload, long nowTicks)
+    {
+        if (!ControlMessage.TryParse(payload, out var message) || message.Type != ControlType.Ping)
+        {
+            Interlocked.Increment(ref _controlInvalid);
+            return false;
+        }
+
+        foreach (var entry in Entries)
+        {
+            if (entry.Key != key) continue;
+            entry.Control.OnPing(nowTicks, message.RttMicros);
+            Interlocked.Increment(ref _controlPings);
+            return true;
+        }
+
+        Interlocked.Increment(ref _controlUnknown);
+        return false;
+    }
+
     /// <summary>
-    /// Remove os emissores em Disconnected e libera o lugar. Não pode rodar na thread de áudio: pega o lock de cada buffer e o das escritas.
+    /// Remove os emissores em Disconnected pelo áudio e também sem ping há <see cref="SenderStateMachine.DisconnectedAfterSeconds"/> s, e libera o lugar.
+    /// Risco que continua: quem conhece IP e porta de um emissor registrado o mantém vivo com ping forjado, como no áudio forjado (sem pareamento). Não pode rodar na thread de áudio: pega o lock de cada buffer e o das escritas.
     /// <see cref="Push"/> chama no máximo uma vez por segundo, e <see cref="GetSnapshots"/> também.
     /// </summary>
     public void Sweep(long nowTicks)
@@ -112,7 +144,7 @@ public sealed class SenderRegistry
             Span<bool> alive = stackalloc bool[MaxSenders];
             for (var i = 0; i < current.Length; i++)
             {
-                alive[i] = current[i].Buffer.GetSnapshot(nowTicks, 0, null).State != SenderState.Disconnected;
+                alive[i] = current[i].Buffer.GetSnapshot(nowTicks, 0, null).State != SenderState.Disconnected || current[i].Control.IsRecent(nowTicks);
                 if (alive[i]) keep++;
             }
 
@@ -127,14 +159,22 @@ public sealed class SenderRegistry
         }
     }
 
-    /// <summary>Chave e fotografia consistente de cada emissor (use isto, não as propriedades soltas dos buffers). Faz a varredura antes.</summary>
-    public SenderStatus[] GetSnapshots(long nowTicks, double outputLatencyMs, double? rttMs)
+    /// <summary>
+    /// Chave e fotografia consistente de cada emissor (use isto, não as propriedades soltas dos buffers). Faz a varredura antes.
+    /// O RTT de cada um é o último que ele informou no ping (<c>null</c> se não há ou se tem mais de <see cref="SenderControl.RttMaxAgeSeconds"/> s), e
+    /// um emissor sem áudio que ainda manda ping aparece como Idle, não como Disconnected.
+    /// </summary>
+    public SenderStatus[] GetSnapshots(long nowTicks, double outputLatencyMs)
     {
         Sweep(nowTicks);
         var current = Entries;
         var result = new SenderStatus[current.Length];
         for (var i = 0; i < current.Length; i++)
-            result[i] = new SenderStatus(current[i].Key, current[i].Buffer.GetSnapshot(nowTicks, outputLatencyMs, rttMs));
+        {
+            var snapshot = current[i].Buffer.GetSnapshot(nowTicks, outputLatencyMs, current[i].Control.RttMs(nowTicks));
+            if (snapshot.State == SenderState.Disconnected && current[i].Control.IsRecent(nowTicks)) snapshot = snapshot with { State = SenderState.Idle };
+            result[i] = new SenderStatus(current[i].Key, snapshot);
+        }
         return result;
     }
 

@@ -131,7 +131,7 @@ public class UdpIntegrationTests
     }
 
     [Fact]
-    public void Pacote_de_microfone_e_de_controle_chega_ao_tratador_mas_o_registro_ignora_e_conta()
+    public void Pacote_de_microfone_e_de_controle_invalido_chega_ao_tratador_mas_o_registro_ignora_e_conta()
     {
         var (receptor, recebidos) = AbrirReceptor();
         using var _ = receptor;
@@ -145,7 +145,7 @@ public class UdpIntegrationTests
         emissor.Send(Pacote(PacketChannel.System, 0, 0));
 
         Esperar(() => Contagem(recebidos) == 3);
-        Esperar(() => registro.IgnoredChannel == 2 && registro.Created == 1); // o tratador de recepção do teste roda antes do registro: esperar o registro, não só o tratador
+        Esperar(() => registro.IgnoredChannel == 1 && registro.ControlInvalid == 1 && registro.Created == 1); // o controle com payload de áudio é controle inválido, não "outro canal" // o tratador de recepção do teste roda antes do registro: esperar o registro, não só o tratador
         Assert.Equal(1, registro.Count);
         Assert.Equal(1, registro.Created);
     }

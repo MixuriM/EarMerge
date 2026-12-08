@@ -8,8 +8,8 @@ namespace EarMerge.Core;
 /// </summary>
 public readonly record struct SenderKey(uint Address, ushort Port);
 
-/// <summary>Um emissor registrado: a chave e o jitter buffer dele.</summary>
-public readonly record struct SenderEntry(SenderKey Key, JitterBuffer Buffer);
+/// <summary>Um emissor registrado: a chave, o jitter buffer dele (áudio) e o estado do canal de controle (vida e RTT).</summary>
+public readonly record struct SenderEntry(SenderKey Key, JitterBuffer Buffer, SenderControl Control);
 
 /// <summary>Fotografia de um emissor com a chave dele.</summary>
 public readonly record struct SenderStatus(SenderKey Key, SenderSnapshot Snapshot);

@@ -121,7 +121,7 @@ for (var t = 1; ; t++)
     var remainingMs = (start + t * Stopwatch.Frequency - Stopwatch.GetTimestamp()) * 1000 / Stopwatch.Frequency;
     if (cancel.Token.WaitHandle.WaitOne((int)Math.Max(remainingMs, 0))) break;
 
-    var statuses = registry.GetSnapshots(Stopwatch.GetTimestamp(), output?.LatencyMilliseconds ?? 0, null);
+    var statuses = registry.GetSnapshots(Stopwatch.GetTimestamp(), output?.LatencyMilliseconds ?? 0);
     foreach (var s in statuses) history[s.Key] = s.Snapshot;
     var receivedTotal = statuses.Sum(s => s.Snapshot.Received);
     Console.WriteLine($"t={t} s: emissores {statuses.Length}, recebidos {receivedTotal - lastReceivedTotal} (total {receivedTotal}), inválidos {receiver.InvalidPackets}, rejeitados {registry.Rejected}, outro canal {registry.IgnoredChannel}, ganho do limitador {mixer.Gain:F3}");
@@ -139,7 +139,7 @@ var clockSeconds = (Stopwatch.GetTimestamp() - start) / (double)Stopwatch.Freque
 cancel.Cancel();
 puller?.Join(1000);
 receiver.Dispose();
-foreach (var s in registry.GetSnapshots(Stopwatch.GetTimestamp(), 0, null)) history[s.Key] = s.Snapshot;
+foreach (var s in registry.GetSnapshots(Stopwatch.GetTimestamp(), 0)) history[s.Key] = s.Snapshot;
 
 Console.WriteLine("--- resumo ---");
 Console.WriteLine($"duração: {clockSeconds:F2} s, emissores criados {registry.Created}, expirados {registry.Expired}, rejeitados (9º em diante) {registry.Rejected}, ignorados por canal {registry.IgnoredChannel}, inválidos {receiver.InvalidPackets}, erros de recepção {receiver.ReceiveErrors}, quadros limitados {mixer.LimitedFrames}");
