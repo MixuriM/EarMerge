@@ -74,6 +74,13 @@ public sealed class SenderRegistry
         lock (_gate)
         {
             var current = _entries;
+            foreach (var entry in current) // refaz a busca: só a thread de recepção chama Push hoje, mas o lock deixa de depender disso
+            {
+                if (entry.Key != key) continue;
+                entry.Buffer.Push(header, payload, nowTicks);
+                return true;
+            }
+
             if (current.Length >= MaxSenders)
             {
                 Interlocked.Increment(ref _rejected);
