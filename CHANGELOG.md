@@ -2,6 +2,10 @@
 
 ## [Não lançado]
 
+## [0.2.0] - 2026-12-08
+
+Etapa 3, núcleo do receptor: jitter buffer, vários emissores, mixer, saída puxada e canal de controle com RTT, ainda só pelos consoles de `tools/`.
+
 ### Adicionado
 - Core: canal de controle (Etapa 3, parte 3): `ControlMessage` (payload fixo de 17 bytes, ping e eco), `ControlEchoResponder` com `TokenBucket` (limite global de 50 ecos por segundo), `RttTracker` (RTT pelo relógio do emissor, média móvel, volta a "não medido" depois de 5 pings sem eco) e `SenderControl` (vida e RTT informado de cada emissor).
 - Network: `ControlPinger` (1 ping por segundo pelo soquete do áudio); `UdpAudioSender` recebe o eco no mesmo soquete, só do destino; `UdpAudioReceiver` responde ao ping com eco do mesmo tamanho, sem alocar.
