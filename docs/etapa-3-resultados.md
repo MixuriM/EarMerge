@@ -123,3 +123,77 @@ Máquina `NOTEBOOK-MARCOS`, Windows 10.0.26300, sem dispositivo de áudio aberto
 - Estabilidade do teste de threads em runner de CI lento: o piso foi relaxado, mas só o CI confirma.
 - Dois emissores reais tocando juntos e o `FakeSender` com várias instâncias contra um receptor de vários emissores (parte 2).
 - Leitura de WAV no `FakeSender`: cortada, só tom.
+
+# Etapa 3, parte 2: vários emissores, mixer com limitador e saída puxada
+
+Data: 08/12/2026. Máquina: `NOTEBOOK-MARCOS`. Windows 10.0.26300. Driver de áudio: não se aplica, **sem dispositivo de áudio aberto** (testes e smoke só com `--sem-audio`). Os números abaixo vêm de comandos rodados nesta máquina em 08/12/2026.
+
+## O que foi entregue
+
+| Item do plano | Situação | Arquivos |
+|---|---|---|
+| 3.1 Vários emissores | feito: chave IP e porta (`SenderKey`), registro de até 8 (`SenderRegistry`), receptor que entrega todo datagrama válido | `SenderKey.cs`, `SenderRegistry.cs`, `UdpAudioReceiver.cs` |
+| 3.4 Formato | reduzido (D8): sem conversão no emissor nem reamostrador, formato fixo | nada novo; ver abaixo |
+| 3.5 Mixer, limitador e saída | feito no código, **não verificado com dispositivo**: `Mixer` com limitador, `PcmPlayer` puxado, `AudioOutput` com seguir-padrão, dispositivo fixo e reabertura | `Mixer.cs`, `CallbackMeter.cs`, `OutputReopenPolicy.cs`, `PcmPlayer.cs`, `AudioOutput.cs` |
+| 3.6 Estado do emissor ligado ao receptor | feito: expiração em Disconnected (10 s), `GetSnapshots`, refazer pré-enchimento ao voltar | `SenderRegistry.cs`, `JitterBuffer.Restart` |
+| 3.7 Canal de controle, RTT, calibração | fora desta parte (parte 3) | |
+
+Também: `tools/ReceiverTest` reescrito (`--alvo-ms N`, uma linha por segundo com um bloco por emissor, puxador simulado em `--sem-audio`). Saíram do receptor `SourceChanged`, `SourceChanges`, a zerada de contadores e `Stats` (a D8 da Etapa 2); saíram do `PcmPlayer` `AddSamples`, `TakeQueueRange`, `Underruns`, `Overflows`, `MaxQueueMilliseconds` e a fila `BufferedWaveProvider`.
+
+## D5: mixer próprio, sem `MixingSampleProvider`
+
+Conferido no Context7 (NAudio 3.3.0): o `MixingSampleProvider` mistura em float, aceita só `ISampleProvider` (PCM entra por `ToSampleProvider()`) e tem entradas dinâmicas e `ReadFully`. O que as páginas consultadas **não dizem**: se ele tem limitador, e como trava a lista de entradas na thread de leitura. Esses dois pontos ficam **não confirmados**; não afirmo nenhum.
+Decisão: mixer próprio em PCM 16 bits. A lista de emissores já é o registro (copy-on-write, lida sem lock), então usar o `MixingSampleProvider` exigiria uma segunda lista em sincronia com a expiração e a conversão PCM 16 para float e de volta. Divergência do texto do item 3.5 do plano: a ratificar pelo Marcos.
+
+Constantes do limitador (`Mixer.cs`): rascunho de 960 quadros (20 ms), liberação de 200 ms (constante de tempo exponencial), ganho volta a 1 de uma vez abaixo de 1e-4 de diferença (cerca de 0,0009 dB), ataque imediato, sem lookahead. Com ganho 1 a saída é a soma, bit a bit; -32768 ainda cabe.
+
+## D8: formato do dispositivo
+
+Context7 (NAudio 3.3.0, `WasapiPlayer`): em modo compartilhado o NAudio usa `AutoConvertPcm`, e o WASAPI converte taxa e canais para o formato de mix do dispositivo. Microsoft Learn (`AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM`): "a channel matrixer and a sample rate converter are inserted as necessary". Portanto 48000 Hz, 16 bits, estéreo deve abrir num dispositivo de mix diferente e nada se escreve além do registro. **Não verificado em dispositivo real de 44100 Hz.** Se `Create` falhar, a mensagem diz o formato pedido (48000 Hz, 16 bits, 2 canais) e a exceção do WASAPI; sem reamostrador. O item 3.4 do plano fica "reduzido".
+
+## Testes e avisos
+
+Antes: 214 testes, 0 avisos, 0 erros. Depois: 267 testes aprovados, 0 avisos, 0 erros (`dotnet build EarMerge.sln -c Release`, `dotnet test EarMerge.sln -c Release`). Testes novos: `JitterBufferRestartTests`, `SenderRegistryTests` (inclui entrada hostil de 20000 pacotes, zero alocação em 10000 pacotes, concorrência de 2 s sem quadro rasgado), `MixerTests` (soma exata, volta de sinal, degrau, constante de liberação, leituras de 1 a 4096 quadros, emissor que cala e volta, zero alocação em 10000 leituras com 8 emissores, duração das leituras), `CallbackMeterTests`, `OutputReopenPolicyTests`, e `UdpIntegrationTests` reescrito. A duração das leituras do mixer com produtor e consumidor em threads (2 s, 4 emissores) é só informativa: 202 leituras, mediana 15,6 us, p99 391,8 us, máxima 850,8 us nessa rodada, sem limite afirmado.
+
+## Mutações (prova de que os testes não são vacuosos)
+
+Uma por vez, revertida com `git restore`; árvore limpa depois.
+
+| Mutação | Testes que falharam | Primeiros nomes |
+|---|---|---|
+| a: a chave ignora a porta | 11 | `Mesmo_ip_com_porta_diferente_...`, `Dois_emissores_no_mesmo_ip_...` |
+| b: `>=` vira `>` no limite de 8 | 3 | `Limite_de_oito_...`, `Entrada_hostil_...` |
+| c: a varredura não remove Disconnected | 6 | `Expiracao_com_tempo_virtual_...`, `GetSnapshots_...` |
+| d: `Restart` não refaz o pré-enchimento | 1 | `Restart_volta_a_pre_encher_...` |
+| e: limitador sem ataque imediato | 3 | `Tons_a_08_da_escala_cheia_...` (2 e 8), `Depois_do_pico_...` |
+| f: o mixer lê só o primeiro emissor | 6 | `Dois_emissores_baixos_somam_exatamente`, `Zero_alocacao_com_oito_...` |
+
+## Smoke local (não é teste real)
+
+Tudo em `127.0.0.1`, `--sem-audio`, receptor `ReceiverTest <porta> --sem-audio --segundos N` e `FakeSender 127.0.0.1 <porta> ...` (portas 45600 a 45606, na `45555` não, para não depender da regra de firewall). O puxador simulado lê 480 quadros a cada 10 ms. O "esvaziamento 1" que aparece nos emissores que terminam no fim do cenário é do próprio fim do emissor (o esvaziamento se desfaz quando ele vira Idle); nos que seguem enviando até o fim não há esvaziamento.
+
+| # | Cenário (FakeSender) | Resultado |
+|---|---|---|
+| 1 | 1 instância, 20 s | 4000 recebidos, 0 perdidos, 0 esvaziamentos no resumo, 1 emissor |
+| 2 | 3 instâncias, `--tom 300`, `440`, `880`, 20 s | 3 emissores, 4000 recebidos cada, 0 perdidos, sem troca de origem |
+| 3 | 3 instâncias, uma com `--segundos 6` e duas com 22 s | a encerrada: 1200 recebidos, Idle, e saiu do registro (expirados 1); as outras 4382 e 4376 recebidos, 0 perdidos, 0 esvaziamentos |
+| 4 | 9 instâncias, 10 s | 8 emissores criados, 1811 pacotes do 9º rejeitados e contados, os 8 sem perda; quadros limitados 503694 (8 tons somados passam do limite); o primeiro emissor teve 150 repetições de deriva, causa não investigada (9 processos na mesma máquina) |
+| 5 | 2 instâncias, uma com `--ppm 1500`, 20 s | deriva só nela: 1288 descartes, 0 na outra. Com `--ppm 300` a primeira tentativa não corrigiu nada (6 ms em 20 s não passa a histerese), então a prova é a de 1500 |
+| 6 | 2 instâncias, uma com `--perda 5 --semente 7`, 20 s | perda 5,326% (213 de 3999 esperados) só no emissor certo; 0 na outra |
+
+Duração do callback do puxador simulado, por cenário (máxima): 1258 us, 1742 us, 1753 us, 2277 us, 1768 us (5, 300 ppm), 1808 us (5, 1500 ppm), 1666 us. Nenhuma leitura chegou a 5 ms. Isso é com puxador simulado em thread normal, não com o WASAPI.
+
+## Riscos que continuam
+
+- Pacote forjado com cabeçalho válido e portas diferentes ocupa os 8 lugares até expirar (10 s); não há pareamento.
+- Criar e remover emissor aloca um anel de cerca de 160 KB (heap de objetos grandes); o ritmo é limitado pelo teto de 8 e pelos 10 s de expiração.
+- O contador de rejeitados conta pacotes, não emissores distintos.
+
+## Não verificado
+
+- Qualquer coisa com dispositivo real: abrir o WASAPI com o mixer, tamanho real das leituras, duração do callback com o WASAPI, formato de 44100 Hz, `Create` falhando com mensagem clara.
+- `AudioOutput`: desligar o fone com o receptor tocando, ligar de novo, trocar a saída padrão, dispositivo fixo que some, `RestartAll` antes de reabrir com o buffer cheio. Só a política de reabertura (`OutputReopenPolicy`) é testada.
+- `Dispose` do player dentro do callback de parada do WASAPI: a reabertura roda em outra thread por desenho, mas isso não foi exercitado com dispositivo.
+- Dois emissores reais por 10 min, Wi-Fi, matar um emissor real, calibração de Idle, Disconnected e do alvo (parte 3).
+- A causa das 150 repetições de deriva do cenário 4.
+- `MixingSampleProvider`: limitador e trava da lista, não confirmados nas páginas consultadas.
