@@ -59,9 +59,11 @@ public class TokenBucketTests
         var balde = new TokenBucket(50, Tps);
         for (var i = 0; i < 100; i++) balde.TryTake(i);
 
-        var antes = GC.GetAllocatedBytesForCurrentThread();
-        for (var i = 0; i < 10_000; i++) balde.TryTake(i * 7);
+        var alocado = AllocationProbe.Measure(() =>
+        {
+            for (var i = 0; i < 10_000; i++) balde.TryTake(i * 7);
+        });
 
-        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - antes);
+        Assert.Equal(0, alocado);
     }
 }
