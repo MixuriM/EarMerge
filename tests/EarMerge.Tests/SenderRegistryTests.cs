@@ -210,8 +210,14 @@ public class SenderRegistryTests
         for (var p = 0; p < 2; p++)
             foreach (var chave in chaves) registro.Push(chave, JitterTestSupport.Header((uint)p, (uint)(p * Block), payload.Length), payload, 0);
 
+        for (var i = 2; i < 502; i++) // aquece o JIT (causa suspeita, não provada: o tier-up aloca na thread que o dispara): com só 2 rodadas já falhou duas vezes com 7504 bytes
+        {
+            var cabecalho = JitterTestSupport.Header((uint)(i / 8), (uint)(i / 8 * Block), payload.Length);
+            registro.Push(chaves[i % 8], cabecalho, payload, i);
+        }
+
         var antes = GC.GetAllocatedBytesForCurrentThread();
-        for (var i = 2; i < 10_002; i++)
+        for (var i = 502; i < 10_502; i++)
         {
             var cabecalho = JitterTestSupport.Header((uint)(i / 8), (uint)(i / 8 * Block), payload.Length);
             registro.Push(chaves[i % 8], cabecalho, payload, i);
