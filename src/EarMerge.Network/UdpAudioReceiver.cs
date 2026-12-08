@@ -25,6 +25,11 @@ public delegate int ControlResponder(ReadOnlySpan<byte> payload, long nowTicks, 
 /// Nada lança por conteúdo recebido e nada cresce: o buffer tem o tamanho máximo de um datagrama UDP.
 /// Com um <see cref="ControlResponder"/>, o pacote de canal 3 é respondido ao endereço de origem, pelo mesmo soquete, sem alocar: só a lógica de montar a
 /// resposta e o limite de taxa são do Core, aqui só se envia. O erro de envio do eco é contado e nunca lançado.
+/// <para>
+/// <see cref="SendTo"/> manda um pacote pronto (o microfone de retorno, canal 2, Etapa 4) pelo MESMO soquete: o emissor só aceita datagrama que
+/// venha do IP e da porta do destino dele, que são os do receptor. Roda na thread de captura e concorre com a de recepção: o endereço de destino reaproveitado
+/// fica sob um lock curto. Erro é contado e nunca lançado, inclusive depois do <see cref="Dispose"/>.
+/// </para>
 /// </summary>
 public sealed class UdpAudioReceiver : IDisposable
 {
@@ -37,7 +42,9 @@ public sealed class UdpAudioReceiver : IDisposable
     private Thread? _thread;
     private volatile bool _stop;
     private readonly ControlResponder? _controlResponder;
-    private long _invalidPackets, _receiveErrors, _echosSent, _echoErrors;
+    private readonly Lock _sendGate = new();
+    private readonly SocketAddress _sendTarget = new(AddressFamily.InterNetwork);
+    private long _invalidPackets, _receiveErrors, _echosSent, _echoErrors, _sent, _sendErrors;
     private int _disposed;
 
     /// <param name="port">Porta UDP. Com 0 o sistema escolhe uma livre (<see cref="LocalPort"/>).</param>
@@ -70,6 +77,39 @@ public sealed class UdpAudioReceiver : IDisposable
 
     /// <summary>Ecos que o envio recusou (soquete fechado, rede caída). Contados, nunca lançados.</summary>
     public long EchoErrors => Interlocked.Read(ref _echoErrors);
+
+    /// <summary>Pacotes entregues ao sistema operacional por <see cref="SendTo"/> (o eco tem contador próprio).</summary>
+    public long DatagramsSent => Interlocked.Read(ref _sent);
+
+    /// <summary>Envios de <see cref="SendTo"/> que falharam (soquete fechado, rede caída, pacote grande demais). Contados, nunca lançados.</summary>
+    public long SendErrors => Interlocked.Read(ref _sendErrors);
+
+    /// <summary>
+    /// Envia um pacote pronto ao emissor <paramref name="target"/> (IP e porta de origem que o receptor viu), pelo soquete de escuta.
+    /// Falso se o envio falhou. Pode ser chamado de qualquer thread.
+    /// </summary>
+    public bool SendTo(SenderKey target, ReadOnlySpan<byte> packet)
+    {
+        try
+        {
+            ObjectDisposedException.ThrowIf(_disposed != 0, this);
+            lock (_sendGate)
+            {
+                var raw = _sendTarget.Buffer.Span;
+                BinaryPrimitives.WriteUInt16BigEndian(raw[PortOffset..], target.Port);
+                BinaryPrimitives.WriteUInt32LittleEndian(raw[AddressOffset..], target.Address);
+                _socket.SendTo(packet, SocketFlags.None, _sendTarget);
+            }
+
+            Interlocked.Increment(ref _sent);
+            return true;
+        }
+        catch (Exception e) when (e is SocketException or ObjectDisposedException)
+        {
+            Interlocked.Increment(ref _sendErrors);
+            return false;
+        }
+    }
 
     /// <summary>Pacote válido. Roda na thread de recepção: não bloquear. Registre antes de <see cref="Start"/>.</summary>
     public event AudioPacketHandler? PacketReceived;

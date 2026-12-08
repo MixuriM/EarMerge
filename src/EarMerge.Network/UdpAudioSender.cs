@@ -15,20 +15,24 @@ public delegate void ControlPacketHandler(ReadOnlySpan<byte> payload, long nowTi
 /// <para>
 /// Também recebe, no MESMO soquete e em thread própria (<see cref="StartReceive"/>): o receptor identifica o emissor por IP e porta de origem, então o ping
 /// do canal de controle só casa com a entrada do registro se sair da porta do áudio. Só aceita datagrama que veio do endereço e da porta do destino e que
-/// seja pacote de canal 3 válido; o resto é contado em <see cref="DiscardedReceived"/> e descartado (um terceiro não forja eco). Limite conhecido: um
-/// receptor com várias interfaces pode responder de outro IP que não o do destino, e o eco seria descartado.
+/// seja pacote de canal 3 (o eco) ou de canal 2 (o microfone de retorno, Etapa 4) válido; o resto é contado em <see cref="DiscardedReceived"/> e descartado
+/// (um terceiro não forja eco nem microfone). Limite conhecido: um receptor com várias interfaces pode responder de outro IP que não o do destino, e o pacote seria descartado.
+/// O microfone vai para um <see cref="JitterBuffer"/> de <see cref="MicrophoneTargetMs"/> ms (<see cref="Microphone"/>); ler esse buffer é da parte 2.
 /// </para>
 /// </summary>
 public sealed class UdpAudioSender : IDisposable
 {
     private readonly Socket _socket;
     private readonly SocketAddress _target;
-    private long _sent, _errors, _controlReceived, _discarded, _receiveErrors;
+    private long _sent, _errors, _controlReceived, _microphoneReceived, _discarded, _receiveErrors;
     private int _lastError;
     private readonly Lock _threadGate = new();
     private Thread? _receiveThread;
     private volatile bool _stop;
     private int _disposed;
+
+    /// <summary>Atraso alvo do jitter buffer do microfone: menor que o dos 30 ms do áudio do sistema, para a voz atrasar pouco (plano da Etapa 4, item 4.3).</summary>
+    public const int MicrophoneTargetMs = 20;
 
     public UdpAudioSender(IPAddress address, int port = PacketHeader.DefaultPort)
     {
@@ -62,7 +66,13 @@ public sealed class UdpAudioSender : IDisposable
     /// <summary>Pacotes de canal 3 válidos vindos do destino e entregues em <see cref="ControlReceived"/>.</summary>
     public long ControlReceivedCount => Interlocked.Read(ref _controlReceived);
 
-    /// <summary>Datagramas recebidos e descartados: origem diferente do destino, não IPv4, inválidos ou de outro canal que não o 3.</summary>
+    /// <summary>Pacotes de canal 2 (microfone) válidos vindos do destino e entregues a <see cref="Microphone"/>.</summary>
+    public long MicrophoneReceivedCount => Interlocked.Read(ref _microphoneReceived);
+
+    /// <summary>Jitter buffer do microfone de retorno. Quem lê (saída no "CABLE Input") é da parte 2 da Etapa 4; aqui só se escreve, da thread de recepção.</summary>
+    public JitterBuffer Microphone { get; } = new(MicrophoneTargetMs);
+
+    /// <summary>Datagramas recebidos e descartados: origem diferente do destino, não IPv4, inválidos ou de outro canal que não o 2 nem o 3.</summary>
     public long DiscardedReceived => Interlocked.Read(ref _discarded);
 
     public long ReceiveErrors => Interlocked.Read(ref _receiveErrors);
@@ -131,9 +141,16 @@ public sealed class UdpAudioSender : IDisposable
             var datagram = buffer.AsSpan(0, length);
             // Bytes 2 a 7 do SocketAddress IPv4: porta e endereço. Exige o mesmo destino para quem responde.
             var fromDestination = from.Family == AddressFamily.InterNetwork && from.Size >= 8 && from.Buffer.Span[2..8].SequenceEqual(targetRaw.Span[2..8]);
-            if (!fromDestination || !PacketHeader.TryParse(datagram, out var header) || header.Channel != PacketChannel.Control)
+            if (!fromDestination || !PacketHeader.TryParse(datagram, out var header) || header.Channel == PacketChannel.System)
             {
                 Interlocked.Increment(ref _discarded);
+                continue;
+            }
+
+            if (header.Channel == PacketChannel.Microphone)
+            {
+                Interlocked.Increment(ref _microphoneReceived);
+                Microphone.Push(header, datagram[PacketHeader.Size..], now);
                 continue;
             }
 
