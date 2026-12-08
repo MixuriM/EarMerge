@@ -202,10 +202,12 @@ public class PacketReceiveStatsTests
         var pacotes = Enumerable.Range(0, 1000).Select(i => Pacote((uint)i)).ToArray();
         _estatisticas.Accept(Pacote(uint.MaxValue), out _); // aquece
 
-        var antes = GC.GetAllocatedBytesForCurrentThread();
-        foreach (var pacote in pacotes)
-            _estatisticas.Accept(pacote, out _);
+        var alocado = AllocationProbe.Measure(() =>
+        {
+            foreach (var pacote in pacotes)
+                _estatisticas.Accept(pacote, out _);
 
-        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - antes);
+        });
+        Assert.Equal(0, alocado);
     }
 }

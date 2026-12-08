@@ -73,11 +73,12 @@ public class CallbackMeterTests
         var meter = new CallbackMeter(Tps);
         meter.Record(480, 10);
 
-        var antes = GC.GetAllocatedBytesForCurrentThread();
-        for (var i = 0; i < 10_000; i++) meter.Record(480 + i % 7, i % 6000);
-        var depois = GC.GetAllocatedBytesForCurrentThread();
+        var alocado = AllocationProbe.Measure(() =>
+        {
+            for (var i = 0; i < 10_000; i++) meter.Record(480 + i % 7, i % 6000);
+        });
 
-        Assert.Equal(0, depois - antes);
+        Assert.Equal(0, alocado);
     }
 }
 

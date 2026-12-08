@@ -142,13 +142,15 @@ public class PacketBuilderTests
         var payload = Payload();
         montador.Build(payload, destino); // aquece
 
-        var antes = GC.GetAllocatedBytesForCurrentThread();
-        for (var i = 0; i < 1000; i++)
+        var alocado = AllocationProbe.Measure(() =>
         {
-            montador.Build(payload, destino);
-            montador.SkipBlock();
-        }
+            for (var i = 0; i < 1000; i++)
+            {
+                montador.Build(payload, destino);
+                montador.SkipBlock();
+            }
 
-        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - antes);
+        });
+        Assert.Equal(0, alocado);
     }
 }

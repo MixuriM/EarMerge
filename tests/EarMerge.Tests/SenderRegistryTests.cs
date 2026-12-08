@@ -216,15 +216,16 @@ public class SenderRegistryTests
             registro.Push(chaves[i % 8], cabecalho, payload, i);
         }
 
-        var antes = GC.GetAllocatedBytesForCurrentThread();
-        for (var i = 502; i < 10_502; i++)
+        var alocado = AllocationProbe.Measure(() =>
         {
-            var cabecalho = JitterTestSupport.Header((uint)(i / 8), (uint)(i / 8 * Block), payload.Length);
-            registro.Push(chaves[i % 8], cabecalho, payload, i);
-        }
-        var depois = GC.GetAllocatedBytesForCurrentThread();
+            for (var i = 502; i < 10_502; i++)
+            {
+                var cabecalho = JitterTestSupport.Header((uint)(i / 8), (uint)(i / 8 * Block), payload.Length);
+                registro.Push(chaves[i % 8], cabecalho, payload, i);
+            }
+        });
 
-        Assert.Equal(0, depois - antes);
+        Assert.Equal(0, alocado);
     }
 
     [Fact]

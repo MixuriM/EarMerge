@@ -100,11 +100,12 @@ public class PcmBlockFragmenterTests
 
         for (int i = 0; i < 10; i++) fragmentador.Write(entrada); // aquecimento
 
-        long antes = GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 0; i < 100; i++) fragmentador.Write(entrada);
-        long depois = GC.GetAllocatedBytesForCurrentThread();
+        var alocado = AllocationProbe.Measure(() =>
+        {
+            for (int i = 0; i < 100; i++) fragmentador.Write(entrada);
+        });
 
-        Assert.Equal(0, depois - antes);
+        Assert.Equal(0, alocado);
         Assert.True(emitidos > 200);
     }
 }
