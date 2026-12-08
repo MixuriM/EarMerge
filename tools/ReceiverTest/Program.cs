@@ -1,27 +1,29 @@
 using System.Diagnostics;
-using System.Net;
 using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using EarMerge.Audio;
 using EarMerge.Core;
 using EarMerge.Network;
 
-// Receptor da Etapa 2. Não faz parte do app.
+// Receptor de teste das Etapas 2 e 3. Não faz parte do app.
 // Uso: ReceiverTest list
-//      ReceiverTest [porta] [identificador da saída] [--sem-audio] [--segundos N]   (Ctrl+C para parar; --segundos para depois de N segundos, útil em roteiro)
-// Escuta o UDP, conta pacotes pela sequência e toca o canal 1 na saída escolhida (padrão se omitida).
-// --sem-audio só conta pacotes, sem abrir nenhuma saída: use para testar na mesma máquina do emissor (com áudio haveria laço).
-// Fila só de prova (D7): sem pré-enchimento nem correção de drift. Volume, mudo e dispositivo padrão do Windows nunca são alterados.
+//      ReceiverTest [porta] [identificador da saída] [--sem-audio] [--segundos N] [--alvo-ms N]   (Ctrl+C para parar)
+// Escuta o UDP, registra cada emissor (IP e porta de origem, até 8) num jitter buffer, mistura os canais de sistema e toca na saída escolhida
+// (a saída padrão do Windows, seguida se mudar, quando o identificador é omitido).
+// --sem-audio não abre nenhuma saída: um puxador simulado lê o mixer a cada 10 ms (480 quadros). Use na mesma máquina do emissor (com áudio haveria laço).
+// --alvo-ms N muda o atraso alvo de cada jitter buffer (5 a 200, padrão 30). Volume, mudo e dispositivo padrão do Windows nunca são alterados.
 
 Console.OutputEncoding = System.Text.Encoding.UTF8;
 
 var noAudio = args.Contains("--sem-audio");
 var maxSeconds = 0;
+var targetMs = JitterBuffer.DefaultTargetMs;
 var positionalList = new List<string>();
 for (var i = 0; i < args.Length; i++)
 {
     if (args[i] == "--sem-audio") continue;
     if (args[i] == "--segundos" && i + 1 < args.Length && int.TryParse(args[i + 1], out maxSeconds) && maxSeconds > 0) i++;
+    else if (args[i] == "--alvo-ms" && i + 1 < args.Length && int.TryParse(args[i + 1], out targetMs) && targetMs is >= JitterBuffer.MinTargetMs and <= JitterBuffer.MaxTargetMs) i++;
     else positionalList.Add(args[i]);
 }
 
@@ -44,39 +46,50 @@ if (positional.Length > 0 && positional[0] == "list")
 var port = PacketHeader.DefaultPort;
 if (positional.Length > 0 && (!int.TryParse(positional[0], out port) || port is < 1 or > 65535) || positional.Length > 2)
 {
-    Console.WriteLine("uso: ReceiverTest list | ReceiverTest [porta] [identificador da saída] [--sem-audio] [--segundos N]");
+    Console.WriteLine($"uso: ReceiverTest list | ReceiverTest [porta] [identificador da saída] [--sem-audio] [--segundos N] [--alvo-ms N (de {JitterBuffer.MinTargetMs} a {JitterBuffer.MaxTargetMs})]");
     return 2;
 }
 
 var deviceId = positional.Length > 1 ? positional[1] : null;
 
 Console.WriteLine($"data: {DateTime.Now:yyyy-MM-dd HH:mm:ss}, máquina: {Environment.MachineName}, Windows: {Environment.OSVersion.Version} ({RuntimeInformation.OSDescription})");
+Console.WriteLine($"alvo de atraso de cada jitter buffer: {targetMs} ms, no máximo {SenderRegistry.MaxSenders} emissores");
 
-PcmPlayer? player = null;
+var registry = new SenderRegistry(targetMs);
+var mixer = new Mixer(registry);
+using var cancel = new CancellationTokenSource();
+Console.CancelKeyPress += (_, e) =>
+{
+    e.Cancel = true;
+    cancel.Cancel();
+};
+
+AudioOutput? output = null;
+CallbackMeter simulatedMeter = new(Stopwatch.Frequency);
+Thread? puller = null;
 if (!noAudio)
 {
-    try
-    {
-        var info = OutputDeviceInfo.Resolve(deviceId);
-        player = PcmPlayer.Create(deviceId);
-        Console.WriteLine($"saída ({(deviceId is null ? "padrão" : "pedida")}): {info.Name}");
-        Console.WriteLine($"identificador: {info.Id}");
-        Console.WriteLine($"formato do mix do dispositivo: {info.MixFormat}");
-        Console.WriteLine($"modo compartilhado, event sync, latência pedida {PcmPlayer.RequestedLatencyMilliseconds} ms, efetiva (informada pelo player) {player.LatencyMilliseconds} ms");
-        Console.WriteLine($"fila: BufferedWaveProvider de no máximo {PcmPlayer.MaxQueueMilliseconds} ms, sem pré-enchimento, descarta no estouro");
-    }
-    catch (Exception e)
-    {
-        Console.WriteLine($"não consegui abrir a saída de áudio: {e.GetType().Name}: {e.Message}");
-        return 1;
-    }
+    output = new AudioOutput(mixer.Read, registry.RestartAll, deviceId);
+    output.StateChanged += (state, message) => Console.WriteLine($"[saída] {state}: {message}");
+    Console.WriteLine($"saída: {(deviceId is null ? "padrão do Windows, seguida se mudar" : $"dispositivo fixo {deviceId}")}; modo compartilhado, event sync, latência pedida {PcmPlayer.RequestedLatencyMilliseconds} ms");
 }
 else
 {
-    Console.WriteLine("--sem-audio: nenhuma saída aberta, só contagem de pacotes");
+    Console.WriteLine("--sem-audio: nenhuma saída aberta; um puxador simulado lê o mixer a cada 10 ms (480 quadros)");
+    puller = new Thread(() =>
+    {
+        var buffer = new byte[480 * JitterBuffer.BytesPerFrame];
+        var begin = Stopwatch.GetTimestamp();
+        for (var n = 1; !cancel.IsCancellationRequested; n++)
+        {
+            var due = begin + n * Stopwatch.Frequency / 100; // relógio absoluto: um atraso não acumula
+            while (Stopwatch.GetTimestamp() < due && !cancel.IsCancellationRequested) Thread.Sleep(1);
+            var t0 = Stopwatch.GetTimestamp();
+            mixer.Read(buffer, t0);
+            simulatedMeter.Record(buffer.Length / JitterBuffer.BytesPerFrame, Stopwatch.GetTimestamp() - t0);
+        }
+    }) { IsBackground = true, Name = "ReceiverTest.SimulatedPuller" };
 }
-
-using var _ = player;
 
 UdpAudioReceiver receiver;
 try
@@ -86,97 +99,64 @@ try
 catch (SocketException e)
 {
     Console.WriteLine($"não consegui escutar a porta UDP {port}: {e.SocketErrorCode}: {e.Message}");
+    output?.Dispose();
     return 1;
 }
 
-using var __ = receiver;
-var stats = receiver.Stats;
-var previous = new Totals();
-var stopped = new ManualResetEventSlim();
-
-receiver.SourceChanged += origin =>
-{
-    if (receiver.SourceChanges > 1)
-    {
-        previous.Add(stats);
-        Console.WriteLine($"emissor reiniciado ou trocado: nova origem {origin}. Contadores zerados (da sessão anterior: recebidos {stats.Received}, perdidos {stats.Lost}, fora de ordem {stats.OutOfOrder}, inválidos {stats.Invalid})");
-    }
-    else
-    {
-        Console.WriteLine($"primeira origem: {origin}");
-    }
-};
-
-if (player is not null)
-{
-    receiver.PacketReceived += (in PacketHeader header, ReadOnlySpan<byte> payload) =>
-    {
-        if (header.Channel == PacketChannel.System) player.AddSamples(payload);
-    };
-    player.Stopped += e =>
-    {
-        Console.WriteLine(e is null ? "a saída parou" : $"a saída parou com erro: {e.GetType().Name}: {e.Message}");
-        stopped.Set();
-    };
-}
-
-using var cancel = new CancellationTokenSource();
-Console.CancelKeyPress += (_, e) =>
-{
-    e.Cancel = true;
-    cancel.Cancel();
-};
+using var _ = receiver;
+using var __ = output;
+receiver.PacketReceived += (SenderKey key, in PacketHeader header, ReadOnlySpan<byte> payload, long now) => registry.Push(key, header, payload, now);
 
 Console.WriteLine($"escutando a porta UDP {receiver.LocalPort}, em todas as interfaces. Ctrl+C para parar.");
 var start = Stopwatch.GetTimestamp();
-player?.Start();
+output?.Start();
+puller?.Start();
 receiver.Start();
 
-WaitHandle[] stopHandles = [cancel.Token.WaitHandle, stopped.WaitHandle];
-var lastReceived = 0L;
+// Último retrato de cada emissor visto, para o resumo incluir os que já expiraram. Uma chave que volta depois de expirar sobrescreve a anterior.
+var history = new Dictionary<SenderKey, SenderSnapshot>();
+var lastReceivedTotal = 0L;
 for (var t = 1; ; t++)
 {
     var remainingMs = (start + t * Stopwatch.Frequency - Stopwatch.GetTimestamp()) * 1000 / Stopwatch.Frequency;
-    if (WaitHandle.WaitAny(stopHandles, (int)Math.Max(remainingMs, 0)) != WaitHandle.WaitTimeout) break;
+    if (cancel.Token.WaitHandle.WaitOne((int)Math.Max(remainingMs, 0))) break;
 
-    var received = stats.Received;
-    var queue = "fila n/a";
-    if (player is not null)
+    var statuses = registry.GetSnapshots(Stopwatch.GetTimestamp(), output?.LatencyMilliseconds ?? 0, null);
+    foreach (var s in statuses) history[s.Key] = s.Snapshot;
+    var receivedTotal = statuses.Sum(s => s.Snapshot.Received);
+    Console.WriteLine($"t={t} s: emissores {statuses.Length}, recebidos {receivedTotal - lastReceivedTotal} (total {receivedTotal}), inválidos {receiver.InvalidPackets}, rejeitados {registry.Rejected}, outro canal {registry.IgnoredChannel}, ganho do limitador {mixer.Gain:F3}");
+    lastReceivedTotal = receivedTotal;
+    foreach (var s in statuses)
     {
-        player.TakeQueueRange(out var min, out var max);
-        queue = $"fila {min} a {max} ms, esvaziamentos {player.Underruns}, estouros {player.Overflows}";
+        var p = s.Snapshot;
+        Console.WriteLine($"    {Format(s.Key)} {p.State}: recebidos {p.Received}, perdidos {p.Lost}, fora de ordem {p.OutOfOrder}, atrasados {p.LateDiscarded}, esvaziamentos {p.Underruns}, transbordamentos {p.Overflows}, deriva -{p.DriftDrops}/+{p.DriftRepeats}, perda em janela {p.LossPercent:F2}%, atraso do buffer {p.BufferDelayMs:F1} ms, latência estimada {p.EstimatedLatencyMs:F1} ms");
     }
 
-    Console.WriteLine($"t={t} s: recebidos {received - lastReceived} (total {received}), perdidos {stats.Lost}, fora de ordem {stats.OutOfOrder}, inválidos {stats.Invalid}, {queue}");
-    lastReceived = received;
     if (maxSeconds > 0 && t >= maxSeconds) break;
 }
 
 var clockSeconds = (Stopwatch.GetTimestamp() - start) / (double)Stopwatch.Frequency;
+cancel.Cancel();
+puller?.Join(1000);
 receiver.Dispose();
-previous.Add(stats);
+foreach (var s in registry.GetSnapshots(Stopwatch.GetTimestamp(), 0, null)) history[s.Key] = s.Snapshot;
 
 Console.WriteLine("--- resumo ---");
-Console.WriteLine($"duração: {clockSeconds:F2} s, origens (contando a primeira): {receiver.SourceChanges}, erros de recepção: {receiver.ReceiveErrors}");
-Console.WriteLine($"recebidos {previous.Received}, perdidos {previous.Lost}, fora de ordem {previous.OutOfOrder}, duplicados {previous.Duplicates}, inválidos {previous.Invalid}");
-var expected = previous.Received + previous.Lost;
-Console.WriteLine($"perda: {(expected == 0 ? 0 : previous.Lost * 100.0 / expected):F3}% ({previous.Lost} de {expected} esperados)");
-if (player is not null)
-    Console.WriteLine($"esvaziamentos da fila com o emissor ativo: {player.Underruns}, estouros da fila: {player.Overflows}");
+Console.WriteLine($"duração: {clockSeconds:F2} s, emissores criados {registry.Created}, expirados {registry.Expired}, rejeitados (9º em diante) {registry.Rejected}, ignorados por canal {registry.IgnoredChannel}, inválidos {receiver.InvalidPackets}, erros de recepção {receiver.ReceiveErrors}, quadros limitados {mixer.LimitedFrames}");
+foreach (var (key, p) in history)
+{
+    var expected = p.Received + p.Lost;
+    Console.WriteLine($"    {Format(key)}: recebidos {p.Received}, perdidos {p.Lost} ({(expected == 0 ? 0 : p.Lost * 100.0 / expected):F3}%), fora de ordem {p.OutOfOrder}, duplicados {p.Duplicates}, atrasados {p.LateDiscarded}, esvaziamentos {p.Underruns}, transbordamentos {p.Overflows}, ressincronizações {p.Resyncs}, deriva -{p.DriftDrops}/+{p.DriftRepeats}, estado final {p.State}");
+}
+
+var meter = output is not null ? output.Meter.Snapshot() : simulatedMeter.Snapshot();
+Console.WriteLine($"callback ({(output is not null ? "WASAPI" : "puxador simulado")}): {meter.Reads} leituras, quadros pedidos de {meter.MinFrames} a {meter.MaxFrames}, duração: <50 us {meter.Under50Us}, <200 us {meter.Under200Us}, <1 ms {meter.Under1Ms}, <5 ms {meter.Under5Ms}, >=5 ms {meter.AtLeast5Ms}, máxima {meter.MaxMicroseconds} us (inclui a espera pelo lock dos buffers)");
+if (output is not null) Console.WriteLine($"saída: {output.State}, aberturas {output.Opens}");
 
 return 0;
 
-// Soma das sessões (um emissor reiniciado zera os contadores do receptor).
-sealed class Totals
+static string Format(SenderKey key)
 {
-    public long Received, Lost, OutOfOrder, Duplicates, Invalid;
-
-    public void Add(PacketReceiveStats stats)
-    {
-        Received += stats.Received;
-        Lost += stats.Lost;
-        OutOfOrder += stats.OutOfOrder;
-        Duplicates += stats.Duplicates;
-        Invalid += stats.Invalid;
-    }
+    var bytes = BitConverter.GetBytes(key.Address);
+    return $"{bytes[0]}.{bytes[1]}.{bytes[2]}.{bytes[3]}:{key.Port}";
 }
