@@ -127,9 +127,11 @@ public class RttTrackerTests
         var rastreador = new RttTracker(Tps);
         for (var i = 0; i < 100; i++) rastreador.OnEcho(Eco(rastreador.OnPingSent(), i), i + 10);
 
-        var antes = GC.GetAllocatedBytesForCurrentThread();
-        for (var i = 0; i < 10_000; i++) rastreador.OnEcho(Eco(rastreador.OnPingSent(), i), i + 10);
+        var alocado = AllocationProbe.Measure(() =>
+        {
+            for (var i = 0; i < 10_000; i++) rastreador.OnEcho(Eco(rastreador.OnPingSent(), i), i + 10);
+        });
 
-        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - antes);
+        Assert.Equal(0, alocado);
     }
 }
