@@ -192,12 +192,13 @@ public sealed class JitterBuffer
 
             var offset = unchecked((int)(timestamp - _read));
             var pending = _underrunPending;
-            _underrunPending = false;
             if (offset + frames <= 0)
             {
-                _late++;
+                _late++; // descartado: não consome o perdão, o esvaziamento só se desfaz com um pacote que entra
                 return;
             }
+
+            _underrunPending = false;
 
             var skip = 0;
             if (offset < 0)

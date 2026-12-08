@@ -379,6 +379,74 @@ public class JitterBufferTests
     }
 
     [Fact]
+    public void Entrada_hostil_perto_da_linha_do_tempo_exercita_atrasado_e_estouro_sem_alocar()
+    {
+        // Timestamps perto da linha do tempo, sem salto gigante: o aleatório uniforme só ressincroniza, este alcança atrasado, parcial e estouro do anel.
+        var buffer = new JitterBuffer(30, 1000);
+        var rng = new Random(99);
+        var payload = new byte[PacketHeader.MaxPayload];
+        var saida = new byte[4000];
+        uint timestamp = 0;
+        uint sequence = 0;
+        long agora = 0;
+
+        void Ciclo()
+        {
+            var tamanho = rng.Next(0, 5) == 0 ? rng.Next(0, PacketHeader.MaxPayload + 1) : 960;
+            rng.NextBytes(payload.AsSpan(0, tamanho));
+            var sorteio = rng.Next(0, 100);
+            var desvio = sorteio switch
+            {
+                < 70 => 0,
+                < 85 => -rng.Next(1, 3000),
+                < 97 => rng.Next(1, 6000),
+                _ => rng.Next(30000, 40000), // não cabe no anel: transbordamento
+            };
+            unchecked
+            {
+                timestamp += (uint)(240 + desvio);
+                sequence += (uint)(1 + (rng.Next(0, 10) == 0 ? rng.Next(0, 4) : 0));
+            }
+            agora += 5;
+            buffer.Push(JitterTestSupport.Header(sequence, timestamp, tamanho), payload.AsSpan(0, tamanho), agora);
+            buffer.Read(saida.AsSpan(0, rng.Next(0, saida.Length + 1)), agora);
+        }
+
+        for (var i = 0; i < 2000; i++) Ciclo(); // aquecimento
+        var antes = GC.GetAllocatedBytesForCurrentThread();
+        for (var i = 0; i < 50_000; i++) Ciclo();
+        var alocado = GC.GetAllocatedBytesForCurrentThread() - antes;
+
+        Assert.Equal(0, alocado);
+        Assert.True(buffer.LateDiscarded > 0, "o caminho de atrasado não foi exercitado");
+        Assert.True(buffer.Overflows > 0, "o caminho de transbordamento não foi exercitado");
+        Assert.InRange(buffer.BufferedFrames, 0, JitterBuffer.RingFrames);
+    }
+
+    [Fact]
+    public void Pacote_atrasado_descartado_nao_consome_o_perdao_do_esvaziamento_falso()
+    {
+        var buffer = Novo();
+        var bloco = JitterTestSupport.Constant(1000);
+
+        void Empurra(uint sequencia, uint timestamp) =>
+            buffer.Push(JitterTestSupport.Header(sequencia, timestamp, bloco.Length), bloco, 0);
+
+        // Falta o pacote 3 (timestamp 720): a leitura passa pelo buraco.
+        foreach (var i in new uint[] { 0, 1, 2, 4, 5, 6 }) Empurra(i, i * Block);
+        JitterTestSupport.ReadLeft(buffer, 7 * Block + 20); // seca no quadro 1680: um esvaziamento
+        Assert.Equal(1, buffer.Underruns);
+
+        Empurra(3, 3 * Block); // o 3 chega atrasado, depois de lido: descartado
+        Assert.Equal(1, buffer.LateDiscarded);
+
+        // O emissor ficou em silêncio digital: a sequência segue contínua (6 para 7), só o tempo salta. O esvaziamento era falso alarme.
+        Empurra(7, 8 * Block);
+
+        Assert.Equal(0, buffer.Underruns);
+    }
+
+    [Fact]
     public void Push_e_Read_nao_alocam_depois_do_aquecimento()
     {
         var buffer = Novo();
