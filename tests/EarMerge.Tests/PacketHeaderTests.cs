@@ -185,13 +185,15 @@ public class PacketHeaderTests
         Conhecido.Write(pacote);
         PacketHeader.TryParse(pacote, out _); // aquece
 
-        var antes = GC.GetAllocatedBytesForCurrentThread();
-        for (var i = 0; i < 1000; i++)
+        var alocado = AllocationProbe.Measure(() =>
         {
-            Conhecido.Write(pacote);
-            PacketHeader.TryParse(pacote, out _);
-        }
+            for (var i = 0; i < 1000; i++)
+            {
+                Conhecido.Write(pacote);
+                PacketHeader.TryParse(pacote, out _);
+            }
 
-        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - antes);
+        });
+        Assert.Equal(0, alocado);
     }
 }
