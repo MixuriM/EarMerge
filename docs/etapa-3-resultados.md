@@ -317,7 +317,7 @@ Comandos de referência (conferidos contra o código em 08/12/2026):
 
 **R10. Deriva real de 30 minutos em cabo.** PC: `... ReceiverTest.dll --segundos 1800`. Notebook (cabo): `... SenderTest.dll <ip do PC> --segundos 1800 --sem-mudo` com música contínua (use o `SenderTest` real, não o `FakeSender`: a deriva vem do relógio da placa de áudio, que o `FakeSender` não usa). Anotar a cada 5 minutos o `atraso do buffer` e `deriva -x/+y`, e no fim esvaziamentos e transbordamentos. O item 3.3 ficou provado só em relógio virtual.
 
-**R11 (opcional). Rede degradada.** A ferramenta externa (`clumsy`) **não está instalada**; o Marcos decide se instala (instalação precisa de aprovação). Substituto parcial, só com o `FakeSender`: PC `... ReceiverTest.dll --segundos 60`; notebook `... FakeSender.dll <ip do PC> --segundos 60 --perda 1 --jitter-ms 20 --semente 1` e depois `--perda 5`. Anotar perdidos, esvaziamentos, transbordamentos e se ouviu cortes. **Diferença a registrar:** `--perda` e `--jitter-ms` só afetam os pacotes de áudio, antes do envio, em um sentido; o ping, o eco e o sentido de volta não sofrem perda. O `clumsy` atuaria na rede inteira, nos dois sentidos, também sobre o ping.
+**R11 (opcional). Rede degradada.** A ferramenta externa (`clumsy`) não foi usada neste teste (a correção sobre ela está em "Não verificado"). Substituto parcial, só com o `FakeSender`: PC `... ReceiverTest.dll --segundos 60`; notebook `... FakeSender.dll <ip do PC> --segundos 60 --perda 1 --jitter-ms 20 --semente 1` e depois `--perda 5`. Anotar perdidos, esvaziamentos, transbordamentos e se ouviu cortes. **Diferença a registrar:** `--perda` e `--jitter-ms` só afetam os pacotes de áudio, antes do envio, em um sentido; o ping, o eco e o sentido de volta não sofrem perda. O `clumsy` atuaria na rede inteira, nos dois sentidos, também sobre o ping.
 
 **Tabela de resultados (dados do Marcos, 08/12/2026; "não informado" é o que o documento dele não diz):**
 
@@ -474,7 +474,7 @@ Notebook no Wi-Fi (192.168.0.108), Spotify tocando, 180 s por corrida, PC no cab
 
 ### R11 (opcional), rede degradada, substituto parcial (08/12/2026, 17:41 e 17:43)
 
-- **`clumsy` não foi instalado.** Só o substituto parcial com o `FakeSender` foi feito, como o roteiro previa; `--perda` e `--jitter-ms` afetam só os pacotes de áudio, num sentido, e o ping e o eco não sofrem perda (eco 61/61 nas duas).
+- **`clumsy` não foi usado.** Só o substituto parcial com o `FakeSender` foi feito, como o roteiro previa; `--perda` e `--jitter-ms` afetam só os pacotes de áudio, num sentido, e o ping e o eco não sofrem perda (eco 61/61 nas duas).
 - **Corrida 1, `--perda 1 --jitter-ms 20 --semente 1` (60 s):** o `FakeSender` simulou 138 perdidos e mandou 11923 pacotes; receptor com 11862 recebidos, **138 perdidos (1,150%)**, **4005 fora de ordem** (o jitter de 20 ms reordenou os pacotes), 0 atrasados, 0 transbordamentos, 1 esvaziamento (só no fim), atraso do buffer de 24,8 a 30,9 ms, deriva -152.
 - **Corrida 2, `--perda 5 --semente 1` (60 s):** simulou 639 perdidos e mandou 11422; receptor com 11361 recebidos, **639 perdidos (5,325%)**, 0 fora de ordem, 0 transbordamentos, 1 esvaziamento (só no fim), atraso do buffer de 29,1 a 34,8 ms, deriva 0.
 - **Leitura:** a perda contada pelo receptor bate com a perda simulada nas duas corridas (138 e 639), e o buffer não esvaziou durante a perda nem durante o jitter de 20 ms.
@@ -524,7 +524,7 @@ Nada foi alterado no código: as constantes seguem `IdleAfterSeconds` 2, `Discon
 - R8: só uma rede, uma banda não informada e 3 minutos por alvo; o resumo do emissor da corrida de 30 ms não foi colado. O travamento de ~9 s do Wi-Fi na corrida de 100 ms mostra o que acontece com o buffer, mas só apareceu uma vez.
 - R9: os tempos vêm do log do receptor (1 s de resolução); pausa curta de música (menos de 2 s) e Idle com mais de 40 s não foram testados.
 - R10: deriva só em cabo, 30 minutos, um par de máquinas. Deriva em Wi-Fi por 30 minutos não foi medida.
-- R11: o `clumsy` não foi instalado; só o substituto parcial (perda e jitter nos pacotes de áudio, num sentido). Perda no ping e no sentido de volta não foi simulada.
+- R11: o `clumsy` não foi usado; só o substituto parcial (perda e jitter nos pacotes de áudio, num sentido). Perda no ping e no sentido de volta não foi simulada. Correção (08/12/2026, depois dos testes): este documento dizia que o `clumsy` não estava instalado, o que estava errado. Conferido no `NOTEBOOK-MARCOS`: `clumsy` 0.3 instalado (winget `Jagt.Clumsy`, atalho em `%LOCALAPPDATA%\Microsoft\WinGet\Links`). No PC não foi verificado.
 - Driver de áudio do notebook e do PC, banda do Wi-Fi (2,4 ou 5 GHz), outra rede ou roteador, perfil de rede Público, três ou mais emissores reais.
 - A explicação do primeiro R1 para a correção de deriva começar "6 ms acima do alvo" não bate com a repetição do R1 (a correção começou no alvo): não investigada.
 - Se o Windows mostra aviso de firewall quando o `SenderTest` liga o soquete (`Any:0`) pela primeira vez.
