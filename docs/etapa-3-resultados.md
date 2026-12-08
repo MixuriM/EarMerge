@@ -197,3 +197,155 @@ Duração do callback do puxador simulado, por cenário (máxima): 1258 us, 1742
 - Dois emissores reais por 10 min, Wi-Fi, matar um emissor real, calibração de Idle, Disconnected e do alvo (parte 3).
 - A causa das 150 repetições de deriva do cenário 4.
 - `MixingSampleProvider`: limitador e trava da lista, não confirmados nas páginas consultadas.
+
+# Etapa 3, parte 3 (código): canal de controle, RTT e vida do emissor
+
+Data: 08/12/2026. Máquina: `NOTEBOOK-MARCOS`. Windows 10.0.26300. Driver de áudio: não se aplica, **sem dispositivo de áudio aberto** (testes e smoke só em `127.0.0.1` com `--sem-audio`; o `SenderTest` não foi executado). Esta parte entrega só código, ferramentas e o roteiro: **os testes reais são do Marcos** e a calibração de `IdleAfterSeconds`, `DisconnectedAfterSeconds` e `--alvo-ms` depende deles.
+
+## O que foi entregue
+
+| Item do plano | Situação | Arquivos |
+|---|---|---|
+| 3.6 Vida do emissor pelo canal de controle | feito: ping de emissor já registrado renova a vida e o RTT, sem tocar no `JitterBuffer`; a varredura só remove quem está Disconnected pelo áudio **e** sem ping há 10 s; sem áudio mas com ping aparece como Idle | `SenderControl.cs`, `SenderRegistry.cs`, `SenderKey.cs` |
+| 3.7 Canal de controle (ping e eco) | feito: mensagem fixa de 17 bytes, eco do mesmo tamanho com limite de taxa global, ping do emissor pelo soquete do áudio | `ControlMessage.cs`, `ControlEchoResponder.cs`, `TokenBucket.cs`, `UdpAudioReceiver.cs`, `UdpAudioSender.cs`, `ControlPinger.cs` |
+| 3.8 RTT real no snapshot e na latência estimada | feito: o RTT de cada emissor é o último que ele informou no ping; a latência estimada soma RTT/2 | `RttTracker.cs`, `SenderRegistry.GetSnapshots`, `SenderSnapshot.cs` (sem mudança) |
+| Calibração de Idle, Disconnected e `--alvo-ms` | **fora desta parte**: precisa dos testes reais | |
+| `SenderTest`, `FakeSender`, `ReceiverTest` | feitos (D7), `SenderTest` só compilado | `tools/*/Program.cs` |
+| Roteiro dos testes reais R1 a R11 | escrito abaixo; conferido contra o código | este arquivo |
+
+Parâmetro `rttMs` de `SenderRegistry.GetSnapshots`: **removido** (eram 7 chamadas, 5 em testes e 2 no `ReceiverTest`: diff pequeno). `JitterBuffer.GetSnapshot` **manteve** o parâmetro `rttMs`: `SenderSnapshotTests` o exercita diretamente (`rttMs: 8`) e o registro passa a ele o RTT da entrada.
+
+## Layout da mensagem de controle
+
+Pacote com o cabeçalho de sempre (20 bytes, versão 1, **canal 3**, 48000 Hz, 2 canais, PCM 16 bits nos campos de formato) e payload fixo de **17 bytes**, tudo little-endian. Sequência e timestamp do cabeçalho de controle não têm significado (o `PacketBuilder` do canal 3 avança o timestamp em 4 por pacote): ninguém os lê.
+
+| Bytes | Campo | Valor |
+|---|---|---|
+| 0 | tipo | 1 = ping (emissor para receptor), 2 = eco (receptor para emissor) |
+| 1-4 | identificador do ping | `uint32`, sobe de 1 em 1 no emissor e dá a volta |
+| 5-12 | instante de envio | `int64`, ticks de `Stopwatch.GetTimestamp()` do **emissor**; o receptor só devolve, nunca interpreta |
+| 13-16 | último RTT medido pelo emissor | `uint32` em microssegundos; `0xFFFFFFFF` = ainda não medido |
+
+O eco tem exatamente o tamanho do ping (datagrama de 37 bytes nos dois sentidos): copia só os campos, nunca o payload recebido. Payload de tamanho diferente de 17 (maior também) ou tipo desconhecido é **inválido**: não gera resposta e é contado. Eco recebido pelo receptor também é inválido (dois receptores não trocam eco para sempre).
+
+## Fluxo
+
+- **Receptor**: `UdpAudioReceiver` ganhou um `ControlResponder` opcional. Para todo pacote de canal 3 válido no cabeçalho, chama o responsável **antes** de entregar o pacote ao registro e envia a resposta ao endereço de origem, pelo mesmo soquete, sem alocar. O eco **não depende do registro**: emissor em silêncio, sem entrada, também recebe eco. Erro de envio do eco é contado (`EchoErrors`) e nunca lançado.
+- **Emissor**: `UdpAudioSender` agora liga o soquete (`Any:0`) e recebe, em thread própria (`StartReceive`), **só** datagrama vindo do IP e da porta do destino e que seja pacote de canal 3 válido; o resto é contado em `DiscardedReceived`. O `ControlPinger` (thread própria, relógio absoluto, acordada pelo `Dispose`) manda 1 ping por segundo com um `PacketBuilder` do canal 3 e entrega o eco ao `RttTracker`. Ping e áudio saem da **mesma porta**, que é a chave do emissor no registro.
+- **Registro**: ping de chave que já está no registro renova `SenderControl` (instante e último RTT informado). Ping de chave desconhecida recebe eco, mas **não cria entrada**, não ocupa um dos 8 lugares e não conta como rejeitado. `IgnoredChannel` conta só o microfone; o controle tem `ControlPings`, `ControlUnknownSender` e `ControlInvalid`.
+- **Varredura e estado**: a entrada só é removida se estiver Disconnected pelo áudio **e** sem ping há `DisconnectedAfterSeconds` (as mesmas constantes, nenhum valor novo). Enquanto houver ping recente, o estado mostrado é Idle em vez de Disconnected. Quando o áudio volta o `JitterBuffer` refaz o pré-enchimento (Connecting) e os contadores seguem.
+
+## Constantes e o porquê
+
+| Constante | Valor | Por quê |
+|---|---|---|
+| `ControlMessage.PayloadSize` | 17 bytes | tamanho fixo e pequeno (limite do prompt: 32), eco igual ao ping |
+| `ControlEchoResponder.EchosPerSecond` | 50 (balde cheio de 50) | uso normal é 1 por segundo por emissor, até 8: folga de mais de 6 vezes sem servir de refletor |
+| `ControlPinger.DefaultIntervalMs` | 1000 | RTT novo a cada segundo, 37 bytes por ping |
+| `RttTracker.MaxRttSeconds` | 10 | RTT acima disto é lixo (eco velho, relógio errado) |
+| `RttTracker.MissedPingsBeforeReset` | 5 | 5 pings sem eco (cerca de 5 s) voltam a "não medido" |
+| `RttTracker.SmoothingDivisor` | 8 | média móvel exponencial, amostra nova pesa 1/8, sem janela para guardar |
+| `SenderControl.RttMaxAgeSeconds` | 5 | RTT informado com mais de 5 s não é mostrado como atual |
+| ping "recente" para a vida do emissor | `DisconnectedAfterSeconds` (10) | reaproveita a constante do áudio, nenhum valor novo |
+
+## Testes e avisos
+
+Antes: 267 testes, 0 avisos, 0 erros. Depois: **333 testes aprovados**, 0 avisos, 0 erros (`dotnet build EarMerge.sln -c Release`, `dotnet test EarMerge.sln -c Release`). Testes novos: `ControlMessageTests`, `TokenBucketTests`, `ControlEchoResponderTests`, `RttTrackerTests`, `SenderRegistryControlTests` (tempo virtual, concorrência de 2 s, zero alocação por ping) e `ControlChannelIntegrationTests` (loopback). Testes antigos ajustados: a assinatura de `GetSnapshots`, o teste que contava o controle como "outro canal" e o de integração do registro.
+
+**Instabilidade dos testes de zero alocação (achado, antigo):** em rodadas completas, testes que medem `GC.GetAllocatedBytesForCurrentThread()` falharam sem alocar de verdade, com 5464, 7504 e 8072 bytes (múltiplos de 8, compatíveis com um contexto de alocação). Incluiu `PacketBuilderTests.Build_e_SkipBlock_nao_alocam`, que esta parte não toca. A causa provável, **não provada**, é um GC disparado por outro teste em paralelo no meio da medição. Medida: `AllocationProbe` mede dentro de `GC.TryStartNoGCRegion` e vale para os 5 testes de alocação novos; o teste antigo de `SenderRegistryTests` ganhou mais aquecimento. Depois disso, 20 rodadas completas seguidas passaram (antes: 2 falhas em 14). **Os outros 9 testes de alocação antigos não foram tocados** e podem continuar instáveis.
+
+## Mutações (prova de que os testes não são vacuosos)
+
+Uma por vez, revertida com `git restore`; árvore limpa depois.
+
+| Mutação | Testes que falharam | Primeiros nomes |
+|---|---|---|
+| a: o eco sai maior que o ping (aceita payload maior e devolve o tamanho recebido) | 7 | `Eco_tem_exatamente_o_tamanho_do_ping_...`, `Resposta_nunca_e_maior_que_o_pedido_...` |
+| b: a varredura ignora o controle e remove o emissor em silêncio aos 10 s | 2 | `Com_controle_a_entrada_so_sai_depois_...`, `Emissor_calado_que_manda_ping_...` |
+| c: o limite de taxa do eco é desligado | 2 | `Excedente_ao_limite_de_taxa_...` (Core e integração) |
+| d: o rastreador aceita RTT negativo | 1 | `RTT_negativo_e_acima_de_10_s_...` |
+| e: o emissor aceita eco de qualquer origem | 1 | `Eco_vindo_de_outra_origem_e_ignorado_...` |
+| f: o RTT não some depois de 5 s sem ping | 1 | `RTT_some_depois_de_cinco_segundos_...` |
+
+## Smoke local (não é teste real)
+
+Tudo em `127.0.0.1`, `--sem-audio`, portas 45601 a 45604 (não na 45555, para não depender da regra de firewall). Receptor: `ReceiverTest <porta> --sem-audio --segundos N`. Emissor: `FakeSender 127.0.0.1 <porta> ...`. O "pings de desconhecido" de cada emissor é o primeiro ping, que sai antes do primeiro áudio criar a entrada: normal.
+
+| # | Cenário | Resultado |
+|---|---|---|
+| 1 | `FakeSender --segundos 20`, receptor 25 s (porta 45600) | 4000 recebidos, 0 perdidos; 20 pings e 20 ecos; RTT informado de 0,12 a 0,36 ms (o primeiro, 4,35 ms); receptor: ecos enviados 20, descartados 0, inválido 0, pings de registrado 19 e de desconhecido 1 |
+| 2 | 3 instâncias (`--tom 300`, `440`, `880`, `--segundos 20`), receptor 25 s | 3 emissores; em t=15 s recebidos 2586, 2581 e 2578, perdidos 0 nos três; RTT 0,09, 0,08 e 0,10 ms por emissor; ecos enviados 60 (57 de registrado, 3 de desconhecido); cada `FakeSender` 20 pings, 20 ecos |
+| 3 | 1 instância com `--sem-controle`, 20 s | áudio normal (2594 recebidos em t=15 s, 0 perdidos); "RTT informado não medido"; receptor: ecos 0, pings 0; `FakeSender` imprime "controle: desligado (--sem-controle)" |
+| 4 | `FakeSender --segundos 30 --so-controle-apos 5`, receptor 45 s | Active até t=9 s, Idle de t=10 s a t=42 s (mais de 30 s sem áudio, na lista por causa do ping), removido em t=43 s (cerca de 10 s depois do último ping); expirados 1; 31 pings e 31 ecos. O emissor começou cerca de 2 s depois do receptor |
+| 5 | 9 instâncias (8 com `--segundos 12` e `--tom` de 250 a 600, uma com `--tom 1000 --segundos 10`), receptor 16 s | 8 emissores criados, 1859 pacotes de áudio do 9º rejeitados e contados; ecos enviados 105 (87 de registrado, 18 de desconhecido); o 9º recebeu 10 ecos de 11 pings e **não criou entrada**; ganho do limitador 0,731 e 559175 quadros limitados (8 tons somados) |
+
+## Riscos que continuam
+
+- Ping forjado: quem conhece IP e porta de um emissor registrado o mantém na lista com ping forjado, como no áudio forjado (sem pareamento). O RTT que o receptor mostra é o que o emissor informa, então também é forjável.
+- Flood de ping válido com origens forjadas esgota o balde global de 50 ecos por segundo e tira o eco dos emissores legítimos. O áudio não depende do eco; só o RTT mostrado some.
+- O emissor só aceita eco do **mesmo IP e porta** do destino: um receptor com várias interfaces que responda por outro IP seria descartado. Não observado, mas não testado fora do loopback.
+- O ping do emissor sai da mesma porta do áudio, então a porta do emissor passou a ser ligada (`Any:0`) antes do primeiro envio. Se o firewall do emissor barrar a resposta, o RTT fica "não medido" e o áudio segue igual.
+- Os 9 testes de alocação antigos podem ter a instabilidade descrita acima.
+
+## Parte 3: roteiro dos testes reais
+
+**Preparação (as duas máquinas, uma vez):** `git switch develop`, `git pull --ff-only` (depois do merge desta parte) e `dotnet build EarMerge.sln -c Release`. A regra de firewall `EarMerge UDP 45555` (entrada, UDP) já existe nas duas máquinas desde 08/12/2026. Os comandos abaixo são na raiz do repositório, em PowerShell. `<ip do PC>` e `<ip do notebook>` são os IPs de cada máquina. Em todos os testes: o `ReceiverTest` **nunca** roda com áudio na mesma máquina do `SenderTest`. Guarde o texto da tela de cada teste (o resumo final do `ReceiverTest` e do `SenderTest` ou `FakeSender`) com prints.
+
+Comandos de referência (conferidos contra o código em 08/12/2026):
+- Receptor: `dotnet tools\ReceiverTest\bin\Release\net10.0-windows10.0.19041.0\ReceiverTest.dll [porta] [id da saída] [--sem-audio] [--segundos N] [--alvo-ms N]`; `... ReceiverTest.dll list` lista as saídas e o formato do mix de cada uma.
+- Emissor real: `dotnet tools\SenderTest\bin\Release\net10.0-windows10.0.19041.0\SenderTest.dll <ip do PC> [porta] [--segundos N] [--sem-mudo]` (sem `--sem-mudo` ele muda o notebook); `... SenderTest.dll --restaurar` devolve o mudo se algo morrer.
+- Emissor simulado (tom, não abre áudio): `dotnet tools\FakeSender\bin\Release\net10.0\FakeSender.dll <ip> [porta] [--tom HZ] [--segundos N] [--perda PERCENT] [--jitter-ms N] [--semente N] [--sem-controle] [--so-controle-apos N]`.
+- O que ler: no `SenderTest`, em cada segundo, `RTT x ms (metade y ms, estimativa da rede), ecos recebidos/pings`; no `ReceiverTest`, por emissor, `RTT informado`, `esvaziamentos`, `transbordamentos`, `latência estimada`, e no resumo a linha `controle:` e a linha `callback (WASAPI)`.
+
+**R1. Eco pelo firewall e RTT, em cabo e em Wi-Fi.** PC: `... ReceiverTest.dll --segundos 75`. Notebook: `... SenderTest.dll <ip do PC> --segundos 60 --sem-mudo`, com som tocando. Anotar: ecos recebidos/pings e o RTT por segundo (mínimo, típico, máximo), a linha `controle:` do receptor. **Se após 10 s o notebook mostra `ecos 0/N` (N maior que 0) e no PC `pings de emissor registrado` ou `de desconhecido` está subindo, o eco não volta: pare, avise e não crie regra de firewall.** Repetir com o notebook em Wi-Fi 5 GHz, como nos testes da Etapa 2 (`docs/etapa-2-resultados.md`). Critério do plano: não consta neste roteiro (conferir na nota da Etapa 3). Continua não verificado: outro roteador ou rede, perfil de rede Público.
+
+**R2. Dois emissores por 10 minutos.** PC com o fone: `... ReceiverTest.dll --segundos 600`. Notebook, terminal 1: `... SenderTest.dll <ip do PC> --segundos 600` (muda o notebook; deixe música tocando). Notebook, terminal 2: `... FakeSender.dll <ip do PC> --tom 440 --segundos 600`. Anotar: se houve cortes ouvidos, por emissor perdidos, esvaziamentos, transbordamentos, deriva, ganho do limitador e quadros limitados, e o RTT dos dois. **Critério do plano: sem cortes.** Continua não verificado: três ou mais emissores reais.
+
+**R3. Matar um emissor no meio.** Mesma montagem do R2, 600 s. (a) Aos 2 minutos, Ctrl+C no `FakeSender`: o `SenderTest` segue sem cortes? Anotar quando o `FakeSender` saiu da lista (esperado pelo desenho: Idle e depois removido cerca de 10 s depois do último ping; só o smoke local confirmou isso). (b) Repetir com Ctrl+C no `SenderTest` e o `FakeSender` seguindo. Se o `SenderTest` morrer à força, rode `... SenderTest.dll --restaurar` no notebook. Continua não verificado: queda de rede no meio (cabo solto).
+
+**R4. Desligar o fone com o receptor tocando e ligar de novo.** PC: `... ReceiverTest.dll --segundos 300`. Notebook: `... FakeSender.dll <ip do PC> --segundos 300`. Aos 60 s desligue o fone do PC, espere 20 s, ligue. Anotar as linhas `[saída]` e `aberturas` do resumo, se o som voltou sozinho e quanto tempo levou. Continua não verificado: outro fone, fone Bluetooth no PC.
+
+**R5. Trocar a saída padrão com o receptor seguindo a padrão.** Mesma montagem do R4 (sem passar o id da saída). Aos 60 s troque a saída padrão do Windows para outro dispositivo e, aos 120 s, volte. Anotar as linhas `[saída]`, se o som mudou junto e se houve corte. Continua não verificado: dispositivo fixo (com id) que some.
+
+**R6. Histograma do callback e tamanho das leituras do WASAPI.** Qualquer corrida com áudio no PC serve (use a do R2 ou uma de 120 s: `... ReceiverTest.dll --segundos 120` com o `FakeSender`). Anotar a linha `callback (WASAPI)` inteira: leituras, `quadros pedidos de X a Y`, faixas de duração e máxima. É a medição que a parte 2 deixou aberta.
+
+**R7. Dispositivo de 44100 Hz.** No **notebook**, `... ReceiverTest.dll list` e anote o id do fone Bluetooth (medido a 44,1 kHz na Etapa 1) e o `formato do mix`. Notebook: `... ReceiverTest.dll 45555 "<id do fone>" --segundos 60`. PC: `... FakeSender.dll <ip do notebook> --segundos 60` (nunca o `SenderTest` junto do receptor com áudio). Anotar se abriu, a mensagem de erro se não abriu, e se o som saiu no tom certo (440 Hz, sem ficar grave ou agudo). Se a TV LG estiver disponível como saída, repetir; ela só foi citada, não verificada.
+
+**R8. Wi-Fi com `--alvo-ms` 30, 60, 100 e 150.** Quatro corridas de uns 3 minutos, uma por valor, com o notebook no Wi-Fi: PC `... ReceiverTest.dll --alvo-ms N --segundos 180`; notebook `... SenderTest.dll <ip do PC> --segundos 180 --sem-mudo` com música contínua. Anotar por valor: esvaziamentos, transbordamentos, perdidos, `latência estimada`, RTT e se ouviu cortes. Serve para escolher o `--alvo-ms` padrão para Wi-Fi.
+
+**R9. Idle e Disconnected.** PC: `... ReceiverTest.dll --segundos 180`. Notebook: `... SenderTest.dll <ip do PC> --segundos 180 --sem-mudo`. (1) Música tocando; pause e cronometre até o emissor aparecer como `Idle`. (2) Deixe mais de 10 s em silêncio e confira que o emissor **segue na lista como Idle** por causa do ping, sem virar `Disconnected` nem sair. (3) Feche o `SenderTest` (Ctrl+C) e cronometre até ele sair da lista. Anotar os três tempos. Servem para calibrar `IdleAfterSeconds` (hoje 2) e `DisconnectedAfterSeconds` (hoje 10).
+
+**R10. Deriva real de 30 minutos em cabo.** PC: `... ReceiverTest.dll --segundos 1800`. Notebook (cabo): `... SenderTest.dll <ip do PC> --segundos 1800 --sem-mudo` com música contínua (use o `SenderTest` real, não o `FakeSender`: a deriva vem do relógio da placa de áudio, que o `FakeSender` não usa). Anotar a cada 5 minutos o `atraso do buffer` e `deriva -x/+y`, e no fim esvaziamentos e transbordamentos. O item 3.3 ficou provado só em relógio virtual.
+
+**R11 (opcional). Rede degradada.** A ferramenta externa (`clumsy`) **não está instalada**; o Marcos decide se instala (instalação precisa de aprovação). Substituto parcial, só com o `FakeSender`: PC `... ReceiverTest.dll --segundos 60`; notebook `... FakeSender.dll <ip do PC> --segundos 60 --perda 1 --jitter-ms 20 --semente 1` e depois `--perda 5`. Anotar perdidos, esvaziamentos, transbordamentos e se ouviu cortes. **Diferença a registrar:** `--perda` e `--jitter-ms` só afetam os pacotes de áudio, antes do envio, em um sentido; o ping, o eco e o sentido de volta não sofrem perda. O `clumsy` atuaria na rede inteira, nos dois sentidos, também sobre o ping.
+
+**Tabela de resultados (a preencher com os prints do Marcos; nenhum número foi registrado ainda):**
+
+| Teste | Data | Máquinas e rede | Windows e driver | Resultado | Aprovado | Observações |
+|---|---|---|---|---|---|---|
+| R1 cabo | | | | | | |
+| R1 Wi-Fi | | | | | | |
+| R2 | | | | | | |
+| R3a | | | | | | |
+| R3b | | | | | | |
+| R4 | | | | | | |
+| R5 | | | | | | |
+| R6 | | | | | | |
+| R7 | | | | | | |
+| R8, `--alvo-ms` 30 | | | | | | |
+| R8, `--alvo-ms` 60 | | | | | | |
+| R8, `--alvo-ms` 100 | | | | | | |
+| R8, `--alvo-ms` 150 | | | | | | |
+| R9 | | | | | | |
+| R10 | | | | | | |
+| R11 | | | | | | |
+
+## Não verificado
+
+- O eco pelo firewall do Windows entre as duas máquinas e o RTT real em cabo e em Wi-Fi (R1).
+- Tudo que depende de dispositivo de áudio: R2 a R7 e R10 (a parte 2 já deixou o WASAPI sem verificar).
+- A calibração de `IdleAfterSeconds`, `DisconnectedAfterSeconds` e do `--alvo-ms` padrão para Wi-Fi.
+- Se o Windows mostra aviso de firewall quando o `SenderTest` liga o soquete (`Any:0`) pela primeira vez.
+- Receptor com várias interfaces respondendo por outro IP; origem não IPv4 (descartada por desenho, sem teste de rede).
+- O `SenderTest` só foi compilado, nunca executado nesta parte.
+- A causa da instabilidade dos testes de alocação antigos (hipótese do GC em paralelo não foi provada).
