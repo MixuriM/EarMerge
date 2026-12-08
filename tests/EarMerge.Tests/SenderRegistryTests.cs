@@ -21,7 +21,7 @@ public class SenderRegistryTests
     }
 
     private static SenderSnapshot Foto(SenderRegistry registro, SenderKey chave, long agora) =>
-        registro.GetSnapshots(agora, 0, null).Single(s => s.Key == chave).Snapshot;
+        registro.GetSnapshots(agora, 0).Single(s => s.Key == chave).Snapshot;
 
     [Fact]
     public void Primeiro_pacote_valido_cria_o_emissor_e_o_mesmo_ip_e_porta_reaproveita()
@@ -56,16 +56,17 @@ public class SenderRegistryTests
     }
 
     [Fact]
-    public void Pacote_de_outro_canal_nao_cria_emissor_e_e_contado()
+    public void Pacote_de_microfone_nao_cria_emissor_e_e_contado_e_controle_nao_cria_tambem()
     {
         var registro = Novo();
         var a = Chave(1, 1);
 
         Assert.False(Enviar(registro, a, 0, 0, canal: PacketChannel.Microphone));
-        Assert.False(Enviar(registro, a, 1, 0, canal: PacketChannel.Control));
+        Assert.False(Enviar(registro, a, 1, 0, canal: PacketChannel.Control)); // payload de áudio no canal de controle: controle inválido
 
         Assert.Equal(0, registro.Count);
-        Assert.Equal(2, registro.IgnoredChannel);
+        Assert.Equal(1, registro.IgnoredChannel);
+        Assert.Equal(1, registro.ControlInvalid);
         Assert.Equal(0, registro.Created);
     }
 
@@ -149,11 +150,11 @@ public class SenderRegistryTests
         Enviar(registro, a, 0, 0);
         Enviar(registro, b, 0, 5000);
 
-        var fotos = registro.GetSnapshots(5000, 12.5, null);
+        var fotos = registro.GetSnapshots(5000, 12.5);
         Assert.Equal(2, fotos.Length);
         Assert.Equal(12.5, fotos.Single(f => f.Key == a).Snapshot.OutputLatencyMs);
 
-        fotos = registro.GetSnapshots(DezSegundos, 0, null); // a passou dos 10 s: a varredura roda aqui
+        fotos = registro.GetSnapshots(DezSegundos, 0); // a passou dos 10 s: a varredura roda aqui
         Assert.Equal(b, fotos.Single().Key);
         Assert.Equal(1, registro.Expired);
     }
@@ -173,7 +174,7 @@ public class SenderRegistryTests
 
         registro.RestartAll();
 
-        Assert.All(registro.GetSnapshots(10, 0, null), f =>
+        Assert.All(registro.GetSnapshots(10, 0), f =>
         {
             Assert.Equal(SenderState.Connecting, f.Snapshot.State);
             Assert.Equal(6, f.Snapshot.Received);
