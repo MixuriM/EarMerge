@@ -317,6 +317,19 @@ public sealed class JitterBuffer
     }
 
     /// <summary>
+    /// Esquece a linha do tempo e refaz o pré-enchimento no próximo pacote, mantendo os contadores. Usado quando a saída ficou parada
+    /// (troca de dispositivo): ninguém leu nesse tempo, e o buffer ficaria com a latência da pausa, que a deriva de um quadro por 10 ms não alcança.
+    /// </summary>
+    public void Restart()
+    {
+        lock (_gate)
+        {
+            ResetTimeline();
+            _machine.Restart();
+        }
+    }
+
+    /// <summary>
     /// Fotografia consistente de tudo o que a interface mostra (ver <see cref="SenderSnapshot"/>). O nível é o da última leitura.
     /// O atraso do buffer é o nível médio real quando está tocando e o alvo antes disso.
     /// </summary>
