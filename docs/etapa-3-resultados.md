@@ -102,6 +102,14 @@ A primeira tentativa do smoke falhou com `AccessDenied` ao escutar a porta 50555
 
 O agente `feature-dev:code-reviewer` e o `ponytail:ponytail-review` rodaram sobre o diff. Corrigido: lacuna longa durante pré-enchimento parcial estourava o anel até o salto de 5 s; deriva medida contra o alvo em vez do ponto de operação; `LossWindow` sem validar a frequência; testes que afirmavam pouco (relógio para trás, invariantes do snapshot, piso do teste de threads). O teste de entrada hostil aleatória usa tempo 0 e timestamps uniformes em uint32, então exercita quase só a ressincronização; os caminhos de atrasado parcial, estouro e perdão são cobertos por testes dirigidos, não pelo aleatório.
 
+## Pendências da parte 1 fechadas depois (07/12/2026)
+
+Máquina `NOTEBOOK-MARCOS`, Windows 10.0.26300, sem dispositivo de áudio aberto. Build com 0 avisos e 0 erros; 214 testes aprovados (212 mais 2 novos).
+- Esvaziamento falso: um pacote atrasado e descartado limpava o sinalizador do perdão, e o esvaziamento causado por silêncio digital do emissor continuava contado. Teste novo (`Pacote_atrasado_descartado_nao_consome_o_perdao_do_esvaziamento_falso`) falhou antes da correção (esperado 0, veio 1) e passou depois.
+- Entrada hostil: teste novo com timestamps perto da linha do tempo (`Entrada_hostil_perto_da_linha_do_tempo_exercita_atrasado_e_estouro_sem_alocar`), que alcança os caminhos de atrasado e de transbordamento e confere zero alocação em 50000 ciclos.
+- Teste de threads: `Produtor_e_consumidor_em_threads_nao_rasgam_quadros_e_mantem_a_ordem` passou 12 vezes seguidas neste notebook. Isso não prova estabilidade no runner do CI.
+- Já coberto antes: leitura de 960 quadros sem deriva (`Sem_deriva_a_leitura_de_qualquer_tamanho_nao_dispara_correcao`, 240, 960 e 1441). O CI roda `dotnet test` no passo "Testar" do job `build`.
+
 ## Não verificado
 
 - Qualquer comportamento com áudio real, WASAPI, fone ou Wi-Fi: nada desta parte abre dispositivo.
