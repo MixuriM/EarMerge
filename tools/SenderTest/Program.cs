@@ -13,6 +13,8 @@ using EarMerge.Network;
 // Por padrão silencia a saída padrão pelo MUDO do dispositivo (nunca volume, nunca troca o dispositivo padrão) depois que a captura inicia,
 // com o estado original gravado em %LOCALAPPDATA%\EarMerge\mudo-pendente.json antes de silenciar, e devolve ao parar, fechar a janela ou na próxima abertura.
 // --sem-mudo não toca em mudo nenhum, como na parte 1. Uma instância por vez (mutex).
+// Etapa 3, parte 3: envia 1 ping por segundo pelo MESMO soquete do áudio e mostra o RTT medido (relógio do emissor) e a metade dele, a estimativa da rede.
+// Sem eco (firewall, receptor sem canal de controle) o RTT fica "não medido": o áudio segue igual.
 
 Console.OutputEncoding = System.Text.Encoding.UTF8;
 
@@ -98,6 +100,8 @@ catch (Exception e) when (e is ArgumentException or System.Net.Sockets.SocketExc
 }
 
 using var _ = sender;
+var rtt = new RttTracker(Stopwatch.Frequency);
+using var pinger = new ControlPinger(sender, rtt);
 
 Console.WriteLine($"data: {DateTime.Now:yyyy-MM-dd HH:mm:ss}, máquina: {Environment.MachineName}, Windows: {Environment.OSVersion.Version} ({RuntimeInformation.OSDescription})");
 Console.WriteLine($"destino: {address}:{portNumber}, formato: {PacketHeader.SupportedSampleRate} Hz, {PacketHeader.SupportedChannels} canais, PCM 16 bits, blocos de {PcmBlockFragmenter.BlockBytes} bytes (5 ms)");
@@ -152,6 +156,7 @@ try
         watcher = new DefaultOutputWatcher(guard.OnDefaultChanged);
     }
 
+    pinger.Start();
     WaitHandle[] stopHandles = [cancel.Token.WaitHandle, stopped.WaitHandle];
     long lastSent = 0, lastErrors = 0;
     for (var t = 1; ; t++)
@@ -161,7 +166,7 @@ try
 
         var sent = sender.Sent;
         var errors = sender.Errors;
-        Console.WriteLine($"t={t} s: enviados {sent - lastSent}, erros de envio {errors - lastErrors}{(errors > lastErrors ? $" ({sender.LastError})" : "")}, {(state.IsIdle ? "ocioso" : "ativo")}");
+        Console.WriteLine($"t={t} s: enviados {sent - lastSent}, erros de envio {errors - lastErrors}{(errors > lastErrors ? $" ({sender.LastError})" : "")}, {(state.IsIdle ? "ocioso" : "ativo")}, RTT {FormatMs(rtt.LastRttMs)} (metade {FormatMs(rtt.LastRttMs / 2)}, estimativa da rede), ecos {rtt.EchoesReceived}/{rtt.PingsSent}");
         lastSent = sent;
         lastErrors = errors;
         if (maxSeconds > 0 && t >= maxSeconds) break;
@@ -188,6 +193,7 @@ try
     Console.WriteLine($"duração: {clockSeconds:F2} s");
     Console.WriteLine($"blocos capturados: {state.Blocks} ({state.Blocks / clockSeconds:F1} por segundo), enviados: {sender.Sent}, não enviados por ociosidade: {state.SkippedIdle}");
     Console.WriteLine($"erros de envio: {sender.Errors}" + (sender.Errors > 0 ? $" (último código do soquete: {sender.LastError})" : ""));
+    Console.WriteLine($"controle: pings enviados {rtt.PingsSent}, ecos recebidos {rtt.EchoesReceived}, descartados {rtt.Discarded}, inválidos {pinger.InvalidEchoes}, descartados na recepção {sender.DiscardedReceived}; RTT último {FormatMs(rtt.LastRttMs)}, média {FormatMs(rtt.AverageRttMs)} (metade da média {FormatMs(rtt.AverageRttMs / 2)})");
     Console.WriteLine($"CPU do processo inteiro: {cpuSeconds / clockSeconds * 100:F2}% de um núcleo ({cpuSeconds:F3} s de CPU em {clockSeconds:F2} s)");
 
     return failure is null && !endedByError ? 0 : 1;
@@ -201,6 +207,8 @@ finally
         if (left > 0) Console.WriteLine($"[mudo] ATENÇÃO: {left} pendência(s) não restaurada(s). Rode: SenderTest --restaurar. Arquivo: {mutePath}");
     }
 }
+
+static string FormatMs(double? ms) => ms is null ? "não medido" : $"{ms.Value:F2} ms";
 
 // Escrito só pela thread de captura. A thread principal lê os contadores por Volatile. Nada aloca, bloqueia nem faz E/S por bloco.
 sealed class SenderState
