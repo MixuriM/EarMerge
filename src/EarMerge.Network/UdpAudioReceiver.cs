@@ -48,6 +48,7 @@ public sealed class UdpAudioReceiver : IDisposable
         _socket = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
         try
         {
+            UdpSocketOptions.IgnoreConnectionReset(_socket); // o eco para uma origem que sumiu volta como ICMP: sem isto cada um vira erro e sleep na thread de recepção
             _socket.Bind(new IPEndPoint(IPAddress.Any, port));
         }
         catch
@@ -96,6 +97,10 @@ public sealed class UdpAudioReceiver : IDisposable
             try
             {
                 length = _socket.ReceiveFrom(buffer, SocketFlags.None, from);
+            }
+            catch (SocketException e) when (e.SocketErrorCode == SocketError.ConnectionReset)
+            {
+                continue; // cinto e suspensório do ioctl acima, que só existe no Windows
             }
             catch (Exception e) when (e is SocketException or ObjectDisposedException)
             {

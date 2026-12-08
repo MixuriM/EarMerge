@@ -25,6 +25,7 @@ public sealed class UdpAudioSender : IDisposable
     private readonly SocketAddress _target;
     private long _sent, _errors, _controlReceived, _discarded, _receiveErrors;
     private int _lastError;
+    private readonly Lock _threadGate = new();
     private Thread? _receiveThread;
     private volatile bool _stop;
     private int _disposed;
@@ -39,6 +40,7 @@ public sealed class UdpAudioSender : IDisposable
         try
         {
             _socket.DontFragment = true;
+            UdpSocketOptions.IgnoreConnectionReset(_socket); // receptor fora do ar: cada envio devolveria um ICMP que viraria exceção na thread de recepção
             _socket.Bind(new IPEndPoint(IPAddress.Any, 0)); // explícito: ReceiveFrom exige soquete já ligado, e a porta tem de ser a mesma do áudio
             _target = new IPEndPoint(address, port).Serialize();
         }
@@ -72,10 +74,12 @@ public sealed class UdpAudioSender : IDisposable
     public void StartReceive()
     {
         ObjectDisposedException.ThrowIf(_disposed != 0, this);
-        if (Interlocked.CompareExchange(ref _receiveThread, null, null) is not null) return;
-
-        var thread = new Thread(ReceiveLoop) { IsBackground = true, Name = "EarMerge.UdpSenderReceive" };
-        if (Interlocked.CompareExchange(ref _receiveThread, thread, null) is null) thread.Start();
+        lock (_threadGate) // publicar e iniciar juntos: um Dispose concorrente nunca faz Join em thread que não começou
+        {
+            if (_receiveThread is not null) return;
+            _receiveThread = new Thread(ReceiveLoop) { IsBackground = true, Name = "EarMerge.UdpSenderReceive" };
+            _receiveThread.Start();
+        }
     }
 
     /// <summary>Código do último erro de soquete (<see cref="SocketError.Success"/> se nunca houve). Só para diagnóstico.</summary>
@@ -143,6 +147,8 @@ public sealed class UdpAudioSender : IDisposable
         if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
         _stop = true;
         _socket.Dispose(); // desbloqueia o ReceiveFrom
-        Interlocked.CompareExchange(ref _receiveThread, null, null)?.Join(TimeSpan.FromSeconds(2));
+        Thread? thread;
+        lock (_threadGate) thread = _receiveThread;
+        thread?.Join(TimeSpan.FromSeconds(2));
     }
 }
