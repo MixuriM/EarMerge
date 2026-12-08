@@ -1,20 +1,33 @@
+using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
 using EarMerge.Core;
 
 namespace EarMerge.Network;
 
+/// <summary>Pacote de canal 3 (o eco) vindo do destino. Roda na thread de recepção do emissor: não bloquear. O span só vale durante a chamada.</summary>
+public delegate void ControlPacketHandler(ReadOnlySpan<byte> payload, long nowTicks);
+
 /// <summary>
 /// Envia pacotes prontos por UDP para um receptor (IPv4), em soquete não conectado e com o bit de não fragmentar ligado.
 /// Sem alocação por pacote enviado. Erro de envio (rede caída, soquete fechado) é contado e nunca lançado.
 /// Pode ser chamado da thread de captura: não bloqueia além do próprio SendTo, não faz E/S de console nem de disco.
+/// <para>
+/// Também recebe, no MESMO soquete e em thread própria (<see cref="StartReceive"/>): o receptor identifica o emissor por IP e porta de origem, então o ping
+/// do canal de controle só casa com a entrada do registro se sair da porta do áudio. Só aceita datagrama que veio do endereço e da porta do destino e que
+/// seja pacote de canal 3 válido; o resto é contado em <see cref="DiscardedReceived"/> e descartado (um terceiro não forja eco). Limite conhecido: um
+/// receptor com várias interfaces pode responder de outro IP que não o do destino, e o eco seria descartado.
+/// </para>
 /// </summary>
 public sealed class UdpAudioSender : IDisposable
 {
     private readonly Socket _socket;
     private readonly SocketAddress _target;
-    private long _sent, _errors;
+    private long _sent, _errors, _controlReceived, _discarded, _receiveErrors;
     private int _lastError;
+    private Thread? _receiveThread;
+    private volatile bool _stop;
+    private int _disposed;
 
     public UdpAudioSender(IPAddress address, int port = PacketHeader.DefaultPort)
     {
@@ -26,6 +39,7 @@ public sealed class UdpAudioSender : IDisposable
         try
         {
             _socket.DontFragment = true;
+            _socket.Bind(new IPEndPoint(IPAddress.Any, 0)); // explícito: ReceiveFrom exige soquete já ligado, e a porta tem de ser a mesma do áudio
             _target = new IPEndPoint(address, port).Serialize();
         }
         catch
@@ -39,6 +53,30 @@ public sealed class UdpAudioSender : IDisposable
     public long Sent => Interlocked.Read(ref _sent);
 
     public long Errors => Interlocked.Read(ref _errors);
+
+    /// <summary>Porta local de onde sai tudo (áudio e controle) e para onde o eco volta.</summary>
+    public int LocalPort => ((IPEndPoint)_socket.LocalEndPoint!).Port;
+
+    /// <summary>Pacotes de canal 3 válidos vindos do destino e entregues em <see cref="ControlReceived"/>.</summary>
+    public long ControlReceivedCount => Interlocked.Read(ref _controlReceived);
+
+    /// <summary>Datagramas recebidos e descartados: origem diferente do destino, não IPv4, inválidos ou de outro canal que não o 3.</summary>
+    public long DiscardedReceived => Interlocked.Read(ref _discarded);
+
+    public long ReceiveErrors => Interlocked.Read(ref _receiveErrors);
+
+    /// <summary>Eco do receptor. Registre antes de <see cref="StartReceive"/>.</summary>
+    public event ControlPacketHandler? ControlReceived;
+
+    /// <summary>Começa a receber na thread própria. Idempotente.</summary>
+    public void StartReceive()
+    {
+        ObjectDisposedException.ThrowIf(_disposed != 0, this);
+        if (Interlocked.CompareExchange(ref _receiveThread, null, null) is not null) return;
+
+        var thread = new Thread(ReceiveLoop) { IsBackground = true, Name = "EarMerge.UdpSenderReceive" };
+        if (Interlocked.CompareExchange(ref _receiveThread, thread, null) is null) thread.Start();
+    }
 
     /// <summary>Código do último erro de soquete (<see cref="SocketError.Success"/> se nunca houve). Só para diagnóstico.</summary>
     public SocketError LastError => (SocketError)Volatile.Read(ref _lastError);
@@ -60,5 +98,51 @@ public sealed class UdpAudioSender : IDisposable
         }
     }
 
-    public void Dispose() => _socket.Dispose();
+    private void ReceiveLoop()
+    {
+        var buffer = new byte[ushort.MaxValue + 1]; // maior que qualquer datagrama UDP: nada chega truncado
+        var from = new SocketAddress(AddressFamily.InterNetwork);
+        var targetRaw = _target.Buffer;
+
+        while (!_stop)
+        {
+            int length;
+            try
+            {
+                length = _socket.ReceiveFrom(buffer, SocketFlags.None, from);
+            }
+            catch (SocketException e) when (e.SocketErrorCode == SocketError.ConnectionReset)
+            {
+                continue; // o Windows entrega o ICMP "porta inalcançável" de um envio anterior como erro de recepção: não é falha, e cada um vem de um envio
+            }
+            catch (Exception e) when (e is SocketException or ObjectDisposedException)
+            {
+                if (_stop) break;
+                Interlocked.Increment(ref _receiveErrors);
+                Thread.Sleep(10); // evita laço quente se o erro se repetir
+                continue;
+            }
+
+            var now = Stopwatch.GetTimestamp();
+            var datagram = buffer.AsSpan(0, length);
+            // Bytes 2 a 7 do SocketAddress IPv4: porta e endereço. Exige o mesmo destino para quem responde.
+            var fromDestination = from.Family == AddressFamily.InterNetwork && from.Size >= 8 && from.Buffer.Span[2..8].SequenceEqual(targetRaw.Span[2..8]);
+            if (!fromDestination || !PacketHeader.TryParse(datagram, out var header) || header.Channel != PacketChannel.Control)
+            {
+                Interlocked.Increment(ref _discarded);
+                continue;
+            }
+
+            Interlocked.Increment(ref _controlReceived);
+            ControlReceived?.Invoke(datagram[PacketHeader.Size..], now);
+        }
+    }
+
+    public void Dispose()
+    {
+        if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
+        _stop = true;
+        _socket.Dispose(); // desbloqueia o ReceiveFrom
+        Interlocked.CompareExchange(ref _receiveThread, null, null)?.Join(TimeSpan.FromSeconds(2));
+    }
 }
