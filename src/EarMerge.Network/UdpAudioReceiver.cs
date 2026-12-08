@@ -1,24 +1,34 @@
+using System.Buffers.Binary;
+using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
 using EarMerge.Core;
 
 namespace EarMerge.Network;
 
-/// <summary>Recebe o payload de um pacote válido e em ordem. O span só vale durante a chamada, na thread de recepção.</summary>
-public delegate void AudioPacketHandler(in PacketHeader header, ReadOnlySpan<byte> payload);
+/// <summary>
+/// Recebe um pacote válido de qualquer canal, na ordem de chegada (inclui o fora de ordem e o duplicado). <paramref name="source"/> é IP e porta de origem
+/// e <paramref name="nowTicks"/> é <c>Stopwatch.GetTimestamp()</c> da chegada. O span só vale durante a chamada, na thread de recepção.
+/// </summary>
+public delegate void AudioPacketHandler(SenderKey source, in PacketHeader header, ReadOnlySpan<byte> payload, long nowTicks);
 
 /// <summary>
-/// Escuta uma porta UDP em todas as interfaces IPv4, em thread própria, com um buffer reaproveitado.
-/// Valida cada datagrama (D3) e conta pela sequência em <see cref="Stats"/>. Entrega ao tratador só pacote válido e em ordem:
-/// atrasado e duplicado são contados e descartados, a reordenação é da Etapa 3.
-/// Um emissor por vez (D8): se o endereço de origem de um pacote válido mudar depois da primeira origem, zera os contadores. Só pacote válido troca a origem.
+/// Escuta uma porta UDP em todas as interfaces IPv4, em thread própria, com um buffer reaproveitado. Só soquete e validação do cabeçalho (D3):
+/// o datagrama válido é entregue com a chave de origem (IP e porta, montada dos bytes do endereço sem alocar) e o instante da chegada.
+/// Contagem por sequência, reordenação e escolha do canal são do <c>JitterBuffer</c> e do <c>SenderRegistry</c>; aqui só se contam os inválidos e os erros de recepção.
+/// Nada lança por conteúdo recebido e nada cresce: o buffer tem o tamanho máximo de um datagrama UDP.
 /// </summary>
 public sealed class UdpAudioReceiver : IDisposable
 {
+    // SocketAddress de IPv4 (sockaddr_in): 0-1 família, 2-3 porta em ordem de rede, 4-7 endereço.
+    private const int PortOffset = 2;
+    private const int AddressOffset = 4;
+    private const int IPv4AddressSize = 8;
+
     private readonly Socket _socket;
     private Thread? _thread;
     private volatile bool _stop;
-    private long _sourceChanges, _receiveErrors;
+    private long _invalidPackets, _receiveErrors;
     private int _disposed;
 
     /// <param name="port">Porta UDP. Com 0 o sistema escolhe uma livre (<see cref="LocalPort"/>).</param>
@@ -38,18 +48,13 @@ public sealed class UdpAudioReceiver : IDisposable
 
     public int LocalPort => ((IPEndPoint)_socket.LocalEndPoint!).Port;
 
-    public PacketReceiveStats Stats { get; } = new();
-
-    /// <summary>Quantas vezes a origem mudou, contando a primeira.</summary>
-    public long SourceChanges => Interlocked.Read(ref _sourceChanges);
+    /// <summary>Datagramas descartados por não serem do protocolo (tamanho, marcador, versão, formato) ou por origem que não é IPv4.</summary>
+    public long InvalidPackets => Interlocked.Read(ref _invalidPackets);
 
     public long ReceiveErrors => Interlocked.Read(ref _receiveErrors);
 
-    /// <summary>Pacote válido e em ordem. Roda na thread de recepção: não bloquear. Registre antes de <see cref="Start"/>.</summary>
+    /// <summary>Pacote válido. Roda na thread de recepção: não bloquear. Registre antes de <see cref="Start"/>.</summary>
     public event AudioPacketHandler? PacketReceived;
-
-    /// <summary>Nova origem (a primeira ou um emissor reiniciado). Roda antes de <see cref="Stats"/> ser zerado, na thread de recepção.</summary>
-    public event Action<IPEndPoint>? SourceChanged;
 
     public void Start()
     {
@@ -64,8 +69,6 @@ public sealed class UdpAudioReceiver : IDisposable
     {
         var buffer = new byte[ushort.MaxValue + 1]; // maior que qualquer datagrama UDP: nada chega truncado
         var from = new SocketAddress(AddressFamily.InterNetwork);
-        var accepted = new SocketAddress(AddressFamily.InterNetwork);
-        var hasSource = false;
 
         while (!_stop)
         {
@@ -82,20 +85,17 @@ public sealed class UdpAudioReceiver : IDisposable
                 continue;
             }
 
+            var now = Stopwatch.GetTimestamp();
             var datagram = buffer.AsSpan(0, length);
-            if (PacketHeader.TryParse(datagram, out _) && (!hasSource || !from.Equals(accepted)))
+            if (from.Family != AddressFamily.InterNetwork || from.Size < IPv4AddressSize || !PacketHeader.TryParse(datagram, out var header))
             {
-                var restarted = hasSource;
-                from.Buffer.Span.CopyTo(accepted.Buffer.Span);
-                accepted.Size = from.Size;
-                hasSource = true;
-                Interlocked.Increment(ref _sourceChanges);
-                SourceChanged?.Invoke((IPEndPoint)new IPEndPoint(IPAddress.Any, 0).Create(accepted));
-                if (restarted) Stats.Reset(); // a primeira origem não zera: os inválidos de antes dela continuam contados
+                Interlocked.Increment(ref _invalidPackets);
+                continue;
             }
 
-            if (Stats.Accept(datagram, out var header) == PacketVerdict.InOrder)
-                PacketReceived?.Invoke(in header, datagram[PacketHeader.Size..]);
+            var raw = from.Buffer.Span;
+            var key = new SenderKey(BinaryPrimitives.ReadUInt32LittleEndian(raw[AddressOffset..]), BinaryPrimitives.ReadUInt16BigEndian(raw[PortOffset..]));
+            PacketReceived?.Invoke(key, in header, datagram[PacketHeader.Size..], now);
         }
     }
 
