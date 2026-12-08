@@ -319,26 +319,27 @@ Comandos de referência (conferidos contra o código em 08/12/2026):
 
 **R11 (opcional). Rede degradada.** A ferramenta externa (`clumsy`) **não está instalada**; o Marcos decide se instala (instalação precisa de aprovação). Substituto parcial, só com o `FakeSender`: PC `... ReceiverTest.dll --segundos 60`; notebook `... FakeSender.dll <ip do PC> --segundos 60 --perda 1 --jitter-ms 20 --semente 1` e depois `--perda 5`. Anotar perdidos, esvaziamentos, transbordamentos e se ouviu cortes. **Diferença a registrar:** `--perda` e `--jitter-ms` só afetam os pacotes de áudio, antes do envio, em um sentido; o ping, o eco e o sentido de volta não sofrem perda. O `clumsy` atuaria na rede inteira, nos dois sentidos, também sobre o ping.
 
-**Tabela de resultados (a preencher com os prints do Marcos; nenhum número foi registrado ainda):**
+**Tabela de resultados (dados do Marcos, 08/12/2026; "não informado" é o que o documento dele não diz):**
 
 | Teste | Data | Máquinas e rede | Windows e driver | Resultado | Aprovado | Observações |
 |---|---|---|---|---|---|---|
-| R1 cabo | 08/12/2026, 10:54 | Notebook `NOTEBOOK-MARCOS` (192.168.0.162, `SenderTest --sem-mudo`) para o PC `PC-MARCOS` (192.168.0.107, `ReceiverTest`), cabo | Windows 10.0.26300 nas duas; saída do PC: `Headset (L80PRO)`; driver do notebook: não informado | eco 61/61, RTT de 0,33 a 1,50 ms, média 0,64 ms, 0 perdidos | eco voltou (critério de parada do roteiro); critério do plano: não conferido | ver abaixo |
-| R1 Wi-Fi | | | | | | |
-| R2 | | | | | | |
-| R3a | | | | | | |
-| R3b | | | | | | |
-| R4 | | | | | | |
-| R5 | | | | | | |
-| R6 | | | | | | |
-| R7 | | | | | | |
-| R8, `--alvo-ms` 30 | | | | | | |
-| R8, `--alvo-ms` 60 | | | | | | |
-| R8, `--alvo-ms` 100 | | | | | | |
-| R8, `--alvo-ms` 150 | | | | | | |
-| R9 | | | | | | |
-| R10 | | | | | | |
-| R11 | | | | | | |
+| R1 cabo | 08/12/2026, 10:54 | Notebook `NOTEBOOK-MARCOS` (192.168.0.162, `SenderTest --sem-mudo`) para o PC `PC-MARCOS` (192.168.0.107, cabo) | Windows 10.0.26300 nas duas; saída do PC: `Headset (L80PRO)`; driver do notebook: não informado | eco 61/61, RTT de 0,33 a 1,50 ms, média 0,64 ms, 0 perdidos | eco voltou (critério de parada do roteiro); critério do plano: não conferido | primeira corrida; ver abaixo |
+| R1 cabo, repetição | 08/12/2026, 11:18 | Notebook `NOTEBOOK-MARCOS` (192.168.0.162, cabo, `SenderTest --sem-mudo`, Spotify) para o PC `PC-MARCOS` (192.168.0.107, cabo) | Windows 10.0.26300 nas duas; saída do PC `Headset (L80PRO)`; driver não informado | eco 61/61, RTT do emissor de 0,34 a 1,02 ms (média 0,46), 11995 recebidos, 0 perdidos | eco voltou; cortes: o Marcos não relatou nesta corrida | ver abaixo |
+| R1 Wi-Fi | 08/12/2026, 11:23 | Notebook `NOTEBOOK-MARCOS` no Wi-Fi (192.168.0.108, `SenderTest --sem-mudo`, Spotify) para o PC `PC-MARCOS` (192.168.0.107, cabo); o PC não tem Wi-Fi; banda não informada | Windows 10.0.26300 nas duas; saída do PC `Headset (L80PRO)`; driver não informado | eco 61/61, RTT do emissor de 1,48 a 5,05 ms (média 1,88), 11995 recebidos, 0 perdidos | eco voltou; "sem nenhum corte" (relato do Marcos) | ver abaixo |
+| R2 | 08/12/2026, 11:31 | Notebook `NOTEBOOK-MARCOS` (cabo): `SenderTest` com Spotify e `FakeSender` 440 Hz, 600 s, para o PC `PC-MARCOS` (192.168.0.107, cabo) | Windows 10.0.26300 nas duas; saída do PC `Headset (L80PRO)`; driver não informado | 2 emissores: 119993 e 120000 recebidos, 0 perdidos, 0 esvaziamentos, 0 transbordamentos, ganho do limitador 1,000, RTT médio 0,44 e 0,42 ms | contadores zerados; cortes ouvidos: não informado, então o critério do plano ("sem cortes") não foi conferido de ouvido | ver abaixo |
+| R3a | 08/12/2026, 15:53 | Mesma montagem do R2, 300 s; Ctrl+C no `FakeSender` aos 120,58 s | Windows 10.0.26300 nas duas; saída do PC `Headset (L80PRO)`; driver não informado | o outro emissor seguiu sem perda nem esvaziamento; o `FakeSender` ficou Idle 2 s depois do último pacote, RTT "não medido" em 4 s e saiu da lista em 10 s | cumpriu o esperado pelo desenho; cortes ouvidos: não informado | ver abaixo |
+| R3b |  |  |  | não consta nos dados do Marcos | não feito | Ctrl+C no `SenderTest` com o `FakeSender` seguindo não está no documento |
+| R4 | 08/12/2026, 16:02 | Notebook `NOTEBOOK-MARCOS` (cabo): `FakeSender` 300 s, para o PC `PC-MARCOS` (192.168.0.107, cabo); dongle 2,4 GHz do fone desconectado | Windows 10.0.26300 nas duas; saída do PC `Headset (L80PRO)`; driver não informado; saída seguinte: `Alto-falantes (Realtek(R) Audio)` | troca de dispositivo em t=63 s, saída reaberta nos alto-falantes (aberturas 2), 60000 recebidos, 0 perdidos, 0 esvaziamentos | o som seguiu para os alto-falantes; a volta para o fone não aparece no log | o teste foi feito desconectando o dongle, não desligando o fone; ver abaixo |
+| R5 | 08/12/2026, 16:10 | Mesma montagem do R4 (sem id da saída), 300 s | Windows 10.0.26300 nas duas; saída do PC `Headset (L80PRO)`; driver não informado; saída seguinte: `Alto-falantes (Realtek(R) Audio)` | uma troca de dispositivo em t=62 s, aberturas 2, 60000 recebidos, 0 perdidos, 0 esvaziamentos | Marcos: "autofalante e fone funcionaram como o esperado"; a volta para o fone não aparece no log | ver abaixo |
+| R6 | 08/12/2026, 16:19 | Notebook `NOTEBOOK-MARCOS` (cabo): `FakeSender` 120 s, para o PC `PC-MARCOS` (192.168.0.107, cabo) | Windows 10.0.26300 nas duas; saída do PC `Headset (L80PRO)`; driver não informado | 12495 leituras, 480 a 1440 quadros, <50 us 12483, <200 us 7, <1 ms 4, <5 ms 1, >=5 ms 0, máxima 1033 us | medição registrada; não há critério no roteiro | as outras corridas com o `Headset (L80PRO)` deram a mesma faixa; ver abaixo |
+| R7 | 08/12/2026, 16:26 | PC `FakeSender` 60 s para o notebook (receptor com `Fone de Marcos (i2GO Air Buds 400)`, mix de 44100 Hz) | Windows 10.0.26300 nas duas; saída do notebook: Bluetooth `Fone de Marcos (i2GO Air Buds 400 (Air Buds2.0))`; driver não informado | abriu, 12000 recebidos, 0 perdidos, 1 esvaziamento (só no fim), callback máxima 1365 us | Marcos: "som limpo"; o tom certo (440 Hz) não foi dito explicitamente | ver abaixo |
+| R8, `--alvo-ms` 30 | 08/12/2026, 16:32 | Notebook `NOTEBOOK-MARCOS` no Wi-Fi (192.168.0.108), `SenderTest`, 180 s, para o PC `PC-MARCOS` (192.168.0.107, cabo) | Windows 10.0.26300 nas duas; saída do PC `Headset (L80PRO)`; driver não informado | 35995 recebidos, 0 perdidos, 0 esvaziamentos, 0 transbordamentos, atraso do buffer 21,8 a 31,0 ms, RTT 1,48 a 12,66 ms | cortes ouvidos: não informado | o resumo do emissor desta corrida não foi colado (no lugar dele veio uma cópia do log do receptor) |
+| R8, `--alvo-ms` 60 | 08/12/2026, 16:46 | Idem | Windows 10.0.26300 nas duas; saída do PC `Headset (L80PRO)`; driver não informado | 35995 recebidos, 0 perdidos, 0 esvaziamentos, 0 transbordamentos, atraso do buffer 57,3 a 61,0 ms, RTT 1,33 a 6,92 ms | cortes ouvidos: não informado |  |
+| R8, `--alvo-ms` 100 | 08/12/2026, 16:49 | Idem | Windows 10.0.26300 nas duas; saída do PC `Headset (L80PRO)`; driver não informado | 35995 recebidos, 0 perdidos, **4 esvaziamentos, 434 transbordamentos**, atraso do buffer de 98,3 a 489,9 ms, RTT até 626,82 ms | houve um travamento do Wi-Fi de uns 9 s (t=99 a 108 s); cortes ouvidos: não informado | ver abaixo |
+| R8, `--alvo-ms` 150 | 08/12/2026, 16:53 | Idem | Windows 10.0.26300 nas duas; saída do PC `Headset (L80PRO)`; driver não informado | 35995 recebidos, 0 perdidos, 0 esvaziamentos, 0 transbordamentos, atraso do buffer 150,0 a 160,9 ms, RTT 1,42 a 12,71 ms | cortes ouvidos: não informado |  |
+| R9 | 08/12/2026, 17:02 | Notebook `NOTEBOOK-MARCOS` (cabo): `SenderTest` com Spotify, 103,23 s (fechado com Ctrl+C), para o PC `PC-MARCOS` (192.168.0.107, cabo) | Windows 10.0.26300 nas duas; saída do PC `Headset (L80PRO)`; driver não informado | Idle em 2 s depois da pausa, seguiu Idle com RTT válido por 40 s sem sair da lista, voltou a Active com o áudio; depois do Ctrl+C: Idle em 2 s, RTT "não medido" em 4 s, fora da lista em 11 s | tempos medidos; ver abaixo | os horários vêm do log do receptor, não de cronômetro do Marcos |
+| R10 | 08/12/2026, 17:08 | Notebook `NOTEBOOK-MARCOS` (cabo): `SenderTest` com Spotify, 1800 s, para o PC `PC-MARCOS` (192.168.0.107, cabo) | Windows 10.0.26300 nas duas; saída do PC `Headset (L80PRO)`; driver não informado | 359993 recebidos, 0 perdidos, 0 esvaziamentos e 0 transbordamentos durante a corrida; atraso do buffer de 26,9 a 31,0 ms; deriva corrigida -12100 quadros | o atraso não subiu em 30 min (na Etapa 2 chegava a 100 ms em 9,7 min); cortes ouvidos: não informado | ver abaixo |
+| R11 | 08/12/2026, 17:41 e 17:43 | Notebook `NOTEBOOK-MARCOS` (cabo): `FakeSender` 60 s com `--perda 1 --jitter-ms 20 --semente 1` e depois `--perda 5 --semente 1`, para o PC `PC-MARCOS` (192.168.0.107, cabo) | Windows 10.0.26300 nas duas; saída do PC `Headset (L80PRO)`; driver não informado | 1%: 138 perdidos (1,150%), 4005 fora de ordem; 5%: 639 perdidos (5,325%); 0 transbordamentos e eco 61/61 nas duas | cortes ouvidos: não informado; `clumsy` não instalado, então só o substituto parcial foi feito | ver abaixo |
 
 ## Resultados dos testes reais
 
@@ -356,12 +357,149 @@ Dados do Marcos, colados dos terminais em 08/12/2026. Quem rodou foi o Marcos; a
 - **Defeito do `ReceiverTest` visto nesta corrida:** em t=74 s a linha do segundo mostra `recebidos -11995`, porque o total soma os emissores da lista e o emissor saiu. É só a linha do segundo, o resumo está certo. Ainda não corrigido.
 - **Continua não verificado:** R1 em Wi-Fi, driver de áudio do notebook (o `SenderTest` não abre saída, só captura), outra rede ou roteador.
 
+### R1, cabo, repetição (08/12/2026, 11:18)
+
+- **Comandos:** PC `ReceiverTest.dll --segundos 75`; notebook `SenderTest.dll 192.168.0.107 --segundos 60 --sem-mudo`, com Spotify tocando. Notebook em cabo (192.168.0.162), saída do PC `Headset (L80PRO)`, latência efetiva 30 ms.
+- **Eco:** emissor, 61 pings, 61 ecos, 0 descartados, 0 inválidos; RTT por segundo de 0,34 a 1,02 ms (média 0,46 ms), resumo com último 0,48 ms, média 0,48 ms e metade 0,24 ms. Receptor, ecos enviados 61, descartados 0, controle inválido 0; pings de emissor registrado 60 e de desconhecido 1. O RTT informado ao receptor foi de 0,34 a 5,35 ms (o primeiro foi 5,35 ms).
+- **Áudio:** 11995 recebidos (o emissor mandou 12056 pacotes, 61 deles de controle), 0 perdidos, 0 fora de ordem, 0 transbordamentos. Atraso do buffer de 23,8 a 30,6 ms; a correção de deriva começou em t=58 s e fechou em -150 quadros. Erros de envio 0. CPU do `SenderTest`: 1,61% de um núcleo. Cortes: não relatados nesta corrida.
+- **Correção de um registro anterior:** o texto do primeiro R1 diz que a correção "só começa 6 ms acima do alvo". Nesta corrida ela começou com o atraso mostrado em cerca de 30 ms, no alvo. A explicação do limiar não bate com os números e fica sem verificação (o código tem `DriftStartFrames` de 6 ms, mas o que a tela mostra como "atraso do buffer" não foi relacionado a ele).
+- **Vida do emissor:** último áudio em t=63 s, Idle em t=65 s, RTT informado "não medido" em t=68 s, emissor fora da lista em t=73 s (10 s depois do último áudio).
+
+### R1, Wi-Fi (08/12/2026, 11:23)
+
+- **Montagem:** só o notebook tem Wi-Fi, então o notebook foi para o Wi-Fi (192.168.0.108) e o PC ficou no cabo. Mesmos comandos do R1 cabo, Spotify tocando. Banda do Wi-Fi (2,4 ou 5 GHz): não informada.
+- **Eco:** 61 pings e 61 ecos. RTT do emissor por segundo de 1,48 a 5,05 ms (média 1,88 ms), resumo com último 3,31 ms, média 2,05 ms e metade 1,02 ms. No receptor, RTT informado de 1,48 a 7,11 ms (média 1,95 ms). O Wi-Fi custou cerca de 1,4 ms a mais de RTT que o cabo.
+- **Áudio:** 11995 recebidos, 0 perdidos, 0 fora de ordem, 0 esvaziamentos, 0 transbordamentos. Atraso do buffer de 25,0 a 30,9 ms, deriva -146. CPU do `SenderTest`: 2,27% de um núcleo. O Marcos relatou: **sem nenhum corte**.
+- **Vida do emissor:** os mesmos tempos do cabo (Idle em t=65 s, RTT "não medido" em t=68 s, fora da lista em t=73 s).
+
+### R2, dois emissores por 10 minutos (08/12/2026, 11:31)
+
+- **Comandos:** PC `ReceiverTest.dll --segundos 605`; notebook, terminal 1 `SenderTest.dll 192.168.0.107 --segundos 600 --sem-mudo` com Spotify; terminal 2 `FakeSender.dll 192.168.0.107 --tom 440 --segundos 600`. Os dois emissores vieram do mesmo IP (192.168.0.162), portas diferentes: o registro os tratou como duas entradas.
+- **Resultado do receptor:** emissores criados 2, expirados 0, rejeitados 0, inválidos 0, quadros limitados 0, ganho do limitador 1,000 o tempo todo. `SenderTest`: 119993 recebidos; `FakeSender`: 120000 recebidos; os dois com 0 perdidos, 0 fora de ordem, 0 esvaziamentos e 0 transbordamentos. Deriva corrigida: -3913 e -3927 quadros. Os dois emissores derivaram igual, inclusive o `FakeSender`, que não usa placa de áudio: a diferença está entre o relógio de saída do PC e o do notebook, e a causa (qual dos dois) não foi separada. Atraso do buffer: 25,5 a 31,0 ms (`SenderTest`) e 27,1 a 36,4 ms (`FakeSender`). Latência estimada na faixa de 60 a 63 ms.
+- **Controle:** receptor, ecos enviados 1201, pings de emissor registrado 1199 e de desconhecido 2, 0 descartados pelo limite. `SenderTest`: 600/600 ecos, RTT médio 0,45 ms; `FakeSender`: 600/600, RTT médio 0,43 ms. RTT informado ao receptor de 0,24 a 5,57 ms e de 0,30 a 2,77 ms. CPU do `SenderTest`: 1,32% de um núcleo.
+- **Cortes ouvidos:** não informado. O critério do plano é "sem cortes"; os contadores mostram zero perda, zero esvaziamento e zero transbordamento, mas isso não substitui a escuta.
+- **Continua não verificado:** três ou mais emissores reais.
+
+### R3, matar um emissor no meio (08/12/2026, 15:53)
+
+- **R3a feito:** receptor `--segundos 305`; `SenderTest` com Spotify por 300 s e `FakeSender` com Ctrl+C aos 120,58 s (24116 blocos, 121 pings e 121 ecos).
+- **O que o receptor mostrou:** o último pacote do `FakeSender` chegou em t=124 s; ele ficou Idle em t=126 s (2 s depois), o RTT informado dele voltou a "não medido" em t=128 s (4 s depois) e ele saiu da lista em t=134 s (10 s depois). Resumo: emissores criados 2, **expirados 1**. O `SenderTest` seguiu em 200 pacotes por segundo sem interrupção, 59993 recebidos, 0 perdidos, 0 esvaziamentos. Os contadores do resumo (criados 2, expirados 1) batem com o que o desenho prevê.
+- **Rajada de rede antes da morte:** entre t=101 s e t=106 s os atrasos dos dois buffers subiram a 41,9 e 41,6 ms (RTT até 9,13 ms), sem perda nem esvaziamento, e voltaram sozinhos.
+- **Controle:** ecos enviados 422, pings de emissor registrado 420 e de desconhecido 2. O `SenderTest` fechou com 300/300 ecos e RTT médio 0,57 ms.
+- **Cortes ouvidos (a pergunta do R3: "o `SenderTest` segue sem cortes?"):** não informado.
+- **R3b não está no documento do Marcos** (Ctrl+C no `SenderTest` com o `FakeSender` seguindo, e `--restaurar` se necessário). Fica sem registro.
+- **Continua não verificado:** queda de rede no meio (cabo solto).
+
+### R4, saída desaparece com o receptor tocando (08/12/2026, 16:02)
+
+- **O que o Marcos fez e relatou:** o fone é o Attack Shark L80 Pro, por dongle 2,4 GHz. Ao desligar o fone pelo botão a saída continua "ligada" no Windows, então neste teste ele **desconectou o dongle**. Palavras dele: "ele rodou o chiado (como esperado) no alto falante".
+- **Comandos:** PC `ReceiverTest.dll --segundos 305`; notebook `FakeSender.dll 192.168.0.107 --segundos 300` (60000 blocos, 60300 enviados, ecos 300/300, RTT médio 0,43 ms).
+- **Receptor:** em t=63 s apareceram `[saída] NoOutput: saída fechada: mudança de dispositivo` e, na sequência, `[saída] Playing: Alto-falantes (Realtek(R) Audio), latência efetiva 30 ms`. Resumo: `aberturas 2`, 60000 recebidos, 0 perdidos, 0 esvaziamentos, 0 transbordamentos, 0 erros de recepção. O atraso do buffer foi de 33,1 para 25,0 ms na hora da troca (buffer reiniciado, como o desenho da D9 prevê).
+- **Não coberto por esta corrida:** o log mostra só uma mudança de dispositivo. Não aparece o fone voltando nem a saída religando no fone; o roteiro pedia "desligar, esperar 20 s, ligar". Fone desligado com a saída mantida no Windows, e a volta ao fone, continuam não verificados.
+
+### R5, trocar a saída padrão (08/12/2026, 16:10)
+
+- **Comandos:** os mesmos do R4 (sem id da saída); `FakeSender` com 60000 blocos, ecos 300/300, RTT médio 0,49 ms.
+- **O que o Marcos relatou:** "autofalante e fone funcionaram como o esperado".
+- **Receptor:** uma troca em t=62 s (`NoOutput: saída fechada: mudança de dispositivo` e `Playing: Alto-falantes (Realtek(R) Audio)`), `aberturas 2`, 60000 recebidos, 0 perdidos, 0 esvaziamentos, 0 transbordamentos. O atraso do buffer foi de 33,2 para 30,0 ms na troca.
+- **Não coberto:** o roteiro pedia a volta ao fone aos 120 s; o log mostra uma troca só, então a volta não aparece. Se houve corte audível na troca: não informado.
+
+### R6, histograma do callback (08/12/2026, 16:19)
+
+- **Corrida do R6:** PC com `Headset (L80PRO)`, 125 s, `FakeSender` por 120 s: 12495 leituras, `quadros pedidos de 480 a 1440`, <50 us 12483, <200 us 7, <1 ms 4, <5 ms 1, >=5 ms 0, **máxima 1033 us** (inclui a espera pelo lock dos buffers). Saída `Playing`, 1 abertura.
+- **Mesma faixa nas outras corridas com o `Headset (L80PRO)`:** 7496 leituras e máxima 978 us (R1 cabo), 60489 leituras e máxima 955 us (R2), 180178 leituras e máxima 1006 us (R10). Em todas, 0 leituras de 5 ms ou mais e de 0 a 3 entre 1 e 5 ms (R3: 3). Isso responde à medição que a parte 2 deixou aberta, **para este dispositivo e esta máquina**: o callback durou menos de 50 us em mais de 99,9% das leituras, com poucos casos isolados entre 1 e 5 ms por corrida.
+- **No fone Bluetooth do notebook (R7):** 6459 leituras, <50 us 6310, <200 us 144, <1 ms 2, <5 ms 3, máxima 1365 us. O Bluetooth teve mais leituras entre 50 e 200 us, ainda sem nenhuma acima de 5 ms. Mesma faixa de quadros pedidos (480 a 1440).
+- **Continua não verificado:** outros dispositivos e drivers, sob carga de CPU alta.
+
+### R7, dispositivo de 44100 Hz (08/12/2026, 16:26)
+
+- **Montagem:** o receptor rodou no **notebook** (saída `Fone de Marcos (i2GO Air Buds 400 (Air Buds2.0))`, fixa pelo id; o roteiro o trata como o fone Bluetooth de 44,1 kHz da Etapa 1) e o `FakeSender` rodou no PC (192.168.0.162, `--segundos 60`). O comando `ReceiverTest.dll list` no notebook mostrou o fone com `formato do mix: 44100 Hz, 2 canais, 32 bits IeeeFloat` (e os alto-falantes Realtek, os `CABLE` e o fone marcado como padrão).
+- **Resultado:** o dispositivo **abriu** (`Playing`, latência efetiva 30 ms, 1 abertura); o `FakeSender` mandou 12000 blocos e 61 pings (ecos 61/61, RTT médio 0,67 ms); receptor com 12000 recebidos, 0 perdidos, 1 esvaziamento (só no fim, quando o emissor parou), atraso do buffer de 29,9 a 30,0 ms, RTT informado de 0,35 a 6,88 ms. A regra `EarMerge UDP 45555` do notebook deixou o tráfego entrar.
+- **O que o Marcos relatou:** "som limpo". Ele não disse explicitamente que o tom saiu em 440 Hz, sem ficar grave nem agudo, que é o que o roteiro pedia; "limpo" não responde isso. O item 3.4 (formato do dispositivo) fica como: abre e soa limpo em 44100 Hz, tom não conferido.
+- **Continua não verificado:** a TV LG como saída; outro dispositivo de 44100 Hz.
+
+### R8, Wi-Fi com `--alvo-ms` 30, 60, 100 e 150 (08/12/2026, 16:32 a 16:53)
+
+Notebook no Wi-Fi (192.168.0.108), Spotify tocando, 180 s por corrida, PC no cabo. Em todas: 35995 recebidos, 0 perdidos, 0 fora de ordem, 0 atrasados, 0 ressincronizações, 181 ecos, erros de envio 0, callback com máxima de 949 a 991 us.
+
+| `--alvo-ms` | Esvaziamentos | Transbordamentos | Deriva | Atraso do buffer (mín a máx) | Latência estimada (mín a máx) | RTT informado (mín a máx) | CPU do `SenderTest` |
+|---|---|---|---|---|---|---|---|
+| 30 | 0 | 0 | -880/+0 | 21,8 a 31,0 ms | 52,7 a 66,5 ms | 1,48 a 12,66 ms | resumo não colado |
+| 60 | 0 | 0 | -1299/+0 | 57,3 a 61,0 ms | 88,5 a 92,8 ms | 1,33 a 6,92 ms | 2,43% |
+| 100 | **4** | **434** | -1019/+576 | 98,3 a **489,9** ms | 129,4 a **761,8** ms | 1,53 a **626,82** ms | 2,29% |
+| 150 | 0 | 0 | -1044/+3 | 150,0 a 160,9 ms | 181,2 a 196,8 ms | 1,42 a 12,71 ms | 2,98% |
+
+- **Corrida de 30 ms:** o Marcos colou duas vezes o log do receptor, no lugar do resumo do `SenderTest`. Os números do emissor dessa corrida não existem; os do receptor estão na tabela.
+- **Corrida de 100 ms, o que aconteceu:** entre t=99 s e t=108 s o Wi-Fi travou por cerca de 9 s. O RTT do emissor chegou a 204,62, 163,07, 277,10, 266,24, 182,64 e **626,82 ms**; os pacotes chegaram em rajada (de 85 a 290 por segundo no receptor, contra 200 normais), nenhum se perdeu pela sequência (0 perdidos), o atraso do buffer subiu a 489,9 ms, o buffer descartou o excesso (434 transbordamentos) e voltou a 100 ms em t=109 s. Os 4 esvaziamentos foram desse travamento. Os pings seguiram 181/181 (o ping não se perdeu, só atrasou). O resumo do emissor mostra "média 2,23 ms" no fim, que não carrega o pico.
+- **Leitura:** nenhum alvo permitido (o limite do código é 200 ms) cobriria um travamento que levou o buffer a 490 ms, e ele só apareceu em 1 das 4 corridas, a de 100 ms, que não é a causa dele. As três corridas sem travamento (30, 60 e 150 ms) ficaram sem esvaziamento, então o dado **não separa** esses três alvos. O que ele sustenta: 30 ms bastou nesta rede, neste momento, em 3 minutos. Não é conclusão de que 30 ms basta em qualquer Wi-Fi.
+- **Cortes ouvidos:** não informado para nenhuma das quatro corridas, inclusive a do travamento.
+- **Latência estimada:** a mediana ficou em 59,9 ms (alvo 30), 90,5 ms (60), 135,1 ms (100) e 190,4 ms (150): cada 30 ms de alvo custa 30 ms de latência, mais cerca de 30 ms que não dependem do alvo (saída e metade do RTT).
+
+### R9, Idle e Disconnected (08/12/2026, 17:02)
+
+- **Comandos:** PC `ReceiverTest.dll --segundos 180`; notebook `SenderTest.dll 192.168.0.107 --segundos 180 --sem-mudo`, com Spotify. O `SenderTest` foi fechado com Ctrl+C aos 103,23 s.
+- **Tempos medidos (do log do receptor, resolução de 1 s; o Marcos não passou os tempos do cronômetro):**
+
+| Etapa do roteiro | O que aconteceu | Tempo |
+|---|---|---|
+| (1) Pausa no Spotify | último pacote de áudio em t=25 s; **Idle em t=27 s** | 2 s |
+| (2) Silêncio de mais de 10 s | seguiu **Idle por 40 s** (t=27 a t=66 s), com RTT informado válido (0,45 a 1,36 ms) e sem virar Disconnected nem sair da lista; o áudio voltou em t=67 s e o estado voltou a **Active** na hora | 40 s sem sair |
+| (3) Ctrl+C no `SenderTest` | último pacote de áudio em t=107 s; Idle em t=109 s; RTT informado "não medido" em t=111 s; lista de emissores vazia em t=118 s | 2 s, 4 s e 11 s |
+
+- **Emissor, resumo:** 20642 blocos capturados, 12517 enviados (12413 de áudio mais 104 pings), **8229 não enviados por ociosidade** (silêncio do Spotify), 0 erros de envio, ecos 104/104, RTT médio 0,71 ms. Receptor: 12413 recebidos, 0 perdidos, emissores criados 1 e expirados 1, ecos enviados 104.
+- **O que isso diz para a calibração:** o ping manteve o emissor vivo e visível como Idle durante os 40 s de silêncio, sem Disconnected, e o app não o removeu. Depois do Ctrl+C a saída da lista levou 10 a 11 s depois do último áudio, em linha com `DisconnectedAfterSeconds` de 10 s. O estado `Disconnected` em si nunca apareceu na tela: a entrada sai da lista ao chegar nele.
+- **Continua não verificado:** pausas curtas de música (menos de 2 s) para ver se o Idle pisca; o `Idle` com o PC do emissor em silêncio por muito mais que 40 s.
+
+### R10, deriva real de 30 minutos em cabo (08/12/2026, 17:08)
+
+- **Comandos:** PC `ReceiverTest.dll --segundos 1802`; notebook (cabo) `SenderTest.dll 192.168.0.107 --segundos 1800 --sem-mudo` com Spotify, `SenderTest` real (não o `FakeSender`).
+- **Resultado do receptor:** 359993 recebidos (359993 capturados no emissor), **0 perdidos**, 0 fora de ordem, 0 atrasados, 0 transbordamentos, 0 ressincronizações, 0 erros de recepção, e **0 esvaziamentos durante a corrida** (o único é o do fim, t=1802 s, quando o emissor parou). Deriva corrigida: -12100/+0 quadros. Atraso do buffer de 26,9 a 31,0 ms ao longo de toda a corrida.
+
+| Tempo | Atraso do buffer | Deriva acumulada | RTT informado | Latência estimada |
+|---|---|---|---|---|
+| 300 s | 30,0 ms | -1947 | 1,26 ms | 60,6 ms |
+| 600 s | 30,2 ms | -3942 | 0,50 ms | 60,4 ms |
+| 900 s | 29,1 ms | -6011 | 1,01 ms | 59,6 ms |
+| 1200 s | 30,7 ms | -7940 | 1,17 ms | 61,3 ms |
+| 1500 s | 29,4 ms | -10025 | 0,39 ms | 59,6 ms |
+| 1800 s | 28,2 ms | -12100 | 0,44 ms | 58,4 ms |
+
+- **Leitura:** a taxa de correção ficou estável (cerca de 6,7 quadros por segundo, o que dá cerca de 140 ppm de diferença entre o relógio do notebook e o do PC; conta feita a partir de 12100 quadros em 1800 s). O atraso **não subiu**: na Etapa 2 o atraso crescia cerca de 8 ms por minuto e chegou a 100 ms (o limite) em 9,7 min; aqui ficou entre 26,9 e 31,0 ms durante 30 minutos. O item 3.3 (deriva) deixa de ser só "provado em relógio virtual": em cabo, com este par de máquinas, 30 minutos, ficou estável.
+- **Emissor:** 1800 pings e 1800 ecos, RTT por segundo de 0,31 a 1,75 ms (média 0,63 ms); CPU do `SenderTest` 2,56% de um núcleo (46,1 s em 1800 s); callback do receptor com 180178 leituras e máxima 1006 us.
+- **Cortes ouvidos:** não informado.
+- **Continua não verificado:** deriva em Wi-Fi por 30 minutos, outro par de máquinas, mais de 30 minutos.
+
+### R11 (opcional), rede degradada, substituto parcial (08/12/2026, 17:41 e 17:43)
+
+- **`clumsy` não foi instalado.** Só o substituto parcial com o `FakeSender` foi feito, como o roteiro previa; `--perda` e `--jitter-ms` afetam só os pacotes de áudio, num sentido, e o ping e o eco não sofrem perda (eco 61/61 nas duas).
+- **Corrida 1, `--perda 1 --jitter-ms 20 --semente 1` (60 s):** o `FakeSender` simulou 138 perdidos e mandou 11923 pacotes; receptor com 11862 recebidos, **138 perdidos (1,150%)**, **4005 fora de ordem** (o jitter de 20 ms reordenou os pacotes), 0 atrasados, 0 transbordamentos, 1 esvaziamento (só no fim), atraso do buffer de 24,8 a 30,9 ms, deriva -152.
+- **Corrida 2, `--perda 5 --semente 1` (60 s):** simulou 639 perdidos e mandou 11422; receptor com 11361 recebidos, **639 perdidos (5,325%)**, 0 fora de ordem, 0 transbordamentos, 1 esvaziamento (só no fim), atraso do buffer de 29,1 a 34,8 ms, deriva 0.
+- **Leitura:** a perda contada pelo receptor bate com a perda simulada nas duas corridas (138 e 639), e o buffer não esvaziou durante a perda nem durante o jitter de 20 ms.
+- **Cortes ouvidos** com 1% e 5% de perda: não informado.
+
+### Para calibrar (proposta, a decisão é do Marcos)
+
+Nada foi alterado no código: as constantes seguem `IdleAfterSeconds` 2, `DisconnectedAfterSeconds` 10 e `--alvo-ms` 30. O que os dados dizem:
+
+- **`IdleAfterSeconds` (2 s):** nos três testes o Idle apareceu 2 s depois do último pacote de áudio (R1, R3, R9) e o emissor voltou a Active na hora quando o áudio voltou (R9, após 40 s). Os dados não contradizem os 2 s. O que falta: pausa curta de música.
+- **`DisconnectedAfterSeconds` (10 s):** a saída da lista levou 10 s (R1, R3) e 11 s (R9) depois do último pacote, e o RTT voltou a "não medido" em 4 a 5 s. Não há dado que peça mudar os 10 s.
+- **`--alvo-ms` padrão:** 30 ms ficou sem esvaziamento em cabo (R10, 30 minutos), em Wi-Fi (R1 e R8, 3 minutos) e com 5% de perda simulada (R11). Não há dado que peça subir o padrão para Wi-Fi. O único evento ruim (o travamento de 9 s do R8 a 100 ms) não seria coberto por nenhum alvo.
+- **Defeito ainda aberto no `ReceiverTest`:** a linha do segundo em que o emissor sai da lista mostra `recebidos` negativo (`-11995` no R1 cabo e Wi-Fi, `-23917` no R3), porque o total por segundo soma só os emissores da lista. O resumo está certo. Não corrigido.
+
 ## Não verificado
 
-- O eco pelo firewall do Windows entre as duas máquinas e o RTT real em cabo e em Wi-Fi (R1).
-- Tudo que depende de dispositivo de áudio: R2 a R7 e R10 (a parte 2 já deixou o WASAPI sem verificar).
-- A calibração de `IdleAfterSeconds`, `DisconnectedAfterSeconds` e do `--alvo-ms` padrão para Wi-Fi.
+- Cortes **ouvidos** em R2, R3a, R8, R9, R10 e R11: o documento do Marcos traz só a saída dos terminais, sem dizer se houve corte. Só o R1 Wi-Fi tem o relato "sem nenhum corte". Os contadores (perdidos, esvaziamentos, transbordamentos) ficaram em zero, exceto onde está dito, mas isso não substitui a escuta.
+- R3b (Ctrl+C no `SenderTest` com o `FakeSender` seguindo): não consta nos dados.
+- R4 e R5: a **volta ao fone** depois da troca de saída não aparece no log (uma troca só, `aberturas 2`). Fone desligado com a saída mantida no Windows (o caso de desligar pelo botão do L80 Pro) não foi o que o R4 exerceu: ele foi feito desconectando o dongle.
+- R7: o tom certo (440 Hz) em 44100 Hz não foi dito explicitamente ("som limpo"). A TV LG como saída não foi testada.
+- R8: só uma rede, uma banda não informada e 3 minutos por alvo; o resumo do emissor da corrida de 30 ms não foi colado. O travamento de ~9 s do Wi-Fi na corrida de 100 ms mostra o que acontece com o buffer, mas só apareceu uma vez.
+- R9: os tempos vêm do log do receptor (1 s de resolução); pausa curta de música (menos de 2 s) e Idle com mais de 40 s não foram testados.
+- R10: deriva só em cabo, 30 minutos, um par de máquinas. Deriva em Wi-Fi por 30 minutos não foi medida.
+- R11: o `clumsy` não foi instalado; só o substituto parcial (perda e jitter nos pacotes de áudio, num sentido). Perda no ping e no sentido de volta não foi simulada.
+- Driver de áudio do notebook e do PC, banda do Wi-Fi (2,4 ou 5 GHz), outra rede ou roteador, perfil de rede Público, três ou mais emissores reais.
+- A explicação do primeiro R1 para a correção de deriva começar "6 ms acima do alvo" não bate com a repetição do R1 (a correção começou no alvo): não investigada.
 - Se o Windows mostra aviso de firewall quando o `SenderTest` liga o soquete (`Any:0`) pela primeira vez.
 - Receptor com várias interfaces respondendo por outro IP; origem não IPv4 (descartada por desenho, sem teste de rede).
-- O `SenderTest` só foi compilado, nunca executado nesta parte.
+- A calibração de `IdleAfterSeconds`, `DisconnectedAfterSeconds` e do `--alvo-ms` padrão: os dados estão em "Para calibrar", a decisão é do Marcos.
+- Defeito do `ReceiverTest`: a linha do segundo em que o emissor sai da lista mostra `recebidos` negativo. Não corrigido.
 - A causa da instabilidade dos testes de alocação antigos (hipótese do GC em paralelo não foi provada).
