@@ -9,6 +9,9 @@
 - `tools/FakeSender`: emissor simulado com tom, `--ppm`, `--perda`, `--atraso-ms`, `--jitter-ms`, `--reordenar`, `--rajada`, `--seq-inicial` e `--semente`; cada instância usa a própria porta local (Etapa 3, parte 1).
 - `docs/etapa-3-resultados.md`: resultados da Etapa 3, parte 1.
 
+### Corrigido
+- Core: o `JitterBuffer` não conta mais um esvaziamento falso quando um pacote atrasado, descartado, chega entre o esvaziamento e a volta de um emissor em silêncio digital (Etapa 3, parte 1).
+
 ## [0.1.0] - 2026-12-07
 
 Marco M1, prova de conceito: o áudio do notebook toca no fone do PC por UDP com o notebook mudo, só pelos consoles de `tools/`.
