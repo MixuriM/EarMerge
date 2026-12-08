@@ -3,6 +3,10 @@
 ## [Não lançado]
 
 ### Adicionado
+- Core: canal de controle (Etapa 3, parte 3): `ControlMessage` (payload fixo de 17 bytes, ping e eco), `ControlEchoResponder` com `TokenBucket` (limite global de 50 ecos por segundo), `RttTracker` (RTT pelo relógio do emissor, média móvel, volta a "não medido" depois de 5 pings sem eco) e `SenderControl` (vida e RTT informado de cada emissor).
+- Network: `ControlPinger` (1 ping por segundo pelo soquete do áudio); `UdpAudioSender` recebe o eco no mesmo soquete, só do destino; `UdpAudioReceiver` responde ao ping com eco do mesmo tamanho, sem alocar.
+- `tools/FakeSender`: pinga por padrão; `--sem-controle` desliga e `--so-controle-apos N` para o áudio depois de N s e segue só pingando. `tools/SenderTest` imprime RTT, metade do RTT e ecos. `tools/ReceiverTest` mostra o RTT informado por emissor e, no resumo, ecos enviados, descartados e controle inválido.
+- `docs/etapa-3-resultados.md`: parte 3 (código), com o roteiro dos testes reais R1 a R11.
 - Core: `SenderKey` (IP e porta de origem) e `SenderRegistry` (até 8 emissores, um `JitterBuffer` cada, lista copy-on-write lida sem lock pela thread de áudio, expiração em Disconnected após 10 s, `GetSnapshots`, `RestartAll`) (Etapa 3, parte 2).
 - Core: `JitterBuffer.Restart()` (refaz o pré-enchimento e mantém os contadores), `Mixer` (soma em PCM 16 bits com limitador de ataque imediato e liberação de 200 ms), `CallbackMeter` e `OutputReopenPolicy` (Etapa 3, parte 2).
 - Audio: `AudioOutput` (segue a saída padrão ou fica em dispositivo fixo e reabre em outra thread, sem laço quente) (Etapa 3, parte 2).
@@ -14,6 +18,8 @@
 - `docs/etapa-3-resultados.md`: resultados da Etapa 3, parte 1.
 
 ### Alterado
+- Core: o ping de um emissor já registrado mantém a entrada viva: sem áudio ele aparece como Idle e só sai da lista depois de 10 s sem áudio **e** sem ping. `SenderRegistry.IgnoredChannel` passa a contar só o microfone; o controle tem `ControlPings`, `ControlUnknownSender` e `ControlInvalid`. `SenderRegistry.GetSnapshots` perdeu o parâmetro `rttMs` e usa o RTT que cada emissor informou (sem ping com RTT há mais de 5 s, `null`).
+- Network: `UdpAudioSender` agora liga o soquete (`Any:0`) antes do primeiro envio; `UdpAudioReceiver` ganhou o `ControlResponder` opcional.
 - Network: `UdpAudioReceiver` entrega todo datagrama válido, também o fora de ordem e o duplicado, com a chave de origem e o instante; a contagem e a reordenação são do `JitterBuffer`. Saem `SourceChanged`, `SourceChanges`, a zerada de contadores e `Stats` (a D8 da Etapa 2: agora duas origens são dois emissores).
 - Audio: `PcmPlayer` virou saída puxada (o mixer preenche o buffer do WASAPI). Saem `AddSamples`, `TakeQueueRange`, `Underruns`, `Overflows`, `MaxQueueMilliseconds` e a fila `BufferedWaveProvider`.
 - `tools/ReceiverTest` reescrito sobre registro, mixer e `AudioOutput`.
