@@ -10,8 +10,8 @@ namespace EarMerge.Core;
 /// já registrado não pega lock nenhum do registro.
 /// </para>
 /// Criar e remover emissor aloca (um anel de cerca de 160 KB por emissor, no heap de objetos grandes), mas o ritmo é limitado pelo teto de 8
-/// e pelos 10 s de expiração. Risco que continua: pacote forjado com cabeçalho válido e portas diferentes ocupa os 8 lugares até expirar
-/// (10 s), porque não há pareamento.
+/// e pelos 10 s de expiração. Risco que continua: pacote forjado com cabeçalho válido (áudio ou ping, este desde a Etapa 4) e portas diferentes
+/// ocupa os 8 lugares até expirar (10 s), porque não há pareamento. Quem manda um ping aparece na lista e, se o usuário ligar a chave dele, recebe o microfone.
 /// </summary>
 public sealed class SenderRegistry
 {
@@ -23,6 +23,7 @@ public sealed class SenderRegistry
     private SenderEntry[] _entries = [];
     private long _lastSweep;
     private long _created, _expired, _rejected, _ignoredChannel, _controlPings, _controlUnknown, _controlInvalid;
+    private bool _anyMicrophone;
 
     /// <param name="targetMs">Atraso alvo de cada jitter buffer (5 a 200).</param>
     /// <param name="ticksPerSecond">Frequência dos ticks recebidos; zero (padrão) usa <c>Stopwatch.Frequency</c>, que é o uso real.</param>
@@ -53,7 +54,10 @@ public sealed class SenderRegistry
     /// <summary>Pings válidos de emissor já registrado (renovaram a vida dele e o RTT informado).</summary>
     public long ControlPings => Interlocked.Read(ref _controlPings);
 
-    /// <summary>Pings válidos de chave que não está no registro: recebem eco no receptor, mas não criam entrada nem contam como rejeitados (só áudio cria).</summary>
+    /// <summary>
+    /// Pings válidos de chave que não estava no registro (Etapa 4, D1): cada um cria a entrada, que aparece como Idle, ou conta também em <see cref="Rejected"/>
+    /// se os <see cref="MaxSenders"/> lugares estavam ocupados. O eco sai do receptor de qualquer forma.
+    /// </summary>
     public long ControlUnknownSender => Interlocked.Read(ref _controlUnknown);
 
     /// <summary>Payloads de controle que não eram ping válido (tamanho errado, tipo desconhecido, eco no lugar de ping).</summary>
@@ -61,8 +65,9 @@ public sealed class SenderRegistry
 
     /// <summary>
     /// Entrega um pacote já validado por <see cref="PacketHeader.TryParse"/>. Só da thread de recepção. Devolve falso se o pacote foi ignorado
-    /// (microfone, controle que não renovou uma entrada, ou emissor novo com o registro cheio). Só o primeiro pacote válido de canal 1 (áudio) cria o emissor.
-    /// O canal 3 (controle) só renova a vida e o RTT de quem já está no registro: nunca toca no <see cref="JitterBuffer"/>.
+    /// (microfone, controle inválido, ou emissor novo com o registro cheio). O primeiro pacote válido de canal 1 (áudio) ou de canal 3 (ping) cria o emissor.
+    /// O canal 3 renova a vida e o RTT, e uma entrada criada por ping nasce com o <see cref="JitterBuffer"/> sem nunca ter recebido áudio: lê como silêncio exato,
+    /// sem esvaziamento, e o primeiro áudio faz o pré-enchimento normal. O ping nunca toca no <see cref="JitterBuffer"/> depois disso.
     /// </summary>
     public bool Push(SenderKey key, in PacketHeader header, ReadOnlySpan<byte> payload, long nowTicks)
     {
@@ -100,13 +105,20 @@ public sealed class SenderRegistry
 
             var buffer = new JitterBuffer(_targetMs, _ticksPerSecond);
             buffer.Push(header, payload, nowTicks); // antes de publicar: uma varredura não vê o buffer ainda em Disconnected
-            var next = new SenderEntry[current.Length + 1];
-            current.CopyTo(next, 0);
-            next[^1] = new SenderEntry(key, buffer, new SenderControl(_ticksPerSecond));
-            Volatile.Write(ref _entries, next);
-            Interlocked.Increment(ref _created);
+            Publish(key, buffer, new SenderControl(_ticksPerSecond));
             return true;
         }
+    }
+
+    /// <summary>Acrescenta a entrada à lista (copy-on-write). Só com o lock das escritas e com lugar livre. A chave do microfone nasce desligada.</summary>
+    private void Publish(SenderKey key, JitterBuffer buffer, SenderControl control)
+    {
+        var current = _entries;
+        var next = new SenderEntry[current.Length + 1];
+        current.CopyTo(next, 0);
+        next[^1] = new SenderEntry(key, buffer, control, new MicrophoneRoute());
+        Volatile.Write(ref _entries, next);
+        Interlocked.Increment(ref _created);
     }
 
     private bool PushControl(SenderKey key, ReadOnlySpan<byte> payload, long nowTicks)
@@ -125,8 +137,82 @@ public sealed class SenderRegistry
             return true;
         }
 
-        Interlocked.Increment(ref _controlUnknown);
+        lock (_gate)
+        {
+            foreach (var entry in _entries) // refaz a busca: o emissor pode ter sido criado entre a leitura sem lock e este lock
+            {
+                if (entry.Key != key) continue;
+                entry.Control.OnPing(nowTicks, message.RttMicros);
+                Interlocked.Increment(ref _controlPings);
+                return true;
+            }
+
+            Interlocked.Increment(ref _controlUnknown);
+            if (_entries.Length >= MaxSenders)
+            {
+                Interlocked.Increment(ref _rejected);
+                return false;
+            }
+
+            var control = new SenderControl(_ticksPerSecond);
+            control.OnPing(nowTicks, message.RttMicros); // antes de publicar: uma varredura vê o ping recente e não remove a entrada
+            Publish(key, new JitterBuffer(_targetMs, _ticksPerSecond), control);
+            return true;
+        }
+    }
+
+    /// <summary>Há algum emissor com a chave do microfone ligada. A parte 2 só abre o microfone quando isto é verdadeiro.</summary>
+    public bool AnyMicrophoneEnabled => Volatile.Read(ref _anyMicrophone);
+
+    /// <summary>
+    /// <see cref="AnyMicrophoneEnabled"/> mudou: por <see cref="SetMicrophone"/> ou porque a última entrada ligada expirou. Roda na thread que causou a mudança, fora do lock.
+    /// Mudanças de threads diferentes podem chegar fora de ordem: o tratador deve reler a propriedade, não confiar na ordem dos avisos.
+    /// </summary>
+    public event Action? AnyMicrophoneEnabledChanged;
+
+    /// <summary>Liga ou desliga a chave do microfone de um emissor. Falso se ele não está na lista. Depois de voltar, nenhum bloco novo sai para ele (ver <see cref="MicrophoneReturn"/>).</summary>
+    public bool SetMicrophone(SenderKey key, bool enabled)
+    {
+        var found = false;
+        var changed = false;
+        lock (_gate)
+        {
+            foreach (var entry in _entries)
+            {
+                if (entry.Key != key) continue;
+                entry.Microphone.Set(enabled);
+                found = true;
+                break;
+            }
+
+            if (found) changed = RefreshAnyMicrophone();
+        }
+
+        if (changed) AnyMicrophoneEnabledChanged?.Invoke();
+        return found;
+    }
+
+    public bool IsMicrophoneEnabled(SenderKey key)
+    {
+        foreach (var entry in Entries)
+            if (entry.Key == key) return entry.Microphone.Enabled;
         return false;
+    }
+
+    /// <summary>Recalcula <see cref="AnyMicrophoneEnabled"/>. Só com o lock das escritas. Verdadeiro se mudou.</summary>
+    private bool RefreshAnyMicrophone()
+    {
+        var any = false;
+        foreach (var entry in _entries)
+        {
+            if (!entry.Microphone.Enabled) continue;
+            any = true;
+            break;
+        }
+
+        if (any == _anyMicrophone) return false;
+        Volatile.Write(ref _anyMicrophone, any);
+        return true;
     }
 
     /// <summary>
@@ -136,6 +222,7 @@ public sealed class SenderRegistry
     /// </summary>
     public void Sweep(long nowTicks)
     {
+        bool microphoneChanged;
         lock (_gate)
         {
             Volatile.Write(ref _lastSweep, nowTicks);
@@ -153,10 +240,17 @@ public sealed class SenderRegistry
             var next = new SenderEntry[keep];
             var j = 0;
             for (var i = 0; i < current.Length; i++)
+            {
                 if (alive[i]) next[j++] = current[i];
+                else current[i].Microphone.Set(false); // quem ainda segura a lista antiga não envia mais o microfone a uma entrada removida
+            }
+
             Volatile.Write(ref _entries, next);
             Interlocked.Add(ref _expired, current.Length - keep);
+            microphoneChanged = RefreshAnyMicrophone();
         }
+
+        if (microphoneChanged) AnyMicrophoneEnabledChanged?.Invoke();
     }
 
     /// <summary>
