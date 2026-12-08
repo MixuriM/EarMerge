@@ -96,7 +96,9 @@ O maior atraso do agendador do `FakeSender` ficou entre 0,03 e 0,43 ms nos cená
 
 ## Achado fora do escopo: porta 50555
 
-A primeira tentativa do smoke falhou com `AccessDenied` ao escutar a porta 50555. O intervalo UDP 50484 a 50583 está excluído pelo Windows nesta máquina (`netsh interface ipv4 show excludedportrange protocol=udp`). Na Etapa 2 a 50555 funcionou, então o intervalo mudou. O smoke usou a 50600. A porta fixa precisa de decisão do Marcos (registrado no `CLAUDE.md`).
+A primeira tentativa do smoke falhou com `AccessDenied` ao escutar a porta 50555. O intervalo UDP 50484 a 50583 está excluído pelo Windows nesta máquina (`netsh interface ipv4 show excludedportrange protocol=udp`). Na Etapa 2 a 50555 funcionou, então o intervalo mudou. O smoke usou a 50600. A porta fixa precisava de decisão do Marcos (registrado no `CLAUDE.md`).
+
+Decisão em 08/12/2026: porta padrão 45555 (`PacketHeader.DefaultPort`). Medições em 08/12/2026, `netsh interface ipv4 show excludedportrange protocol=udp`: no notebook (`NOTEBOOK-MARCOS`, Windows 10.0.26300) depois de reiniciar, 49152-49251, 50000-50059 (administrada), 50134-50233, 50234-50333, 55310-55409, 55410-55509, 55610-55709 e 55710-55809, diferentes da medição de 07/12/2026; no PC (`PC-MARCOS`, sem reiniciar), 50000-50059 (administrada), 57234-57333, 57434-57533 e 61369-61468. Nenhum abaixo de 49152. `netstat -ano -p UDP | findstr ":45555"` não devolveu linha nas duas máquinas. Não verificado: reinício do PC, e se algum intervalo excluído aparece abaixo de 49152 no futuro. A regra de firewall da 45555 ainda não foi criada.
 
 ## Revisão independente
 
