@@ -95,8 +95,9 @@ public class SenderRegistryControlTests
     }
 
     [Fact]
-    public void Ping_de_chave_desconhecida_nao_cria_entrada_nao_ocupa_lugar_e_nao_conta_como_rejeitado()
+    public void Ping_de_chave_desconhecida_com_o_registro_cheio_e_rejeitado_e_contado_como_o_audio_do_nono()
     {
+        // Etapa 4, D1: antes o ping de chave desconhecida nunca criava entrada. Agora cria (SenderRegistryMicrophoneTests); com os 8 lugares ocupados vale a regra do 9º.
         var registro = Novo();
         for (ushort porta = 1; porta <= SenderRegistry.MaxSenders; porta++) Audio(registro, Chave(1, porta), 0, 0, 0);
 
@@ -104,7 +105,7 @@ public class SenderRegistryControlTests
 
         Assert.Equal(SenderRegistry.MaxSenders, registro.Count);
         Assert.Equal(SenderRegistry.MaxSenders, registro.Created);
-        Assert.Equal(0, registro.Rejected);
+        Assert.Equal(1, registro.Rejected);
         Assert.Equal(1, registro.ControlUnknownSender);
         Assert.Equal(0, registro.ControlPings);
     }
@@ -204,7 +205,7 @@ public class SenderRegistryControlTests
 
         Assert.False(registro.Push(a, microfone, audio, 1));
         Assert.True(Ping(registro, a, 2, 500));
-        Assert.False(Ping(registro, Chave(2, 2), 3));
+        Assert.True(Ping(registro, Chave(2, 2), 3)); // Etapa 4, D1: ping de chave nova cria a entrada (Idle), antes devolvia falso
         Assert.False(registro.Push(a, ControlHeader(audio.Length), audio, 4)); // tamanho de áudio no canal de controle
         Assert.False(registro.Push(a, ControlHeader(eco.Length), eco, 5)); // eco no lugar de ping
         Assert.False(registro.Push(a, ControlHeader(0), [], 6));
@@ -213,7 +214,7 @@ public class SenderRegistryControlTests
         Assert.Equal(1, registro.ControlPings);
         Assert.Equal(1, registro.ControlUnknownSender);
         Assert.Equal(3, registro.ControlInvalid);
-        Assert.Equal(1, registro.Count);
+        Assert.Equal(2, registro.Count);
     }
 
     [Fact]
