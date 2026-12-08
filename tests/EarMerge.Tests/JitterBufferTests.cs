@@ -369,9 +369,10 @@ public class JitterBufferTests
         }
 
         for (var i = 0; i < 2000; i++) Ciclo(i); // aquecimento
-        var antes = GC.GetAllocatedBytesForCurrentThread();
-        for (var i = 0; i < 50_000; i++) Ciclo(i);
-        var alocado = GC.GetAllocatedBytesForCurrentThread() - antes;
+        var alocado = AllocationProbe.Measure(() =>
+        {
+            for (var i = 0; i < 50_000; i++) Ciclo(i);
+        });
 
         Assert.Equal(0, alocado);
         Assert.True(buffer.Resyncs > 0);
@@ -413,9 +414,10 @@ public class JitterBufferTests
         }
 
         for (var i = 0; i < 2000; i++) Ciclo(); // aquecimento
-        var antes = GC.GetAllocatedBytesForCurrentThread();
-        for (var i = 0; i < 50_000; i++) Ciclo();
-        var alocado = GC.GetAllocatedBytesForCurrentThread() - antes;
+        var alocado = AllocationProbe.Measure(() =>
+        {
+            for (var i = 0; i < 50_000; i++) Ciclo();
+        });
 
         Assert.Equal(0, alocado);
         Assert.True(buffer.LateDiscarded > 0, "o caminho de atrasado não foi exercitado");
@@ -462,10 +464,12 @@ public class JitterBufferTests
         }
 
         for (var i = 0; i < 1000; i++) Ciclo();
-        var antes = GC.GetAllocatedBytesForCurrentThread();
-        for (var i = 0; i < 10_000; i++) Ciclo();
+        var alocado = AllocationProbe.Measure(() =>
+        {
+            for (var i = 0; i < 10_000; i++) Ciclo();
 
-        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - antes);
+        });
+        Assert.Equal(0, alocado);
     }
 
     [Fact]

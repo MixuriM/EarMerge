@@ -313,11 +313,12 @@ public class MixerTests(ITestOutputHelper saida)
         }
 
         for (var i = 0; i < 400; i++) Passo(); // aquecimento
-        var antes = GC.GetAllocatedBytesForCurrentThread();
-        for (var i = 0; i < 10_000; i++) Passo();
-        var depois = GC.GetAllocatedBytesForCurrentThread();
+        var alocado = AllocationProbe.Measure(() =>
+        {
+            for (var i = 0; i < 10_000; i++) Passo();
+        });
 
-        Assert.Equal(0, depois - antes);
+        Assert.Equal(0, alocado);
     }
 
     [Fact]
