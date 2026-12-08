@@ -227,11 +227,12 @@ public class SenderRegistryControlTests
         var cabecalho = ControlHeader(payload.Length);
         for (var i = 0; i < 100; i++) registro.Push(chaves[i % 8], cabecalho, payload, i);
 
-        var antes = GC.GetAllocatedBytesForCurrentThread();
-        for (var i = 100; i < 10_100; i++) registro.Push(chaves[i % 8], cabecalho, payload, i);
-        var depois = GC.GetAllocatedBytesForCurrentThread();
+        var alocado = AllocationProbe.Measure(() =>
+        {
+            for (var i = 100; i < 10_100; i++) registro.Push(chaves[i % 8], cabecalho, payload, i);
+        });
 
-        Assert.Equal(0, depois - antes);
+        Assert.Equal(0, alocado);
         Assert.Equal(10_100, registro.ControlPings);
     }
 

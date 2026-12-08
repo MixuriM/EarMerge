@@ -101,14 +101,16 @@ public class ControlMessageTests
             soma += aquecimento.Id;
         }
 
-        var antes = GC.GetAllocatedBytesForCurrentThread();
-        for (var i = 0; i < 10_000; i++)
+        var alocado = AllocationProbe.Measure(() =>
         {
-            new ControlMessage(ControlType.Ping, (uint)i, i, (uint)i).Write(bytes);
-            if (ControlMessage.TryParse(bytes, out var m)) soma += m.ToEcho().Id;
-        }
+            for (var i = 0; i < 10_000; i++)
+            {
+                new ControlMessage(ControlType.Ping, (uint)i, i, (uint)i).Write(bytes);
+                if (ControlMessage.TryParse(bytes, out var m)) soma += m.ToEcho().Id;
+            }
+        });
 
-        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - antes);
+        Assert.Equal(0, alocado);
         Assert.True(soma > 0);
     }
 }

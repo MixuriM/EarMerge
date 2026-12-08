@@ -127,13 +127,15 @@ public class ControlEchoResponderTests
         var invalido = new byte[3];
         for (var i = 0; i < 100; i++) responsavel.Respond(ping, i * 1000, resposta);
 
-        var antes = GC.GetAllocatedBytesForCurrentThread();
-        for (var i = 0; i < 10_000; i++)
+        var alocado = AllocationProbe.Measure(() =>
         {
-            responsavel.Respond(ping, i * 1000, resposta);
-            responsavel.Respond(invalido, i * 1000, resposta);
-        }
+            for (var i = 0; i < 10_000; i++)
+            {
+                responsavel.Respond(ping, i * 1000, resposta);
+                responsavel.Respond(invalido, i * 1000, resposta);
+            }
+        });
 
-        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - antes);
+        Assert.Equal(0, alocado);
     }
 }
