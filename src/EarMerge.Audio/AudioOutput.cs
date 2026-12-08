@@ -7,8 +7,9 @@ namespace EarMerge.Audio;
 /// a saída para por erro, o dispositivo some ou volta, ou o padrão muda. Tudo o que mexe no player roda numa thread própria, nunca no callback de
 /// parada do WASAPI nem no do observador, para o <c>Dispose</c> não travar esperando a thread que o chamou.
 /// <para>
-/// Antes de reabrir, o player antigo já foi liberado (ninguém lê os jitter buffers) e <c>beforeReopen</c> reinicia todos eles: sem isso o buffer ficaria
-/// com a latência da pausa, que a correção de deriva de um quadro por 10 ms não alcança. Sem dispositivo disponível o estado é
+/// Com o player antigo já liberado ninguém lê os jitter buffers, e <c>beforeReopen</c> reinicia todos eles logo antes do <c>Start</c> do novo (depois de
+/// abrir o dispositivo, que leva de dezenas a centenas de ms): sem isso o buffer ficaria com a latência da pausa, que a correção de deriva de um quadro
+/// por 10 ms não alcança, porque ela usa o primeiro nível lido como ponto de operação. Sem dispositivo disponível o estado é
 /// <see cref="OutputState.NoOutput"/> e o receptor segue recebendo. Reabre só quando o Windows sinaliza (ou o player para), e nunca antes de
 /// <see cref="MinReopenIntervalMs"/> da tentativa anterior: um erro que se repete não vira laço quente.
 /// </para>
@@ -28,11 +29,13 @@ public sealed class AudioOutput : IDisposable
     private volatile int _state;
     private int _pendingStopped, _pendingChange;
     private string _stopReason = "";
+    private volatile int _latencyMs;
+    private volatile string? _deviceName;
     private long _reopens;
     private int _started, _disposed;
 
     /// <param name="fill">Preenche o áudio (o mixer).</param>
-    /// <param name="beforeReopen">Chamado depois de liberar o player e antes de abrir o seguinte: reiniciar os jitter buffers.</param>
+    /// <param name="beforeReopen">Chamado com o player novo já aberto e imediatamente antes de ele começar a ler: reiniciar os jitter buffers.</param>
     /// <param name="deviceId">Identificador do dispositivo fixo, ou nulo para seguir a saída padrão.</param>
     public AudioOutput(PcmFill fill, Action beforeReopen, string? deviceId = null)
     {
@@ -52,9 +55,9 @@ public sealed class AudioOutput : IDisposable
     public bool FollowsDefault => _deviceId is null;
 
     /// <summary>Latência efetiva do player aberto, ou 0 sem saída.</summary>
-    public int LatencyMilliseconds => Volatile.Read(ref _player)?.LatencyMilliseconds ?? 0;
+    public int LatencyMilliseconds => _latencyMs;
 
-    public string? DeviceName => Volatile.Read(ref _player)?.DeviceName;
+    public string? DeviceName => _deviceName;
 
     /// <summary>Quantas vezes a saída foi aberta, contando a primeira.</summary>
     public long Opens => Interlocked.Read(ref _reopens);
@@ -130,15 +133,19 @@ public sealed class AudioOutput : IDisposable
                 // O dispositivo pode já ter sumido; o que importa é não ficar com o player antigo.
             }
 
+            _latencyMs = 0;
+            _deviceName = null;
             SetState(OutputState.NoOutput, $"saída fechada: {reason}");
         }
 
-        _beforeReopen();
         try
         {
             var player = PcmPlayer.Create(_fill, Meter, _deviceId);
             player.Stopped += error => OnStopped(player, error);
             Volatile.Write(ref _player, player);
+            _latencyMs = player.LatencyMilliseconds; // guardados aqui: ler do player de outra thread pegaria um objeto já liberado
+            _deviceName = player.DeviceName;
+            _beforeReopen();
             player.Start();
             Interlocked.Increment(ref _reopens);
             SetState(OutputState.Playing, $"{player.DeviceName}, latência efetiva {player.LatencyMilliseconds} ms");
@@ -147,6 +154,8 @@ public sealed class AudioOutput : IDisposable
         {
             var failed = Interlocked.Exchange(ref _player, null);
             failed?.Dispose();
+            _latencyMs = 0;
+            _deviceName = null;
             SetState(OutputState.NoOutput, $"sem saída: {e.GetType().Name}: {e.Message}");
         }
     }
@@ -162,7 +171,7 @@ public sealed class AudioOutput : IDisposable
         if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
         _watcher?.Dispose();
         _quit.Set();
-        if (_started != 0) _worker.Join(TimeSpan.FromSeconds(3));
+        if (_started != 0 && !_worker.Join(TimeSpan.FromSeconds(3))) return; // worker preso na abertura: não descartar o que ele ainda espera
         Interlocked.Exchange(ref _player, null)?.Dispose();
         _signal.Dispose();
         _quit.Dispose();
