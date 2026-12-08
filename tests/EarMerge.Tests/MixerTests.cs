@@ -268,7 +268,7 @@ public class MixerTests(ITestOutputHelper saida)
 
             if (bloco is 50 or 500 or 2100 or 2204 or 2205)
             {
-                var b = c.Registro.GetSnapshots(c.Agora, 0, null).Where(s => s.Key == B).Select(s => s.Snapshot.State).ToArray();
+                var b = c.Registro.GetSnapshots(c.Agora, 0).Where(s => s.Key == B).Select(s => s.Snapshot.State).ToArray();
                 estados[bloco] = b.Length == 0 ? SenderState.Disconnected : b[0];
             }
 
