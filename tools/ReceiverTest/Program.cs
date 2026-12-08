@@ -11,6 +11,7 @@ using EarMerge.Network;
 // Escuta o UDP, registra cada emissor (IP e porta de origem, até 8) num jitter buffer, mistura os canais de sistema e toca na saída escolhida
 // (a saída padrão do Windows, seguida se mudar, quando o identificador é omitido).
 // --sem-audio não abre nenhuma saída: um puxador simulado lê o mixer a cada 10 ms (480 quadros). Use na mesma máquina do emissor (com áudio haveria laço).
+// Etapa 3, parte 3: responde ao ping do emissor com eco (canal de controle), mostra por emissor o RTT que ele informou e, no resumo, ecos enviados, descartados e controle inválido.
 // --alvo-ms N muda o atraso alvo de cada jitter buffer (5 a 200, padrão 30). Volume, mudo e dispositivo padrão do Windows nunca são alterados.
 
 Console.OutputEncoding = System.Text.Encoding.UTF8;
@@ -56,6 +57,7 @@ Console.WriteLine($"data: {DateTime.Now:yyyy-MM-dd HH:mm:ss}, máquina: {Environ
 Console.WriteLine($"alvo de atraso de cada jitter buffer: {targetMs} ms, no máximo {SenderRegistry.MaxSenders} emissores");
 
 var registry = new SenderRegistry(targetMs);
+var echoResponder = new ControlEchoResponder();
 var mixer = new Mixer(registry);
 using var cancel = new CancellationTokenSource();
 Console.CancelKeyPress += (_, e) =>
@@ -94,7 +96,7 @@ else
 UdpAudioReceiver receiver;
 try
 {
-    receiver = new UdpAudioReceiver(port);
+    receiver = new UdpAudioReceiver(port, echoResponder.Respond);
 }
 catch (SocketException e)
 {
@@ -124,12 +126,12 @@ for (var t = 1; ; t++)
     var statuses = registry.GetSnapshots(Stopwatch.GetTimestamp(), output?.LatencyMilliseconds ?? 0);
     foreach (var s in statuses) history[s.Key] = s.Snapshot;
     var receivedTotal = statuses.Sum(s => s.Snapshot.Received);
-    Console.WriteLine($"t={t} s: emissores {statuses.Length}, recebidos {receivedTotal - lastReceivedTotal} (total {receivedTotal}), inválidos {receiver.InvalidPackets}, rejeitados {registry.Rejected}, outro canal {registry.IgnoredChannel}, ganho do limitador {mixer.Gain:F3}");
+    Console.WriteLine($"t={t} s: emissores {statuses.Length}, recebidos {receivedTotal - lastReceivedTotal} (total {receivedTotal}), inválidos {receiver.InvalidPackets}, rejeitados {registry.Rejected}, microfone {registry.IgnoredChannel}, ecos {receiver.EchosSent}, ganho do limitador {mixer.Gain:F3}");
     lastReceivedTotal = receivedTotal;
     foreach (var s in statuses)
     {
         var p = s.Snapshot;
-        Console.WriteLine($"    {Format(s.Key)} {p.State}: recebidos {p.Received}, perdidos {p.Lost}, fora de ordem {p.OutOfOrder}, atrasados {p.LateDiscarded}, esvaziamentos {p.Underruns}, transbordamentos {p.Overflows}, deriva -{p.DriftDrops}/+{p.DriftRepeats}, perda em janela {p.LossPercent:F2}%, atraso do buffer {p.BufferDelayMs:F1} ms, latência estimada {p.EstimatedLatencyMs:F1} ms");
+        Console.WriteLine($"    {Format(s.Key)} {p.State}: recebidos {p.Received}, perdidos {p.Lost}, fora de ordem {p.OutOfOrder}, atrasados {p.LateDiscarded}, esvaziamentos {p.Underruns}, transbordamentos {p.Overflows}, deriva -{p.DriftDrops}/+{p.DriftRepeats}, perda em janela {p.LossPercent:F2}%, atraso do buffer {p.BufferDelayMs:F1} ms, RTT informado {(p.RttMs is { } r ? $"{r:F2} ms (metade {r / 2:F2} ms)" : "não medido")}, latência estimada {p.EstimatedLatencyMs:F1} ms");
     }
 
     if (maxSeconds > 0 && t >= maxSeconds) break;
@@ -142,7 +144,8 @@ receiver.Dispose();
 foreach (var s in registry.GetSnapshots(Stopwatch.GetTimestamp(), 0)) history[s.Key] = s.Snapshot;
 
 Console.WriteLine("--- resumo ---");
-Console.WriteLine($"duração: {clockSeconds:F2} s, emissores criados {registry.Created}, expirados {registry.Expired}, rejeitados (9º em diante) {registry.Rejected}, ignorados por canal {registry.IgnoredChannel}, inválidos {receiver.InvalidPackets}, erros de recepção {receiver.ReceiveErrors}, quadros limitados {mixer.LimitedFrames}");
+Console.WriteLine($"duração: {clockSeconds:F2} s, emissores criados {registry.Created}, expirados {registry.Expired}, rejeitados (9º em diante) {registry.Rejected}, microfone ignorado {registry.IgnoredChannel}, inválidos {receiver.InvalidPackets}, erros de recepção {receiver.ReceiveErrors}, quadros limitados {mixer.LimitedFrames}");
+Console.WriteLine($"controle: ecos enviados {receiver.EchosSent}, ecos descartados pelo limite {echoResponder.Throttled}, controle inválido {echoResponder.Invalid}, erros de envio do eco {receiver.EchoErrors}; pings de emissor registrado {registry.ControlPings}, de desconhecido {registry.ControlUnknownSender}");
 foreach (var (key, p) in history)
 {
     var expected = p.Received + p.Lost;
