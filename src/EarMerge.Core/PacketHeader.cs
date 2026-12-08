@@ -19,7 +19,7 @@ public readonly record struct PacketHeader(PacketChannel Channel, uint Sequence,
 {
     public const int Size = 20;
     public const int MaxPayload = 1400;
-    public const int DefaultPort = 50555;
+    public const int DefaultPort = 45555; // abaixo de 49152: o Windows exclui intervalos UDP da faixa dinâmica e a 50555 já deu AccessDenied
     public const byte Version = 1;
     public const uint SupportedSampleRate = 48000;
     public const byte SupportedChannels = 2;

@@ -29,7 +29,7 @@ public class PacketHeaderTests
     {
         Assert.Equal(20, PacketHeader.Size);
         Assert.Equal(1400, PacketHeader.MaxPayload);
-        Assert.Equal(50555, PacketHeader.DefaultPort);
+        Assert.Equal(45555, PacketHeader.DefaultPort);
     }
 
     [Fact]
