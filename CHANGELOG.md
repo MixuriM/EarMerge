@@ -2,6 +2,18 @@
 
 ## [Não lançado]
 
+Etapa 4, parte 1: microfone de retorno no Core e na rede, ainda sem microfone real nem dispositivo de áudio (captura, saída no "CABLE Input" e VB-Cable são da parte 2).
+
+### Adicionado
+- Core: `MicrophoneRoute` (chave do microfone por emissor, desligada ao nascer, com sequência e timestamp próprios do canal 2) e `MicrophoneReturn` (float 48000 Hz estéreo em blocos PCM 16 bits de 5 ms, medidor de nível, mudo, envio só aos emissores com a chave ligada, sem alocação por bloco).
+- Core: `SenderRegistry.SetMicrophone`, `IsMicrophoneEnabled`, `AnyMicrophoneEnabled` e o evento `AnyMicrophoneEnabledChanged`; `SenderEntry` ganhou o quarto membro `Microphone`.
+- Network: `UdpAudioReceiver.SendTo` (envia pelo soquete da escuta, `DatagramsSent`, `SendErrors`); `UdpAudioSender` aceita o canal 2 só do destino e o entrega ao `Microphone`, um `JitterBuffer` de 20 ms (`MicrophoneReceivedCount`).
+- `tools/ReceiverTest`: `--mic-tom HZ`, `--mic-todos`, teclas 1 a 8 e M. `tools/FakeSender`: `--so-controle` e contagem do canal 2 no resumo.
+- `docs/etapa-4-resultados.md`.
+
+### Alterado
+- Core: o ping válido de uma chave que não está no registro agora cria a entrada, que aparece como Idle (reabre a D5 da Etapa 3, decisão do Marcos em 08/12/2026); com os 8 lugares ocupados o 9º é rejeitado e contado. `ControlUnknownSender` passa a contar os pings de chave nova, criados ou rejeitados.
+
 ## [0.2.0] - 2026-12-08
 
 Etapa 3, núcleo do receptor: jitter buffer, vários emissores, mixer, saída puxada e canal de controle com RTT, ainda só pelos consoles de `tools/`.
