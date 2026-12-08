@@ -145,7 +145,7 @@ public class UdpIntegrationTests
         emissor.Send(Pacote(PacketChannel.System, 0, 0));
 
         Esperar(() => Contagem(recebidos) == 3);
-        Esperar(() => registro.IgnoredChannel == 2);
+        Esperar(() => registro.IgnoredChannel == 2 && registro.Created == 1); // o tratador de recepção do teste roda antes do registro: esperar o registro, não só o tratador
         Assert.Equal(1, registro.Count);
         Assert.Equal(1, registro.Created);
     }
