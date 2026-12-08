@@ -259,6 +259,27 @@ public class ControlChannelIntegrationTests
     }
 
     [Fact]
+    public void Ping_de_origem_que_fechou_gera_ICMP_de_volta_e_o_receptor_nao_conta_erro_nem_dorme()
+    {
+        using var receptor = new Receptor();
+        for (var i = 0; i < 40; i++) // cada eco para uma porta fechada volta como ICMP, que o Windows entrega como ConnectionReset no próximo ReceiveFrom
+        {
+            using var efemero = SoqueteCru(receptor.Receiver.LocalPort);
+            efemero.Send(DatagramaPing((uint)i));
+        } // fecha logo: o eco encontra a porta fechada
+
+        using var vivo = SoqueteCru(receptor.Receiver.LocalPort);
+        var relogio = Stopwatch.StartNew();
+        vivo.Send(DatagramaPing(1000));
+        var resposta = new byte[2048];
+
+        Assert.True(ReceberOuMenosUm(vivo, resposta) > 0);
+        Esperar(() => receptor.Responsavel.Answered >= 41 || receptor.Responsavel.Answered + receptor.Responsavel.Throttled >= 41);
+        Assert.Equal(0, receptor.Receiver.ReceiveErrors);
+        Assert.True(relogio.ElapsedMilliseconds < 400, $"a thread de recepção ficou parada {relogio.ElapsedMilliseconds} ms");
+    }
+
+    [Fact]
     public void Dispose_com_as_threads_de_ping_e_de_recepcao_vivas_nao_trava_e_pode_repetir()
     {
         var receptor = new Receptor();
