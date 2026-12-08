@@ -13,10 +13,18 @@ namespace EarMerge.Network;
 public delegate void AudioPacketHandler(SenderKey source, in PacketHeader header, ReadOnlySpan<byte> payload, long nowTicks);
 
 /// <summary>
+/// Responde a um pacote de canal 3: escreve a resposta (o payload, sem cabeçalho) em <paramref name="response"/> e devolve o tamanho, ou zero para não responder.
+/// Roda na thread de recepção, antes de <see cref="UdpAudioReceiver.PacketReceived"/>. Não pode lançar por conteúdo recebido. <c>ControlEchoResponder.Respond</c> encaixa.
+/// </summary>
+public delegate int ControlResponder(ReadOnlySpan<byte> payload, long nowTicks, Span<byte> response);
+
+/// <summary>
 /// Escuta uma porta UDP em todas as interfaces IPv4, em thread própria, com um buffer reaproveitado. Só soquete e validação do cabeçalho (D3):
 /// o datagrama válido é entregue com a chave de origem (IP e porta, montada dos bytes do endereço sem alocar) e o instante da chegada.
 /// Contagem por sequência, reordenação e escolha do canal são do <c>JitterBuffer</c> e do <c>SenderRegistry</c>; aqui só se contam os inválidos e os erros de recepção.
 /// Nada lança por conteúdo recebido e nada cresce: o buffer tem o tamanho máximo de um datagrama UDP.
+/// Com um <see cref="ControlResponder"/>, o pacote de canal 3 é respondido ao endereço de origem, pelo mesmo soquete, sem alocar: só a lógica de montar a
+/// resposta e o limite de taxa são do Core, aqui só se envia. O erro de envio do eco é contado e nunca lançado.
 /// </summary>
 public sealed class UdpAudioReceiver : IDisposable
 {
@@ -28,12 +36,15 @@ public sealed class UdpAudioReceiver : IDisposable
     private readonly Socket _socket;
     private Thread? _thread;
     private volatile bool _stop;
-    private long _invalidPackets, _receiveErrors;
+    private readonly ControlResponder? _controlResponder;
+    private long _invalidPackets, _receiveErrors, _echosSent, _echoErrors;
     private int _disposed;
 
     /// <param name="port">Porta UDP. Com 0 o sistema escolhe uma livre (<see cref="LocalPort"/>).</param>
-    public UdpAudioReceiver(int port = PacketHeader.DefaultPort)
+    /// <param name="controlResponder">Quem responde ao canal 3 (o eco). Nulo: o canal 3 só é entregue em <see cref="PacketReceived"/>, sem resposta.</param>
+    public UdpAudioReceiver(int port = PacketHeader.DefaultPort, ControlResponder? controlResponder = null)
     {
+        _controlResponder = controlResponder;
         _socket = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
         try
         {
@@ -53,6 +64,12 @@ public sealed class UdpAudioReceiver : IDisposable
 
     public long ReceiveErrors => Interlocked.Read(ref _receiveErrors);
 
+    /// <summary>Ecos entregues ao sistema operacional.</summary>
+    public long EchosSent => Interlocked.Read(ref _echosSent);
+
+    /// <summary>Ecos que o envio recusou (soquete fechado, rede caída). Contados, nunca lançados.</summary>
+    public long EchoErrors => Interlocked.Read(ref _echoErrors);
+
     /// <summary>Pacote válido. Roda na thread de recepção: não bloquear. Registre antes de <see cref="Start"/>.</summary>
     public event AudioPacketHandler? PacketReceived;
 
@@ -69,6 +86,9 @@ public sealed class UdpAudioReceiver : IDisposable
     {
         var buffer = new byte[ushort.MaxValue + 1]; // maior que qualquer datagrama UDP: nada chega truncado
         var from = new SocketAddress(AddressFamily.InterNetwork);
+        var echoPayload = new byte[ControlMessage.PayloadSize];
+        var echoPacket = new byte[PacketHeader.Size + ControlMessage.PayloadSize];
+        var echoBuilder = new PacketBuilder(PacketChannel.Control); // só esta thread usa
 
         while (!_stop)
         {
@@ -95,7 +115,27 @@ public sealed class UdpAudioReceiver : IDisposable
 
             var raw = from.Buffer.Span;
             var key = new SenderKey(BinaryPrimitives.ReadUInt32LittleEndian(raw[AddressOffset..]), BinaryPrimitives.ReadUInt16BigEndian(raw[PortOffset..]));
+            if (header.Channel == PacketChannel.Control && _controlResponder is not null)
+                Echo(datagram[PacketHeader.Size..], now, from, echoPayload, echoPacket, echoBuilder); // antes de entregar: o RTT do emissor inclui este tempo
             PacketReceived?.Invoke(key, in header, datagram[PacketHeader.Size..], now);
+        }
+    }
+
+    private void Echo(ReadOnlySpan<byte> payload, long now, SocketAddress to, byte[] echoPayload, byte[] echoPacket, PacketBuilder builder)
+    {
+        var size = _controlResponder!(payload, now, echoPayload);
+        if (size <= 0 || size > echoPayload.Length) return; // o limite vale também contra um responsável que erre: o eco nunca passa do buffer
+
+        var length = builder.Build(echoPayload.AsSpan(0, size), echoPacket);
+        try
+        {
+            _socket.SendTo(echoPacket.AsSpan(0, length), SocketFlags.None, to);
+            Interlocked.Increment(ref _echosSent);
+        }
+        catch (Exception e) when (e is SocketException or ObjectDisposedException)
+        {
+            builder.UndoSequence();
+            Interlocked.Increment(ref _echoErrors);
         }
     }
 
