@@ -167,6 +167,7 @@ public sealed class SenderRegistry
     /// <summary>
     /// <see cref="AnyMicrophoneEnabled"/> mudou: por <see cref="SetMicrophone"/> ou porque a última entrada ligada expirou. Roda na thread que causou a mudança, fora do lock.
     /// Mudanças de threads diferentes podem chegar fora de ordem: o tratador deve reler a propriedade, não confiar na ordem dos avisos.
+    /// O tratador não pode lançar nem bloquear (pode rodar na thread de recepção, e uma exceção ali derruba o processo): só sinalizar outra thread.
     /// </summary>
     public event Action? AnyMicrophoneEnabledChanged;
 
