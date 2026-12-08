@@ -3,6 +3,10 @@
 ## [Não lançado]
 
 ### Adicionado
+- Core: `SenderKey` (IP e porta de origem) e `SenderRegistry` (até 8 emissores, um `JitterBuffer` cada, lista copy-on-write lida sem lock pela thread de áudio, expiração em Disconnected após 10 s, `GetSnapshots`, `RestartAll`) (Etapa 3, parte 2).
+- Core: `JitterBuffer.Restart()` (refaz o pré-enchimento e mantém os contadores), `Mixer` (soma em PCM 16 bits com limitador de ataque imediato e liberação de 200 ms), `CallbackMeter` e `OutputReopenPolicy` (Etapa 3, parte 2).
+- Audio: `AudioOutput` (segue a saída padrão ou fica em dispositivo fixo e reabre em outra thread, sem laço quente) (Etapa 3, parte 2).
+- `tools/ReceiverTest`: `--alvo-ms N` (5 a 200, padrão 30), um bloco por emissor a cada segundo e puxador simulado em `--sem-audio`.
 - Core: `JitterBuffer` por emissor (anel endereçado pelo timestamp, pré-enchimento, reordenação, perda e silêncio intencional com o tamanho exato, fade de 1,5 ms nas bordas, esvaziamento e transbordamento contados à parte, entrada hostil sem exceção nem alocação) e correção de deriva de um quadro por vez com média móvel e histerese (Etapa 3, parte 1).
 - Core: `SenderStateMachine` (Connecting, Active, Idle, Disconnected, com o tempo por parâmetro), `LossWindow` (perda em janela deslizante de cerca de 10 s) e `SenderSnapshot` (leitura consistente com a latência estimada) (Etapa 3, parte 1).
 - Core: `PacketReceiveStats.Accept` aceita um cabeçalho já lido.
@@ -10,6 +14,9 @@
 - `docs/etapa-3-resultados.md`: resultados da Etapa 3, parte 1.
 
 ### Alterado
+- Network: `UdpAudioReceiver` entrega todo datagrama válido, também o fora de ordem e o duplicado, com a chave de origem e o instante; a contagem e a reordenação são do `JitterBuffer`. Saem `SourceChanged`, `SourceChanges`, a zerada de contadores e `Stats` (a D8 da Etapa 2: agora duas origens são dois emissores).
+- Audio: `PcmPlayer` virou saída puxada (o mixer preenche o buffer do WASAPI). Saem `AddSamples`, `TakeQueueRange`, `Underruns`, `Overflows`, `MaxQueueMilliseconds` e a fila `BufferedWaveProvider`.
+- `tools/ReceiverTest` reescrito sobre registro, mixer e `AudioOutput`.
 - Porta UDP padrão de 50555 para 45555: o Windows exclui intervalos UDP da faixa dinâmica (49152 a 65535), que mudam a cada reinício, e a 50555 já deu `AccessDenied`. Ainda dá para escolher outra porta por argumento nos consoles. A regra de firewall passa a ser `EarMerge UDP 45555`.
 
 ### Corrigido
