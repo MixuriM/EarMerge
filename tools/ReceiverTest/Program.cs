@@ -117,7 +117,9 @@ receiver.Start();
 
 // Último retrato de cada emissor visto, para o resumo incluir os que já expiraram. Uma chave que volta depois de expirar sobrescreve a anterior.
 var history = new Dictionary<SenderKey, SenderSnapshot>();
-var lastReceivedTotal = 0L;
+// Recebidos por emissor no segundo anterior: o delta sai de cada emissor, para um que sai da lista não zerar a soma e dar delta negativo.
+var lastReceived = new Dictionary<SenderKey, long>();
+var receivedTotal = 0L;
 for (var t = 1; ; t++)
 {
     var remainingMs = (start + t * Stopwatch.Frequency - Stopwatch.GetTimestamp()) * 1000 / Stopwatch.Frequency;
@@ -125,9 +127,16 @@ for (var t = 1; ; t++)
 
     var statuses = registry.GetSnapshots(Stopwatch.GetTimestamp(), output?.LatencyMilliseconds ?? 0);
     foreach (var s in statuses) history[s.Key] = s.Snapshot;
-    var receivedTotal = statuses.Sum(s => s.Snapshot.Received);
-    Console.WriteLine($"t={t} s: emissores {statuses.Length}, recebidos {receivedTotal - lastReceivedTotal} (total {receivedTotal}), inválidos {receiver.InvalidPackets}, rejeitados {registry.Rejected}, microfone {registry.IgnoredChannel}, ecos {receiver.EchosSent}, ganho do limitador {mixer.Gain:F3}");
-    lastReceivedTotal = receivedTotal;
+    var receivedNow = 0L;
+    foreach (var s in statuses)
+    {
+        // Chave que volta depois de expirar recomeça do zero: conta só o que veio de novo.
+        var before = lastReceived.GetValueOrDefault(s.Key);
+        receivedNow += s.Snapshot.Received >= before ? s.Snapshot.Received - before : s.Snapshot.Received;
+        lastReceived[s.Key] = s.Snapshot.Received;
+    }
+    receivedTotal += receivedNow;
+    Console.WriteLine($"t={t} s: emissores {statuses.Length}, recebidos {receivedNow} (total {receivedTotal}), inválidos {receiver.InvalidPackets}, rejeitados {registry.Rejected}, microfone {registry.IgnoredChannel}, ecos {receiver.EchosSent}, ganho do limitador {mixer.Gain:F3}");
     foreach (var s in statuses)
     {
         var p = s.Snapshot;
