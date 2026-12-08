@@ -10,7 +10,7 @@
 - `docs/etapa-3-resultados.md`: resultados da Etapa 3, parte 1.
 
 ### Alterado
-- Porta UDP padrão de 50555 para 45555: o Windows exclui intervalos UDP da faixa dinâmica (49152 a 65535), que mudam a cada reinício, e a 50555 já deu `AccessDenied`. Ainda dá para escolher outra porta por argumento nos consoles.
+- Porta UDP padrão de 50555 para 45555: o Windows exclui intervalos UDP da faixa dinâmica (49152 a 65535), que mudam a cada reinício, e a 50555 já deu `AccessDenied`. Ainda dá para escolher outra porta por argumento nos consoles. A regra de firewall passa a ser `EarMerge UDP 45555`.
 
 ### Corrigido
 - Core: o `JitterBuffer` não conta mais um esvaziamento falso quando um pacote atrasado, descartado, chega entre o esvaziamento e a volta de um emissor em silêncio digital (Etapa 3, parte 1).
