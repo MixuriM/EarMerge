@@ -323,7 +323,7 @@ Comandos de referência (conferidos contra o código em 08/12/2026):
 
 | Teste | Data | Máquinas e rede | Windows e driver | Resultado | Aprovado | Observações |
 |---|---|---|---|---|---|---|
-| R1 cabo | | | | | | |
+| R1 cabo | 08/12/2026, 10:54 | Notebook `NOTEBOOK-MARCOS` (192.168.0.162, `SenderTest --sem-mudo`) para o PC `PC-MARCOS` (192.168.0.107, `ReceiverTest`), cabo | Windows 10.0.26300 nas duas; saída do PC: `Headset (L80PRO)`; driver do notebook: não informado | eco 61/61, RTT de 0,33 a 1,50 ms, média 0,64 ms, 0 perdidos | eco voltou (critério de parada do roteiro); critério do plano: não conferido | ver abaixo |
 | R1 Wi-Fi | | | | | | |
 | R2 | | | | | | |
 | R3a | | | | | | |
@@ -339,6 +339,22 @@ Comandos de referência (conferidos contra o código em 08/12/2026):
 | R9 | | | | | | |
 | R10 | | | | | | |
 | R11 | | | | | | |
+
+## Resultados dos testes reais
+
+Dados do Marcos, colados dos terminais em 08/12/2026. Quem rodou foi o Marcos; aqui só se registra o que os prints mostram.
+
+### R1, cabo (08/12/2026, 10:54)
+
+- **Comandos:** PC `ReceiverTest.dll --segundos 75`; notebook `SenderTest.dll 192.168.0.107 --segundos 60 --sem-mudo`, com som tocando. Porta 45555, regra de firewall `EarMerge UDP 45555`.
+- **Eco:** emissor, 61 pings, 61 ecos, 0 descartados, 0 inválidos. Receptor, ecos enviados 61, descartados pelo limite 0, controle inválido 0, erros de envio do eco 0; pings de emissor registrado 60 e de desconhecido 1 (o primeiro, antes do áudio criar a entrada).
+- **RTT por segundo (emissor):** mínimo 0,33 ms, máximo 1,50 ms, média 0,64 ms (último 0,46 ms). O primeiro eco medido no receptor foi 5,34 ms.
+- **Áudio:** 11995 blocos capturados e 11995 recebidos, 0 perdidos, 0 fora de ordem, 0 duplicados, 0 transbordamentos, 0 ressincronizações; o único esvaziamento (t=64 s) é do fim do emissor e foi desfeito ao virar Idle. O Marcos relatou **nenhum corte**. Erros de envio 0. CPU do `SenderTest`: 2,89% de um núcleo.
+- **Latência estimada no receptor:** de 53,8 ms a 60,3 ms ao longo dos 60 s. O atraso do buffer subiu de 22,2 ms para 30,0 ms (cerca de 8 ms por minuto), sem correção de deriva (`-0/+0`), porque a correção só começa 6 ms acima do alvo de 30 ms. É a mesma subida vista em cabo na Etapa 2; quem mede isso de verdade é o R10.
+- **Vida do emissor (observação, não é o R9):** o último pacote foi em t=64 s. Idle em t=66 s, RTT informado voltou a "não medido" em t=69 s, emissor removido da lista em t=74 s.
+- **Dado parcial do R6, vindo desta corrida (saída `Headset (L80PRO)`, latência efetiva 30 ms, 1 abertura):** 7494 leituras, quadros pedidos de 480 a 1440, duração <50 us 7482, <200 us 7, <1 ms 4, <5 ms 1, >=5 ms 0, máxima 1024 us. O R6 em si não foi marcado como feito.
+- **Defeito do `ReceiverTest` visto nesta corrida:** em t=74 s a linha do segundo mostra `recebidos -11995`, porque o total soma os emissores da lista e o emissor saiu. É só a linha do segundo, o resumo está certo. Ainda não corrigido.
+- **Continua não verificado:** R1 em Wi-Fi, driver de áudio do notebook (o `SenderTest` não abre saída, só captura), outra rede ou roteador.
 
 ## Não verificado
 
