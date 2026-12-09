@@ -11,6 +11,29 @@ public class MicrophoneNetworkTests
 {
     private const int FloatsPerBlock = PcmBlockFragmenter.SamplesPerBlock;
 
+    // Etapa 4, parte 2 (D9): o alvo do jitter buffer do microfone vem do construtor (--mic-alvo-ms do SenderTest), com o mesmo limite do JitterBuffer.
+    [Theory]
+    [InlineData(JitterBuffer.MinTargetMs - 1)]
+    [InlineData(JitterBuffer.MaxTargetMs + 1)]
+    public void Alvo_do_microfone_fora_do_limite_e_recusado(int alvoMs)
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => new UdpAudioSender(IPAddress.Loopback, 45555, alvoMs));
+    }
+
+    [Theory]
+    [InlineData(JitterBuffer.MinTargetMs)]
+    [InlineData(60)]
+    [InlineData(JitterBuffer.MaxTargetMs)]
+    public void Alvo_do_microfone_dentro_do_limite_e_aceito_e_o_padrao_continua_20(int alvoMs)
+    {
+        using var configurado = new UdpAudioSender(IPAddress.Loopback, 45555, alvoMs);
+        using var padrao = new UdpAudioSender(IPAddress.Loopback, 45555);
+
+        Assert.NotNull(configurado.Microphone);
+        Assert.Equal(20, UdpAudioSender.MicrophoneTargetMs);
+        Assert.NotNull(padrao.Microphone);
+    }
+
     private sealed class Rede : IDisposable
     {
         public readonly SenderRegistry Registro = new();
