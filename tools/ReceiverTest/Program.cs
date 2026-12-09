@@ -8,7 +8,8 @@ using EarMerge.Network;
 
 // Receptor de teste das Etapas 2 e 3. Não faz parte do app.
 // Uso: ReceiverTest list
-//      ReceiverTest [porta] [identificador da saída] [--sem-audio] [--segundos N] [--alvo-ms N] [--mic-tom HZ] [--mic-todos]   (Ctrl+C para parar)
+//      ReceiverTest mics
+//      ReceiverTest [porta] [identificador da saída] [--sem-audio] [--segundos N] [--alvo-ms N] [--mic-tom HZ] [--mic-todos] [--mic [id]]   (Ctrl+C para parar)
 // Escuta o UDP, registra cada emissor (IP e porta de origem, até 8) num jitter buffer, mistura os canais de sistema e toca na saída escolhida
 // (a saída padrão do Windows, seguida se mudar, quando o identificador é omitido).
 // --sem-audio não abre nenhuma saída: um puxador simulado lê o mixer a cada 10 ms (480 quadros). Use na mesma máquina do emissor (com áudio haveria laço).
@@ -17,6 +18,10 @@ using EarMerge.Network;
 // Etapa 4, parte 1 (microfone de retorno, sem microfone real): --mic-tom HZ usa um tom sintético no lugar do microfone, em blocos de 5 ms, gerado só enquanto
 // alguma chave está ligada. As teclas 1 a 8 ligam e desligam a chave do emissor de mesmo número na lista, e M liga e desliga o mudo. --mic-todos (pede --mic-tom)
 // liga a chave de todo emissor que aparecer, para o smoke sem teclado. A chave nasce desligada: sem tecla nem --mic-todos nenhum pacote de canal 2 sai.
+// Etapa 4, parte 2 (microfone real): `mics` lista os microfones ativos (identificador, formato do mix, * = entrada padrão do sistema). --mic [id] captura o microfone
+// de verdade (o do sistema, seguido se mudar, sem id), exclusivo com --mic-tom e --mic-todos. O microfone só é aberto enquanto alguma chave (teclas 1 a 8) estiver ligada
+// e fecha quando a última desliga; M liga o mudo. O id, se houver, é o argumento seguinte que não começa com "--": ponha a porta e a saída antes de --mic.
+// O formato (48000 Hz, 2 canais, float) é pedido ao Windows, que converte; não há reamostrador nem downmix aqui. Volume, mudo e dispositivo padrão nunca são alterados.
 
 Console.OutputEncoding = System.Text.Encoding.UTF8;
 
@@ -25,10 +30,19 @@ var maxSeconds = 0;
 var targetMs = JitterBuffer.DefaultTargetMs;
 var micTone = 0.0;
 var micAll = args.Contains("--mic-todos");
+var micReal = false;
+string? micDevice = null;
 var positionalList = new List<string>();
 for (var i = 0; i < args.Length; i++)
 {
     if (args[i] == "--sem-audio" || args[i] == "--mic-todos") continue;
+    if (args[i] == "--mic")
+    {
+        micReal = true;
+        if (i + 1 < args.Length && !args[i + 1].StartsWith("--", StringComparison.Ordinal)) micDevice = args[++i];
+        continue;
+    }
+
     if (args[i] == "--mic-tom" && i + 1 < args.Length && double.TryParse(args[i + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out micTone) && micTone is >= 20 and <= 20000)
     {
         i++;
@@ -56,10 +70,25 @@ if (positional.Length > 0 && positional[0] == "list")
     return 0;
 }
 
-var port = PacketHeader.DefaultPort;
-if (positional.Length > 0 && (!int.TryParse(positional[0], out port) || port is < 1 or > 65535) || positional.Length > 2 || micAll && micTone == 0)
+if (positional.Length > 0 && positional[0] == "mics")
 {
-    Console.WriteLine($"uso: ReceiverTest list | ReceiverTest [porta] [identificador da saída] [--sem-audio] [--segundos N] [--alvo-ms N (de {JitterBuffer.MinTargetMs} a {JitterBuffer.MaxTargetMs})] [--mic-tom HZ (de 20 a 20000)] [--mic-todos (pede --mic-tom)]");
+    var defaultMic = MicrophoneDeviceInfo.DefaultId();
+    var mics = MicrophoneDeviceInfo.ListActive();
+    foreach (var mic in mics)
+    {
+        Console.WriteLine($"{(mic.Id == defaultMic ? "* " : "  ")}{mic.Name}");
+        Console.WriteLine($"    identificador: {mic.Id}");
+        Console.WriteLine($"    formato do mix: {mic.MixFormat}");
+    }
+
+    Console.WriteLine(mics.Count == 0 ? "(nenhum microfone ativo)" : "(* = entrada padrão do sistema)");
+    return 0;
+}
+
+var port = PacketHeader.DefaultPort;
+if (positional.Length > 0 && (!int.TryParse(positional[0], out port) || port is < 1 or > 65535) || positional.Length > 2 || micAll && micTone == 0 || micReal && micTone > 0)
+{
+    Console.WriteLine($"uso: ReceiverTest list | ReceiverTest mics | ReceiverTest [porta] [identificador da saída] [--sem-audio] [--segundos N] [--alvo-ms N (de {JitterBuffer.MinTargetMs} a {JitterBuffer.MaxTargetMs})] [--mic-tom HZ (de 20 a 20000)] [--mic-todos (pede --mic-tom)] [--mic [id] (exclusivo com --mic-tom)]");
     return 2;
 }
 
@@ -121,6 +150,14 @@ using var _ = receiver;
 using var __ = output;
 receiver.PacketReceived += (SenderKey key, in PacketHeader header, ReadOnlySpan<byte> payload, long now) => registry.Push(key, header, payload, now);
 var micReturn = new MicrophoneReturn(registry, receiver.SendTo);
+MicrophoneController? micController = null;
+if (micReal)
+{
+    micController = new MicrophoneController(registry, micReturn, micDevice);
+    micController.Log += message => Console.WriteLine($"[microfone] {message}");
+    Console.WriteLine($"microfone real: {(micDevice is null ? "entrada padrão do sistema, seguida se mudar" : $"dispositivo fixo {micDevice}")}; aberto só com alguma chave ligada (teclas 1 a 8), M liga o mudo");
+}
+
 Thread? micThread = null;
 if (micTone > 0)
 {
@@ -199,6 +236,7 @@ var start = Stopwatch.GetTimestamp();
 output?.Start();
 puller?.Start();
 receiver.Start();
+micController?.Start();
 micThread?.Start();
 keyThread?.Start();
 
@@ -225,7 +263,8 @@ for (var t = 1; ; t++)
     receivedTotal += receivedNow;
     Console.WriteLine($"t={t} s: emissores {statuses.Length}, recebidos {receivedNow} (total {receivedTotal}), inválidos {receiver.InvalidPackets}, rejeitados {registry.Rejected}, microfone {registry.IgnoredChannel}, ecos {receiver.EchosSent}, ganho do limitador {mixer.Gain:F3}");
     var micTargets = registry.Entries.Where(e => e.Microphone.Enabled).Select(e => $"{Format(e.Key)} ({e.Microphone.Sent} pacotes)").ToArray();
-    Console.WriteLine($"    microfone: {(micReturn.Muted ? "MUDO" : micReturn.IsSending ? "ENVIANDO" : "parado")}, nível pico {micReturn.Level.Peak:F2}, chave ligada para: {(micTargets.Length == 0 ? "ninguém" : string.Join(", ", micTargets))}");
+    var capture = micController is null ? "" : $", captura {(micController.IsOpen ? $"aberta ({micController.DeviceName})" : "fechada")}";
+    Console.WriteLine($"    microfone: {(micReturn.Muted ? "MUDO" : micReturn.IsSending ? "ENVIANDO" : "parado")}{capture}, nível pico {micReturn.Level.Peak:F2}, chave ligada para: {(micTargets.Length == 0 ? "ninguém" : string.Join(", ", micTargets))}");
     for (var k = 0; k < statuses.Length; k++)
     {
         var s = statuses[k];
@@ -240,6 +279,7 @@ var clockSeconds = (Stopwatch.GetTimestamp() - start) / (double)Stopwatch.Freque
 cancel.Cancel();
 puller?.Join(1000);
 micThread?.Join(1000);
+micController?.Dispose(); // fecha o microfone antes do soquete: a captura não pode escrever num receptor já fechado
 receiver.Dispose();
 foreach (var s in registry.GetSnapshots(Stopwatch.GetTimestamp(), 0)) history[s.Key] = s.Snapshot;
 
@@ -247,6 +287,7 @@ Console.WriteLine("--- resumo ---");
 Console.WriteLine($"duração: {clockSeconds:F2} s, emissores criados {registry.Created}, expirados {registry.Expired}, rejeitados (9º em diante) {registry.Rejected}, microfone ignorado {registry.IgnoredChannel}, inválidos {receiver.InvalidPackets}, erros de recepção {receiver.ReceiveErrors}, quadros limitados {mixer.LimitedFrames}");
 Console.WriteLine($"controle: ecos enviados {receiver.EchosSent}, ecos descartados pelo limite {echoResponder.Throttled}, controle inválido {echoResponder.Invalid}, erros de envio do eco {receiver.EchoErrors}; pings de emissor registrado {registry.ControlPings}, de desconhecido {registry.ControlUnknownSender}");
 Console.WriteLine($"microfone de retorno (canal 2): pacotes enviados {receiver.DatagramsSent}, erros de envio {receiver.SendErrors}, mudo {(micReturn.Muted ? "ligado" : "desligado")}; por emissor ainda na lista: {(registry.Entries.Length == 0 ? "nenhum" : string.Join(", ", registry.Entries.Select(e => $"{Format(e.Key)} enviou {e.Microphone.Sent}")))}");
+if (micController is not null) Console.WriteLine($"microfone real: aberturas {micController.Opens}, falhas seguidas no fim {micController.Failures}, captura {(micController.IsOpen ? "ainda aberta" : "fechada")}");
 foreach (var (key, p) in history)
 {
     var expected = p.Received + p.Lost;
