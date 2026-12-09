@@ -38,6 +38,9 @@ public sealed class MicrophoneCapture : IDisposable
 
     public string DeviceId => _device.ID;
 
+    /// <summary>Latência que o NAudio informa para a captura (<c>WasapiRecorder.LatencyMilliseconds</c>): em modo padrão é o tamanho do buffer configurado, e não um atraso medido. Zero antes do <see cref="Start"/>.</summary>
+    public int LatencyMilliseconds => _recorder.LatencyMilliseconds;
+
     /// <summary>Entrada padrão do sistema (papel Console) quando <paramref name="deviceId"/> é nulo, ou a entrada com esse identificador.</summary>
     public static MicrophoneCapture Create(string? deviceId = null)
     {
