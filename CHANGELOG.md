@@ -2,6 +2,17 @@
 
 ## [Não lançado]
 
+Etapa 4, parte 2: captura do microfone no PC, lista de microfones, saída do retorno no "CABLE Input" com anti-laço e detecção do VB-Cable. Escrito sem abrir microfone nem saída: o que depende de dispositivo real está como "não verificado" e no roteiro M1 a M7 de `docs/etapa-4-resultados.md`. Botão, foco da janela e indicador visual são da Etapa 6; chamada real, eco, laço medido e latência são da parte 3.
+
+### Adicionado (parte 2)
+- Core: `VirtualCable` (acha o "CABLE Input" nas saídas e o "CABLE Output" nas entradas por trecho do nome, nunca o `CABLE In 16ch`; recusa o retorno se o "CABLE Input" for a saída padrão em qualquer dos três papéis; página oficial `https://vb-audio.com/Cable/` e texto de uma frase, sem instalador) e `MicrophoneCapturePolicy` (abre só com chave ligada, fecha na hora que a última desliga, falha de abertura sem temporizador de nova tentativa).
+- Audio: `MicrophoneCapture` (`WasapiRecorderBuilder`, modo compartilhado, float 48000 Hz estéreo pedido ao Windows; `WasapiCapture` está obsoleta no NAudio 3.3.0), `MicrophoneController` (thread própria, ligada a `AnyMicrophoneEnabledChanged` e a `MicrophoneReturn.Write`), `MicrophoneReturnPlayback` (saída no "CABLE Input" por id fixo, reaproveitando `AudioOutput`), `MicrophoneDeviceInfo` e `AudioEndpoints`.
+- `tools/ReceiverTest`: `mics` e `--mic [id]`. `tools/SenderTest`: `--mic` e `--mic-alvo-ms N`.
+- Testes: 367 para 407.
+
+### Alterado (parte 2)
+- Audio: `DefaultOutputWatcher` avisa de qualquer fluxo e papel e da remoção de dispositivo. `AudioOutput` aceita um predicado `canOpen` consultado antes de cada abertura. Network: `UdpAudioSender` aceita `microphoneTargetMs` (padrão 20).
+
 Etapa 4, parte 1: microfone de retorno no Core e na rede, ainda sem microfone real nem dispositivo de áudio (captura, saída no "CABLE Input" e VB-Cable são da parte 2).
 
 ### Adicionado
