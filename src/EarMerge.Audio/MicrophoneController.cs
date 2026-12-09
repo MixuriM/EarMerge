@@ -100,6 +100,18 @@ public sealed class MicrophoneController : IDisposable
         var policy = new MicrophoneCapturePolicy(Stopwatch.Frequency);
         WaitHandle[] handles = [_signal, _quit.WaitHandle];
         var waitMs = Timeout.Infinite;
+        try
+        {
+            RunLoop(policy, handles, ref waitMs);
+        }
+        finally
+        {
+            Close("encerrando"); // se o Dispose desistiu de esperar a abertura, quem abriu é quem fecha: o indicador do Windows não pode ficar aceso
+        }
+    }
+
+    private void RunLoop(MicrophoneCapturePolicy policy, WaitHandle[] handles, ref int waitMs)
+    {
         while (WaitHandle.WaitAny(handles, waitMs) != 1)
         {
             if (_quit.IsSet) return; // com os dois sinais ligados o WaitAny devolve o primeiro: não abrir o microfone no meio do Dispose
@@ -220,9 +232,8 @@ public sealed class MicrophoneController : IDisposable
         _registry.AnyMicrophoneEnabledChanged -= Wake;
         _watcher?.Dispose();
         _quit.Set();
-        if (_started != 0 && !_worker.Join(TimeSpan.FromSeconds(3))) return; // worker preso na abertura: não descartar o que ele ainda usa
-        Interlocked.Exchange(ref _capture, null)?.Dispose();
-        _deviceName = null;
+        if (_worker.IsAlive && !_worker.Join(TimeSpan.FromSeconds(3))) return; // worker preso na abertura: ele mesmo fecha ao sair (finally do Run)
+        Close("encerrando");
         // _signal e _quit ficam sem Dispose de propósito: um aviso atrasado do registro ou do Windows ainda pode chamar Wake, e lançar lá derrubaria a thread de recepção.
     }
 }
