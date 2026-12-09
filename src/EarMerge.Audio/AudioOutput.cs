@@ -21,6 +21,7 @@ public sealed class AudioOutput : IDisposable
     private readonly PcmFill _fill;
     private readonly Action _beforeReopen;
     private readonly string? _deviceId;
+    private readonly Func<bool>? _canOpen;
     private readonly AutoResetEvent _signal = new(false);
     private readonly ManualResetEventSlim _quit = new();
     private readonly Thread _worker;
@@ -37,8 +38,10 @@ public sealed class AudioOutput : IDisposable
     /// <param name="fill">Preenche o áudio (o mixer).</param>
     /// <param name="beforeReopen">Chamado com o player novo já aberto e imediatamente antes de ele começar a ler: reiniciar os jitter buffers.</param>
     /// <param name="deviceId">Identificador do dispositivo fixo, ou nulo para seguir a saída padrão.</param>
-    public AudioOutput(PcmFill fill, Action beforeReopen, string? deviceId = null)
+    /// <param name="canOpen">Se informado, é consultado antes de cada abertura; falso recusa (a saída fica em NoOutput). Para o anti-laço do "CABLE Input".</param>
+    public AudioOutput(PcmFill fill, Action beforeReopen, string? deviceId = null, Func<bool>? canOpen = null)
     {
+        _canOpen = canOpen;
         _fill = fill;
         _beforeReopen = beforeReopen;
         _deviceId = deviceId;
@@ -140,6 +143,7 @@ public sealed class AudioOutput : IDisposable
 
         try
         {
+            if (_canOpen is not null && !_canOpen()) throw new InvalidOperationException("abertura recusada (anti-laço)");
             var player = PcmPlayer.Create(_fill, Meter, _deviceId);
             player.Stopped += error => OnStopped(player, error);
             Volatile.Write(ref _player, player);
