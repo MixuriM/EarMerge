@@ -136,7 +136,7 @@ public sealed class MicrophoneReturnPlayback : IDisposable
 
         CloseOutput();
         var output = new AudioOutput(Fill, _microphone.Restart, input.Id);
-        output.StateChanged += (state, message) => Emit($"[retorno] {state}: {message}");
+        output.StateChanged += (state, message) => Emit($"saída {state}: {message}");
         _outputId = input.Id;
         Volatile.Write(ref _output, output);
         output.Start();
@@ -157,7 +157,7 @@ public sealed class MicrophoneReturnPlayback : IDisposable
         }
 
         lock (_levelGate) _level = default;
-        Emit("[retorno] saída no CABLE Input fechada");
+        Emit("saída no CABLE Input fechada");
     }
 
     // Thread do WASAPI (AudioOutput). Sem alocação.

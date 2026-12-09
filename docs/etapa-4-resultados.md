@@ -89,3 +89,158 @@ Uma por vez, `git restore` depois (árvore limpa conferida):
 - Ler o buffer do emissor: `UdpAudioSender.Microphone.Read(destino, Stopwatch.GetTimestamp())` na thread da saída do `CABLE Input`; ele devolve silêncio quando não há áudio.
 - O `JitterBuffer` do microfone nunca é reiniciado pelo `UdpAudioSender`; chamar `Microphone.Restart()` ao reabrir a saída, como o `RestartAll` faz no receptor.
 - Linhas para o cofre (Marcos registra, o cofre é só leitura para o Claude): Arquitetura, D5 da Etapa 3 reaberta (ping de chave desconhecida cria entrada Idle); Etapa 4, itens 4.1 (conversão, medidor, mudo), 4.2 (todos menos o indicador visual, que é da Etapa 6) e 4.3 (canal 2 só do destino e jitter buffer de 20 ms) feitos no Core e na rede; Riscos, o ping sem pareamento e os 8 lugares.
+
+# Etapa 4, parte 2: captura do microfone e saída no CABLE Input
+
+Data: 09/12/2026. Máquina: `Notebook-Marcos`. Windows 10.0.26300. Driver de áudio: Realtek High Definition Audio 6.0.9500.1 (lido no Windows). **Nenhum microfone nem saída foi aberto** e o `SenderTest` não foi rodado: só `ReceiverTest mics`, `ReceiverTest list`, o smoke local `--sem-audio --mic-tom` da parte 1 e as recusas de uso. Tudo o que depende de dispositivo real está em "Não verificado" e no roteiro M1 a M7, que é do Marcos.
+
+## O que foi entregue (parte 2)
+
+| Item do plano | Situação | Arquivos |
+|---|---|---|
+| 4.1 Captura do microfone no PC, modo compartilhado | feito no código, **não verificado em microfone real** | `MicrophoneCapture.cs` |
+| 4.1 Listar microfones, com o do sistema como padrão | feito e rodado (`ReceiverTest mics`) | `MicrophoneDeviceInfo.cs`, `AudioEndpoints.cs` |
+| 4.1 Reagir à entrada e saída de dispositivos | feito no código (observador + política), **não verificado** | `MicrophoneController.cs`, `DefaultOutputWatcher.cs`, `MicrophoneCapturePolicy.cs` |
+| 4.2 Sem chave ligada o microfone não é capturado | feito no código e na política (testada); **não verificado com o indicador do Windows** (M4) | `MicrophoneController.cs`, `MicrophoneCapturePolicy.cs` |
+| 4.2 Indicador visível | continua só a linha por segundo; a interface é da Etapa 6 | `tools/ReceiverTest` |
+| 4.3 Localizar o "CABLE Input" por trecho do nome | feito e testado; `list` mostra os nomes reais desta máquina | `VirtualCable.cs`, `VirtualCableTests.cs` |
+| 4.3 Saída compartilhada no "CABLE Input", latência de 20 a 30 ms | feito no código: reaproveita `AudioOutput` e `PcmPlayer` com id fixo (30 ms pedidos); **latência efetiva não verificada** | `MicrophoneReturnPlayback.cs` |
+| 4.3 Nunca o padrão; recusar se o "CABLE Input" for o padrão | feito e testado no Core (três papéis); **não verificado com o Windows** (M6) | `VirtualCable.cs`, `MicrophoneReturnPlayback.cs`, `DefaultOutputWatcher.cs` |
+| 4.4 Função que informa se Input e Output existem | feito e testado (`VirtualCable.Scan`) | `VirtualCable.cs` |
+| 4.4 Página oficial e texto de uma frase | feito (constantes); o console não abre o navegador | `VirtualCable.cs` |
+| 4.4 Botão "Ativar microfone", rechecar ao voltar o foco, instruções finais | **Etapa 6** (interface) | |
+| Chamada real, eco, laço medido, latência | **parte 3** | |
+
+## Escolhas e decisões implementadas
+
+- **API de captura (D1, D2):** `WasapiRecorderBuilder` (`WithDevice`, `WithSharedMode`, `WithEventSync`, `WithFormat` float 48000 Hz estéreo). Fontes: `Docs/WasapiRecorder.md` do NAudio v3.3.0 (via Context7: "in shared mode engine converts format you request via `WithFormat`") e o XML do pacote restaurado (`WithFormat`: "In shared mode with AutoConvertPcm, the engine will convert to this format"). `WasapiCapture` está obsoleta no 3.3.0: uma sonda de compilação fora do repositório deu `CS0618` ("Use WasapiRecorderBuilder create a WasapiRecorder instead"). O Windows converte; não há reamostrador nem downmix. Se o microfone não aceitar o formato, a abertura falha com mensagem, conta como falha e o app segue.
+- **Microfone padrão:** papel Console da entrada, ou um id fixo.
+- **Política de abertura (`MicrophoneCapturePolicy`, Core):** abre só com chave ligada e fecha na hora que a última desliga. Falha de abertura não tem temporizador: só o aviso do Windows ou desligar e ligar a chave liberam outra tentativa, nunca antes de 500 ms da falha. Captura que para sozinha depois de 2000 ms de vida reabre depois de 500 ms; antes disso conta como falha. **Os 500 ms e os 2000 ms são escolha minha, sem medição.**
+- **Thread:** o laço do `MicrophoneController` é o único que abre e fecha o dispositivo. Os avisos do registro e do Windows só sinalizam e o laço relê `AnyMicrophoneEnabled` (aviso fora de ordem ou repetido dá o mesmo resultado). O `Dispose` espera até 3 s. Com a entrada padrão, uma mudança do padrão fecha e reabre no novo.
+- **Silêncio sinalizado pelo Windows:** quando o buffer vem marcado como silencioso o conteúdo não vale, então entram zeros do mesmo tamanho e o tempo segue contínuo.
+- **Saída do retorno (D5, D7):** `MicrophoneReturnPlayback` relê saídas, entradas e os três papéis padrão a cada aviso e pede a decisão a `VirtualCable.Decide`. `Play` abre `AudioOutput` com o id fixo do "CABLE Input" e `Microphone.Restart` antes de cada abertura; `RefusedLoop` e `NoCable` fecham a saída. **Falha ao ler os dispositivos fecha a saída** ("não sei" nunca vira "sem padrão"); só o erro "elemento não encontrado" (0x80070490) vira "sem padrão neste papel".
+- **`DefaultOutputWatcher`:** agora avisa de qualquer fluxo e papel e também de remoção de dispositivo (antes só saída Multimedia, chegada e mudança de estado). Os outros consumidores (`AudioOutput`, `OutputMuteGuard`) releem o estado e ignoram o aviso que não lhes diz respeito; o guarda já era chamado em qualquer mudança de estado. O nome da classe não mudou.
+- **`UdpAudioSender`:** terceiro parâmetro opcional `microphoneTargetMs` (padrão 20, de 5 a 200) para o `--mic-alvo-ms`.
+- **Conflito entre o cofre e o prompt:** o item 4.1 do cofre cita `WasapiCapture` (obsoleta); foi usada a `WasapiRecorder`. O item 4.4 do cofre fala em "abrir a página ou o instalador oficial": o código só aponta a página oficial (`https://vb-audio.com/Cable/`), conforme o `CLAUDE.md`; nenhum instalador é baixado, embutido ou executado.
+
+## Testes
+
+| | Total | Observação |
+|---|---|---|
+| Antes (linha base na `develop`) | 367 | 0 avisos, 0 erros |
+| Depois | 407 | +40: 18 em `VirtualCableTests`, 17 em `MicrophoneCapturePolicyTests`, 5 em `MicrophoneNetworkTests` |
+
+A sonda de alocação da parte 1 (`MicrophoneReturnTests.Zero_alocacao_por_bloco_em_regime_com_oito_emissores_ligados`) falhou uma vez numa rodada completa e passou em seguida isolada e em mais três rodadas completas; o comentário do `AllocationProbe` já registra essa instabilidade (causa provável, não provada). O `MicrophoneController` e o `MicrophoneReturnPlayback` não têm teste automatizado porque dependem do Windows e o projeto de testes é `net10.0`: o que é decisão foi para o Core e está testado, o resto é do roteiro abaixo.
+
+## Rodado nesta máquina
+
+- `ReceiverTest mics`: `CABLE Output (VB-Audio Virtual Cable)` (48000 Hz, 2 canais, 32 bits) e `* Grupo de microfones (Realtek(R) Audio)` (48000 Hz, 2 canais, 32 bits, entrada padrão).
+- `ReceiverTest list`: `* Alto-falantes (Realtek(R) Audio)`, `CABLE In 16ch (VB-Audio Virtual Cable)` e `CABLE Input (VB-Audio Virtual Cable)`, os três a 48000 Hz, 2 canais, 32 bits IeeeFloat. O `CABLE In 16ch` e o `CABLE Input` convivem aqui, que é o caso do D6.
+- Smoke da parte 1 (`ReceiverTest 45601 --sem-audio --segundos 12 --mic-tom 440 --mic-todos` com `FakeSender 127.0.0.1 45601 --segundos 10`): canal 2 com 1991 pacotes recebidos, 0 perdidos pela sequência, 0 descartados, 0 esvaziamentos. Nada quebrou.
+- Recusas de uso: `ReceiverTest --mic --mic-tom 440` (código 2) e `SenderTest` com `--mic-alvo-ms` sem IP, com `--restaurar --mic` e com `--mic-alvo-ms 3` imprimem o uso sem abrir dispositivo.
+
+## Não verificado
+
+Tudo que exige microfone ou saída reais: captura em microfone real (mono, 44100 Hz, 16 bits, Bluetooth), conversão feita pelo Windows, indicador de microfone em uso apagando, acesso negado pela privacidade, remoção e troca do microfone, latência efetiva da saída no "CABLE Input" contra os 20 a 30 ms pedidos, o anti-laço contra o Windows de verdade, blocos em rajada da captura real contra o alvo de 20 ms, tempo de reação do observador, teclas 1 a 8 e M num teclado real, se o `Dispose` da `WasapiRecorder` espera a thread de captura terminar, o filtro do canal 2 com pacotes de outro computador, tráfego real entre as máquinas.
+
+## Roteiro do Marcos (M1 a M7)
+
+Vale para as duas máquinas: na `develop` depois do merge, `git pull` e `dotnet build EarMerge.sln -c Release` (0 avisos, 0 erros). O PC é o receptor (microfone real) e o notebook é o emissor (VB-Cable). Regra de firewall `EarMerge UDP 45555` nas duas. Nunca rode o receptor com áudio na mesma máquina do emissor. **Use fone no notebook nos testes que tocam o retorno:** o microfone do PC pode captar o som do notebook e formar realimentação acústica, que não é problema de código. Para cada teste anote data, máquina, versão do Windows e driver de áudio.
+
+Comandos (na raiz do repo; `<ip do PC>` é o IPv4 do PC):
+
+- PC: `dotnet tools\ReceiverTest\bin\Release\net10.0-windows10.0.19041.0\ReceiverTest.dll 45555 --sem-audio --mic`
+- Notebook: `dotnet tools\SenderTest\bin\Release\net10.0-windows10.0.19041.0\SenderTest.dll <ip do PC> 45555 --sem-mudo --mic --segundos 120`
+
+No receptor, as teclas 1 a 8 ligam e desligam a chave do emissor de mesmo número na lista e M liga o mudo. A chave nasce desligada: sem apertar `1` nada chega ao notebook e o microfone nem é aberto.
+
+**Aviso de laço que o código não detecta:** "Escutar este dispositivo" no "CABLE Output" com o "CABLE Input" escolhido como reprodução, e o "CABLE Input" escolhido como alto-falante dentro de um aplicativo (Meet, Teams). O código só recusa o "CABLE Input" como dispositivo padrão do Windows. Em "Escutar este dispositivo" escolha os alto-falantes ou o fone, nunca o "CABLE Input", e desligue a opção no fim.
+
+### M1 Listar microfones no PC
+
+1. No PC: `dotnet tools\ReceiverTest\bin\Release\net10.0-windows10.0.19041.0\ReceiverTest.dll mics`
+2. Esperado: um bloco por microfone ativo (nome, identificador, formato do mix) e `*` no padrão do sistema.
+
+| Data | Máquina | Windows | Driver | Microfones listados (nome, formato do mix) | `*` está no padrão do Windows? | Observações |
+|---|---|---|---|---|---|---|
+| | | | | | | |
+
+### M2 Microfone real do PC até o "CABLE Input" do notebook
+
+1. Notebook, antes: abra Configurações, Sistema, Som, Entrada, e escolha o "CABLE Output" para ver a barra de nível; ou use uma chamada de teste com o "CABLE Output" como microfone. Se usar "Escutar este dispositivo", veja o aviso acima.
+2. PC: o comando do receptor acima. Notebook: o comando do emissor acima (com `--sem-mudo` nesta primeira vez).
+3. Aperte `1` no PC e fale por 30 s.
+4. Esperado no PC: `[microfone] microfone aberto: <nome>` só depois da tecla, e `microfone: ENVIANDO, captura aberta (<nome>)`. No notebook: `[retorno] VB-Cable: ... decisão Play` e `[retorno] saída Playing: CABLE Input ..., latência efetiva N ms`, e a linha `retorno:` por segundo com nível pico acima de 0 quando você fala.
+5. Aperte `1` de novo no PC, espere 10 s e termine com Ctrl+C nos dois (primeiro o notebook).
+6. Variação M2b: repita 30 s sem `--sem-mudo` no notebook: o retorno deve seguir tocando, e no fim deve aparecer o restauro do mudo (`[mudo]`).
+
+| Data | Máquinas | Windows | Driver | Microfone aberto (nome) | Linha de abertura (texto exato; se falhou, a mensagem inteira) | Latência efetiva (ms) | Nível pico ao falar | Voz no "CABLE Output" (sim, não, entrecortada) | Esvaziamentos / transbordamentos / perdidos / atraso do buffer (resumo) | M2b |
+|---|---|---|---|---|---|---|---|---|---|---|
+| | | | | | | | | | | |
+
+### M3 Teclas 1 a 8 e M com teclado real
+
+1. Com o M2 rodando, abra um segundo emissor no PC: `dotnet tools\FakeSender\bin\Release\net10.0\FakeSender.dll 127.0.0.1 45555 --so-controle --segundos 180`. Ele aparece como `[2]` ou `[1]`, conforme a ordem de chegada.
+2. Aperte `1`, de novo `1`, depois `2`, depois `3` (não existe) e depois `M` duas vezes, olhando o console do PC.
+3. Esperado: `[tecla 1] microfone para <ip:porta>: LIGADO` e depois `desligado`; `[tecla 3] não há emissor 3 na lista`; `[M] mudo do microfone: LIGADO` e `desligado`; com M ligado a linha por segundo diz `MUDO` e o nível continua medindo, e o notebook para de receber.
+
+| Data | Máquina | Teclas apertadas e mensagem de cada uma | Ordem dos emissores na lista | Com M ligado: linha por segundo, nível, o que o notebook mostrou | Observações |
+|---|---|---|---|---|---|
+| | | | | | |
+
+### M4 Chave desligada: o indicador de microfone em uso do Windows apaga
+
+1. PC, com o receptor rodando e nenhuma chave ligada: o ícone de microfone em uso da bandeja do Windows **não** deve aparecer (Configurações, Privacidade e segurança, Microfone, mostra o último acesso).
+2. Aperte `1`: o ícone aparece e sai `microfone aberto`.
+3. Aperte `1` de novo: o ícone apaga e sai `[microfone] microfone fechado: nenhuma chave de microfone ligada`. Anote quantos segundos levou, de olho.
+4. Variação M4b (expiração): ligue a chave, depois dê Ctrl+C no emissor do notebook. Em cerca de 10 s o emissor expira e o microfone deve fechar sozinho com a mesma mensagem.
+
+| Data | Máquina | Windows | Driver | Ícone sem chave | Ícone com chave | Tempo até apagar (s) | M4b: fechou sozinho em quantos s | Observações |
+|---|---|---|---|---|---|---|---|---|
+| | | | | | | | | |
+
+### M5 Desconectar e reconectar o microfone
+
+1. Receptor com `--mic` (sem id), chave `1` ligada e microfone abrindo. Use um microfone removível (USB ou Bluetooth) como padrão do Windows.
+2. Desconecte. Esperado: `[microfone] microfone fechado: a captura parou ...` e, se tentar reabrir, `sem microfone: ...` **sem repetir em rajada**. Anote as mensagens e quantas vezes cada uma saiu.
+3. Reconecte. Esperado: `microfone aberto` de novo, sem reiniciar o receptor. Anote quantos segundos levou.
+4. M5b: com o microfone aberto, troque o microfone padrão em Configurações, Sistema, Som, Entrada. Esperado: `fechado: o microfone padrão mudou` e `aberto: <novo>`.
+5. M5c (opcional): com a chave ligada, desligue Configurações, Privacidade e segurança, Microfone, Acesso ao microfone. **O que acontece não é conhecido**: anote as mensagens e o nível. Religue o acesso no fim.
+
+| Data | Máquina | Microfone usado | Desconectar: mensagens (texto exato) e quantas vezes cada uma saiu | Reconectar: voltou sozinho, em quantos s | M5b | M5c | Observações |
+|---|---|---|---|---|---|---|---|
+| | | | | | | | |
+
+### M6 "CABLE Input" como padrão: o retorno recusa
+
+1. Notebook, com o M2 tocando (use `--sem-mudo`). Abra o painel de som clássico (`mmsys.cpl`), aba Reprodução, clique com o botão direito no "CABLE Input" e escolha "Definir como Dispositivo de Comunicação Padrão".
+2. Esperado em até cerca de 1 s: linha com `decisão RefusedLoop` e o texto "O CABLE Input é um dispositivo padrão de reprodução do Windows: o retorno do microfone foi recusado ...", `saída no CABLE Input fechada`, e na linha por segundo `saída fechada`.
+3. Devolva o padrão de comunicação aos alto-falantes. Esperado: `decisão Play` e `saída Playing` de novo. Repita com "Definir como Dispositivo Padrão" (papéis Console e Multimedia), **e restaure os alto-falantes no fim**: com o "CABLE Input" padrão o som do notebook some.
+4. M6b: pare o emissor, deixe o "CABLE Input" como padrão e inicie o emissor com `--mic`: deve recusar já na partida. Restaure os alto-falantes depois.
+
+| Data | Máquina | Windows | Papel testado (Comunicação, Padrão) | Texto exato da recusa | Tempo até recusar (s) | Voltou a tocar ao restaurar (sim, não, em quantos s) | M6b | Observações |
+|---|---|---|---|---|---|---|---|---|
+| | | | | | | | | |
+
+### M7 Esvaziamentos do buffer com `--mic-alvo-ms` 20, 40 e 60 em Wi-Fi
+
+1. Notebook no Wi-Fi, PC no cabo (ou como estiver; anote). No PC: o comando do receptor acima, que fica rodando. O microfone pode ficar em silêncio, porque os blocos saem do mesmo jeito.
+2. Notebook, três rodadas de 3 minutos, uma por alvo: `dotnet tools\SenderTest\bin\Release\net10.0-windows10.0.19041.0\SenderTest.dll <ip do PC> 45555 --sem-mudo --mic --mic-alvo-ms 20 --segundos 180`, depois `--mic-alvo-ms 40` e `--mic-alvo-ms 60`.
+3. A cada rodada espere 12 s (o emissor antigo expira da lista), inicie o emissor novo, aperte `1` no PC assim que ele aparecer e deixe rodar.
+4. Anote a linha `retorno do microfone (canal 2, alvo N ms)` do resumo. Se ouviu cortes no "CABLE Output", anote quando.
+
+| Data | Rede (Wi-Fi 5 GHz, 2,4 GHz, cabo) | `--mic-alvo-ms` | Pacotes aceitos | Perdidos | Fora de ordem | Atrasados | Esvaziamentos | Transbordamentos | Atraso do buffer (ms) | Cortes ouvidos (sim, não, quando) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| | | 20 | | | | | | | | |
+| | | 40 | | | | | | | | |
+| | | 60 | | | | | | | | |
+
+## Linhas para o Marcos registrar no cofre
+
+- **Etapa 4, 4.1:** captura feita no código com `WasapiRecorder` (a `WasapiCapture` está obsoleta no NAudio 3.3.0), modo compartilhado, formato float 48000 Hz estéreo pedido ao Windows; lista de microfones (`ReceiverTest mics`) feita e rodada; reação a entrada e saída feita no código. Não verificado em microfone real.
+- **Etapa 4, 4.2:** microfone só aberto com chave ligada e fechado quando a última desliga (`MicrophoneController` e `MicrophoneCapturePolicy`). Não verificado com o indicador do Windows (M4). Indicador visual continua na Etapa 6.
+- **Etapa 4, 4.3:** "CABLE Input" achado por trecho do nome (nunca o `CABLE In 16ch`), saída por id fixo, três papéis padrão observados, recusa se for padrão e volta quando deixa de ser. Latência pedida de 30 ms; efetiva não verificada.
+- **Etapa 4, 4.4:** função de detecção feita (`VirtualCable.Scan`); a página oficial é só uma constante. Botão, foco e instruções finais ficam na Etapa 6.
+- **Arquitetura:** `DefaultOutputWatcher` agora avisa de qualquer fluxo e papel; anti-laço falha para o lado seguro (sem saber o estado, não toca); política de abertura sem temporizador de nova tentativa.
+- **Riscos:** o anti-laço não cobre "Escutar este dispositivo" no "CABLE Output" com o "CABLE Input" como reprodução, nem o "CABLE Input" como alto-falante dentro de um app; microfone do PC pode captar o som do notebook (realimentação acústica); 500 ms e 2000 ms da política são escolha sem medição.
+- **`Testes Opcionais Pendentes` e `Como Fazer os Testes`:** M1 a M7 acima. O cofre é só leitura para o Claude: o Marcos decide se quer que eu edite as notas.
