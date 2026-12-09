@@ -250,3 +250,173 @@ No receptor, as teclas 1 a 8 ligam e desligam a chave do emissor de mesmo númer
 - **Arquitetura:** `DefaultOutputWatcher` agora avisa de qualquer fluxo e papel; anti-laço falha para o lado seguro (sem saber o estado, não toca); política de abertura sem temporizador de nova tentativa.
 - **Riscos:** o anti-laço não cobre "Escutar este dispositivo" no "CABLE Output" com o "CABLE Input" como reprodução, nem o "CABLE Input" como alto-falante dentro de um app; microfone do PC pode captar o som do notebook (realimentação acústica); 500 ms e 2000 ms da política são escolha sem medição.
 - **`Testes Opcionais Pendentes` e `Como Fazer os Testes`:** M1 a M7 acima. O cofre é só leitura para o Claude: o Marcos decide se quer que eu edite as notas.
+
+# Etapa 4, parte 3: roteiro da chamada real
+
+Data: 09/12/2026. Máquina de preparação: `Notebook-Marcos`, Windows 10.0.26300. **Esta seção é só roteiro: nenhum microfone, saída, chamada nem `SenderTest` foi aberto ao prepará-la, e nenhum número abaixo é resultado.** Todas as tabelas ficam em branco para o Marcos. Cobre os itens 4.5 (laço e eco) e 4.6 (latência da voz) e a parte de chamada de "Testes e verificação" da nota da Etapa 4. Só vale depois de M1 a M7 (as tabelas M1 a M7 acima seguem em branco em 09/12/2026).
+
+## O que o app já informa da latência e o que falta (D2)
+
+A latência da voz é uma **estimativa por soma de componentes**: o PC e o notebook não têm relógio comum, então nada aqui mede o atraso de ponta a ponta.
+
+| Componente | De onde sai | Situação |
+|---|---|---|
+| Captura no PC | `ReceiverTest`: linha `[microfone] microfone aberto: <nome>, latência informada pelo NAudio N ms` e, por segundo, `captura aberta (<nome>, latência informada pelo NAudio N ms)` (`WasapiRecorder.LatencyMilliseconds`, adicionada na parte 3) | O NAudio 3.3.0 documenta o valor como o tamanho do buffer configurado em modo padrão (e o período concedido em baixa latência, que não usamos): **é uma informação do NAudio, não um atraso medido**. 0 quer dizer captura fechada |
+| Fragmentação em blocos | 5 ms (`PcmBlockFragmenter`, 240 quadros a 48000 Hz), constante do código | Fonte: o código. No pior caso a voz espera um bloco inteiro |
+| Rede | `SenderTest`: `RTT N ms (metade N ms, estimativa da rede)` por segundo; `ReceiverTest`: `RTT informado` por emissor | Já impresso. Metade do RTT supõe caminho simétrico (não verificado) |
+| Jitter buffer do microfone | `SenderTest`: `atraso do buffer N ms` na linha `retorno:` | Já impresso (alvo 20 ms por padrão, `--mic-alvo-ms`) |
+| Saída no "CABLE Input" | `SenderTest`: `latência efetiva N ms (pedida 30)` | Já impresso |
+| Interior do VB-Cable e motor de áudio do Windows | | **Não medido**, sem API |
+| Aplicativo de chamada (Meet, Teams) | | **Não medido aqui**, depende do app e da rede dele |
+
+Nenhuma linha de soma foi acrescentada aos consoles: a soma é feita à mão na tabela do C5, com os valores impressos.
+
+## Configuração recomendada (D5)
+
+Só o que o cofre (item 4.5) e o código sustentam; o que não foi testado fica marcado:
+
+1. **PC:** fone de ouvido como saída padrão, para o som do notebook que o `ReceiverTest` toca não voltar pelo microfone do PC. Com alto-falante o eco é limitação conhecida (C4).
+2. **Notebook, aplicativo de chamada:** microfone = `CABLE Output (VB-Audio Virtual Cable)`; saída (alto-falante) do aplicativo = dispositivo padrão do notebook, que o `SenderTest` deixa mudo, e a captura por processo continua pegando o som (medido na 0.6, não verificado com Meet ou Teams até o C1).
+3. **Nunca** "Escutar este dispositivo" no "CABLE Output" com o "CABLE Input" como reprodução, **nunca** o "CABLE Input" como alto-falante do aplicativo de chamada e **nunca** o "CABLE Input" como dispositivo padrão do Windows (a recusa do código só cobre este último: o resto forma laço que o app não detecta).
+4. Chave do microfone ligada só durante a conversa (tecla do emissor no `ReceiverTest`).
+5. Não verificado: qualquer promessa de "sem eco" ou "sem realimentação" (é o que C1, C3 e C4 vão dizer), Teams ou outro aplicativo além do Meet, e o comportamento com a supressão de ruído do aplicativo (C8).
+
+## Roteiro C1 a C8
+
+Vale o que está no roteiro M1 a M7 (build, firewall `EarMerge UDP 45555`, uma instância do `SenderTest` por vez, nunca receptor com áudio na máquina do emissor). Em cada teste anote data, máquina, versão do Windows e driver de áudio. **Papéis:** PC = receptor, com o microfone real e o fone; notebook = emissor, com o VB-Cable e o aplicativo de chamada. `<ip do PC>` é o IPv4 do PC.
+
+Comandos base (na raiz do repositório):
+
+- PC (com áudio no fone, que é a saída padrão do Windows): `dotnet tools\ReceiverTest\bin\Release\net10.0-windows10.0.19041.0\ReceiverTest.dll 45555 --mic`
+- Notebook (com mudo do notebook, que é o padrão do `SenderTest`): `dotnet tools\SenderTest\bin\Release\net10.0-windows10.0.19041.0\SenderTest.dll <ip do PC> 45555 --mic --segundos 600`
+- Se o notebook ficar mudo depois de uma queda: `... SenderTest.dll --restaurar`.
+- No PC, a tecla `1` liga e desliga a chave do primeiro emissor da lista e `M` liga o mudo do microfone.
+
+### C1 Chamada real no Meet
+
+Critério do plano (item "Critério de pronto"): o interlocutor ouve o microfone do PC, o PC ouve o interlocutor no fone, sem eco nem realimentação.
+
+1. Notebook: no Meet (ou outro aplicativo de reunião) escolha o microfone `CABLE Output (VB-Audio Virtual Cable)` e deixe o alto-falante no padrão do Windows. Confira no `mmsys.cpl` que o "CABLE Input" não é padrão em nenhum papel.
+2. Suba o PC e depois o notebook (comandos base). Entre numa chamada com um interlocutor em **outro dispositivo** (celular, outra pessoa), nunca na mesma sala sem fone.
+3. Aperte `1` no PC e fale 30 s; peça ao interlocutor que fale 30 s; depois falem juntos por 20 s.
+4. Anote o que o interlocutor ouviu (voz do PC: inteligível, entrecortada, com eco, com chiado) e o que o PC ouviu no fone (voz do interlocutor, e se ouviu a própria voz).
+
+| Data | Máquinas, Windows, drivers | Aplicativo e navegador | Microfone do PC | Interlocutor ouviu a voz do PC | PC ouviu o interlocutor no fone | Eco para o interlocutor (sim, não) | Realimentação (sim, não) | Observações |
+|---|---|---|---|---|---|---|---|---|
+| | | | | | | | | |
+
+Não verificado até o Marcos rodar: tudo acima, Teams e outros aplicativos, e a conversa com os dois falando juntos.
+
+### C2 Desligar e religar a chave no meio da chamada
+
+1. Com o C1 rodando, aperte `1` no PC (desliga) por 20 s, com o interlocutor falando e você tentando falar. Depois `1` de novo (religa) por 20 s.
+2. Esperado no PC: `[tecla 1] ... desligado` e, em seguida, `[microfone] microfone fechado: nenhuma chave de microfone ligada`; ao religar, `LIGADO` e `microfone aberto`. O Meet no notebook continua na chamada, e o interlocutor ouve silêncio com a chave desligada.
+3. Anote como o Meet reagiu (marcou o microfone como mudo, desconectou, ignorou) e em quanto tempo a voz voltou depois de religar. O comportamento do aplicativo com o microfone virtual silencioso **não é conhecido**.
+
+| Data | Máquina | Mensagens do PC ao desligar e religar (texto exato) | O interlocutor ouviu silêncio com a chave desligada (sim, não) | Voz voltou em quantos s | Reação do Meet | Observações |
+|---|---|---|---|---|---|---|
+| | | | | | | |
+
+### C3 O PC não ouve a própria voz
+
+Critério do plano (item 4.5): o retorno do microfone não pode aparecer no canal 1 do loopback; com o retorno ativo, o PC não ouve a própria voz. Use fone no PC.
+
+1. Com o C1 rodando e o **interlocutor em silêncio** (microfone dele mudo), fale 30 s no microfone do PC, com a chave `1` ligada.
+2. Esperado: no fone do PC você não ouve a própria voz depois de um atraso. No notebook, a linha por segundo `SenderTest` mostra `ocioso` (nada tocando no sistema, fora o aplicativo de chamada calado), e no `ReceiverTest` o emissor aparece Idle ou sem pacotes novos de canal 1 enquanto você fala.
+3. Se ouvir a própria voz, anote o atraso aproximado e interrompa: provavelmente há laço de configuração (aviso do M2).
+
+| Data | Máquina | Ouviu a própria voz no fone (sim, não, com que atraso) | Linha por segundo do `SenderTest` enquanto falava (ocioso ou ativo) | Estado do emissor no `ReceiverTest` | Observações |
+|---|---|---|---|---|---|
+| | | | | | |
+
+### C4 Eco com alto-falante no PC (limitação conhecida)
+
+Só para documentar, não para corrigir: cancelamento de eco está fora do escopo (item 4.5).
+
+1. Tire o fone do PC e use alto-falante como saída padrão do Windows. Repita o C1 por 30 s com o interlocutor falando e você em silêncio, e peça que ele diga se ouve a voz dele de volta.
+2. **Volume baixo no começo:** com alto-falante e microfone abertos pode haver realimentação acústica forte. Tenha a tecla `1` à mão para cortar.
+
+| Data | Máquina | Saída do PC (alto-falante) e volume | Interlocutor ouviu a própria voz de volta (sim, não, atraso) | Realimentação crescente (sim, não) | A supressão de eco do aplicativo ajudou (sim, não, não sei) | Observações |
+|---|---|---|---|---|---|---|
+| | | | | | | |
+
+### C5 Estimativa da latência da voz (item 4.6)
+
+**C5a: soma de componentes.** Com o C1 rodando e a chave ligada, copie dos consoles, em 3 instantes separados (por exemplo aos 60 s, 120 s e 180 s):
+
+| Instante | Captura no PC, informada pelo NAudio (ms) | Bloco (ms) | Metade do RTT (ms) | Atraso do buffer do microfone (ms) | Latência efetiva da saída no "CABLE Input" (ms) | Soma (ms) | VB-Cable e Windows | Aplicativo de chamada |
+|---|---|---|---|---|---|---|---|---|
+| | | 5 | | | | | não medido | não medido |
+| | | 5 | | | | | não medido | não medido |
+| | | 5 | | | | | não medido | não medido |
+
+Registre também se o RTT estava "não medido" (sem eco do receptor) e se a conversa teve incômodo (item 4.6: "registrar o valor esperado em chamada real e se há incômodo"): sim, não, quando.
+
+**C5b: medição prática do clique (D3).** Com as ferramentas de hoje **só dá para uma conferência grosseira**, e só em duas formas:
+
+- *Um gravador com duas entradas no notebook (recomendado, não verificado):* o notebook fica ao lado do microfone do PC. Um gravador que grave ao mesmo tempo o microfone do notebook e o `CABLE Output` num mesmo arquivo (programa fora do repositório; o repositório não tem esse gravador) registra o clique batido perto dos dois microfones: o atraso entre o clique no microfone do notebook e o clique no `CABLE Output` é a latência do microfone do PC até o `CABLE Output`, **mais** a latência do próprio microfone do notebook, que não é medida. As duas entradas têm relógios de dispositivo diferentes (erro de alguns ms, não verificado).
+- *Segundo gravador independente (o celular):* **não dá o atraso**. Duas gravações de aparelhos diferentes não têm relógio comum, então comparar o clique de uma com o clique da outra não mede nada. Serve só para conferir que o mesmo clique saiu nos dois lados.
+
+O que falta e o código não oferece (D3): `CaptureTest` grava **só a captura por processo do áudio do sistema** em WAV; o identificador de dispositivo que ele aceita é "só registro" e não escolhe entrada, então **não grava o `CABLE Output`**. O `CableTest` lê o `CABLE Output` mas só mede o nível, sem WAV. Faltam: (1) gravar um dispositivo de entrada em WAV; (2) gravar dois dispositivos no mesmo arquivo. Não foram criados (D6).
+
+| Data | Gravador usado | Entradas gravadas | Atraso medido entre os cliques (ms) | Atraso do microfone do notebook (não medido) | Observações |
+|---|---|---|---|---|---|
+| | | | | | |
+
+### C6 Sem VB-Cable instalado
+
+Critério do plano: o resto do app funciona. O botão guiado é da Etapa 6 e **não existe ainda**: o console só mostra a mensagem. Só o Marcos decide se desinstala o VB-Cable.
+
+1. Desinstale o VB-Cable pelo instalador da própria VB-Audio, como administrador, seguindo a página oficial `https://vb-audio.com/Cable/` (o nome exato do botão de remoção não foi conferido aqui). Reinicie se o instalador pedir. Confira com `dotnet tools\ReceiverTest\bin\Release\net10.0-windows10.0.19041.0\ReceiverTest.dll list` que não há `CABLE`.
+2. Notebook: `... SenderTest.dll <ip do PC> 45555 --mic --segundos 60`. PC: `... ReceiverTest.dll 45555 --mic`, chave `1` ligada.
+3. Esperado no notebook: linha `[retorno] VB-Cable: CABLE Input ausente, CABLE Output ausente; nomes com CABLE: nenhum; decisão ...` seguida do texto de `VirtualCable.MissingMessage`; o envio do áudio do sistema e o ping seguem normais (RTT medido), e a linha por segundo mostra `saída fechada`. Anote o texto exato.
+4. Para reinstalar: baixe o instalador na página oficial (o app não o redistribui), rode como administrador e **reinicie o Windows**. Depois confira de novo com `list` e `mics`.
+
+| Data | Máquina | Windows | O que o `list` mostrou sem o cabo | Texto exato da recusa | O áudio do sistema e o RTT seguiram normais (sim, não) | Observações |
+|---|---|---|---|---|---|---|
+| | | | | | | |
+
+Não verificado: o botão "Ativar microfone" e as instruções finais (Etapa 6), e a reinstalação depois do teste.
+
+### C7 Filtro do canal 2 com pacote de outro computador
+
+Critério do plano: pacotes de canal 2 de outro computador são ignorados. O teste automatizado existe (`MicrophoneNetworkTests`, origem diferente descartada e contada em `DiscardedReceived`), mas **o teste real não é possível com as ferramentas de hoje**:
+
+- O `FakeSender` só envia o canal 1 e o ping (canal 3); não gera canal 2.
+- O destino é a **porta local do soquete do emissor** (`UdpAudioSender`, ligado em `Any:0`, porta dada pelo sistema), que o `SenderTest` **não imprime** (a propriedade `LocalPort` existe no código, mas nenhuma linha a mostra). Pelo Windows dá para ver com `netstat -ano -p UDP` filtrando pelo PID do `SenderTest`.
+
+Falta, portanto, um gerador de pacote de canal 2 em outra máquina da rede, apontado para essa porta. Não foi criado (D6). Se o Marcos quiser fazer o teste, o resultado a olhar é o resumo do `SenderTest`: `descartados de outra origem ou inválidos` sobe e o `buffer do microfone` não recebe o pacote estranho.
+
+| Data | Máquina que enviou o pacote | Porta de destino (como foi descoberta) | `descartados de outra origem ou inválidos` antes e depois | `recebidos` do buffer do microfone antes e depois | Observações |
+|---|---|---|---|---|---|
+| | | | | | |
+
+### C8 Chamada longa de 30 minutos com a chave ligada
+
+1. Repita o C1 por 30 min: notebook `... SenderTest.dll <ip do PC> 45555 --mic --segundos 1800`, PC `... ReceiverTest.dll 45555 --mic`, chave `1` ligada o tempo todo, com conversa de verdade (com pausas, para ver a supressão de ruído do aplicativo de chamada).
+2. No fim copie o resumo do `SenderTest` (`retorno do microfone (canal 2, alvo N ms)`) e o do `ReceiverTest`.
+3. Peça ao interlocutor que anote cortes na voz, principalmente no começo das frases e em sílabas curtas (hipótese do cofre: o aplicativo corta o que considera ruído; **não testada**).
+
+| Data | Máquinas, rede | Alvo (ms) | Perdidos | Fora de ordem | Atrasados | Esvaziamentos | Transbordamentos | Deriva do buffer do microfone (`-/+`) | Atraso do buffer no começo e no fim (ms) | A voz foi cortada (sim, não, onde, quando) | Observações |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| | | 20 | | | | | | | | | |
+
+Não verificado: 30 min seguidos, a deriva entre o relógio do microfone do PC e o da saída do notebook (a captura do microfone e a saída do cabo têm relógios diferentes; o buffer corrige um quadro por vez com a média móvel de 1 s, como nos emissores), e se a supressão de ruído é a causa de qualquer corte.
+
+## Conflitos e limites desta preparação
+
+- **D3 e D5:** a nota e o prompt pedem comparar o clique gravado no notebook com um segundo gravador independente. Sem relógio comum isso não dá o atraso (ver C5b). O que sustenta alguma medida é um gravador de duas entradas, que o repositório não tem.
+- **`CaptureTest` não grava o "CABLE Output"** (só a captura por processo do sistema).
+- **C7** não é executável hoje (sem gerador de canal 2 nem impressão da porta local).
+- O botão guiado do item 4.4 (C6) e o indicador visível do item 4.2 são da Etapa 6.
+
+## Linhas para o Marcos registrar no cofre
+
+- **Etapa 4, 4.5 e 4.6 (preparação, 09/12/2026):** roteiro C1 a C8 em `docs/etapa-4-resultados.md`, só roteiro, nada medido; configuração recomendada documentada (fone no PC, "CABLE Output" como microfone no aplicativo de chamada, saída do aplicativo no padrão do notebook, nunca "Escutar" nem o "CABLE Input" como alto-falante). A latência da voz é estimativa por soma (captura informada pelo NAudio, bloco de 5 ms, metade do RTT, atraso do buffer, latência efetiva da saída); VB-Cable, Windows e aplicativo de chamada ficam "não medido".
+- **Riscos:** a medição por clique entre dois aparelhos não dá o atraso (sem relógio comum); o filtro do canal 2 com outro computador não é testável sem um gerador; o eco com alto-falante no PC é limitação conhecida.
+- **`Testes Opcionais Pendentes` e `Como Fazer os Testes`:** C1 a C8 acima. O cofre é só leitura para o Claude: o Marcos decide se quer que eu edite as notas.
+
+## O que o fechamento precisa (prints e saídas a trazer)
+
+- **M1:** saída do `mics`. **M2:** linhas `microfone aberto` e `[retorno]` (com a latência efetiva) e o resumo. **M3:** console do PC com as teclas. **M4:** foto ou print do ícone de microfone em uso com e sem chave. **M5:** mensagens ao desconectar e reconectar. **M6:** texto da recusa e o painel `mmsys.cpl`. **M7:** a linha `retorno do microfone` de cada alvo.
+- **C1:** print do Meet e do console do `ReceiverTest` e do `SenderTest` durante a chamada, e o relato do interlocutor. **C2:** linhas do console ao desligar e religar. **C3:** linha por segundo do `SenderTest` enquanto você falava. **C4:** relato do interlocutor. **C5:** as 3 linhas de componentes e, se houver gravador, o WAV ou o print da medição. **C6:** saída do `list` sem o cabo e o texto da recusa. **C7:** só se houver gerador. **C8:** os dois resumos e o relato do interlocutor.
