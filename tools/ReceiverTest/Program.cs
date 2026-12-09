@@ -263,7 +263,7 @@ for (var t = 1; ; t++)
     receivedTotal += receivedNow;
     Console.WriteLine($"t={t} s: emissores {statuses.Length}, recebidos {receivedNow} (total {receivedTotal}), inválidos {receiver.InvalidPackets}, rejeitados {registry.Rejected}, microfone {registry.IgnoredChannel}, ecos {receiver.EchosSent}, ganho do limitador {mixer.Gain:F3}");
     var micTargets = registry.Entries.Where(e => e.Microphone.Enabled).Select(e => $"{Format(e.Key)} ({e.Microphone.Sent} pacotes)").ToArray();
-    var capture = micController is null ? "" : $", captura {(micController.IsOpen ? $"aberta ({micController.DeviceName}, latência informada pelo NAudio {micController.LatencyMilliseconds} ms)" : "fechada")}";
+    var capture = micController is null ? "" : $", captura {(micController.DeviceName is { } micName ? $"aberta ({micName}, latência informada pelo NAudio {micController.LatencyMilliseconds} ms)" : "fechada")}";
     Console.WriteLine($"    microfone: {(micReturn.Muted ? "MUDO" : micReturn.IsSending ? "ENVIANDO" : "parado")}{capture}, nível pico {micReturn.Level.Peak:F2}, chave ligada para: {(micTargets.Length == 0 ? "ninguém" : string.Join(", ", micTargets))}");
     for (var k = 0; k < statuses.Length; k++)
     {
