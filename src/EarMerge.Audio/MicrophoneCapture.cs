@@ -85,7 +85,13 @@ public sealed class MicrophoneCapture : IDisposable
         _disposed = true;
         _recorder.DataAvailable -= OnData;
         _recorder.RecordingStopped -= OnStopped;
-        _recorder.Dispose();
-        _device.Dispose();
+        try
+        {
+            _recorder.Dispose();
+        }
+        finally
+        {
+            _device.Dispose();
+        }
     }
 }

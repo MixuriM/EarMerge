@@ -19,6 +19,7 @@ namespace EarMerge.Audio;
 public sealed class MicrophoneReturnPlayback : IDisposable
 {
     public const int MinEvaluateIntervalMs = 500;
+    public const int RetryAfterFailureMs = 2000;
 
     private readonly JitterBuffer _microphone;
     private readonly AutoResetEvent _signal = new(false);
@@ -85,12 +86,30 @@ public sealed class MicrophoneReturnPlayback : IDisposable
 
     private void Run()
     {
+        try
+        {
+            RunLoop();
+        }
+        finally
+        {
+            CloseOutput(); // se o Dispose desistiu de esperar a abertura, quem abriu é quem fecha
+        }
+    }
+
+    private void RunLoop()
+    {
         WaitHandle[] handles = [_signal, _quit.WaitHandle];
         while (WaitHandle.WaitAny(handles) == 0)
         {
             if (_quit.IsSet) return;
             Evaluate();
             if (_quit.Wait(MinEvaluateIntervalMs)) return; // um aviso em rajada não vira laço de abre e fecha
+            if (_decision < 0)
+            {
+                // Leitura falhou e a saída ficou fechada: sem isto só um aviso novo do Windows tentaria de novo, e pode nunca vir.
+                if (_quit.Wait(RetryAfterFailureMs)) return;
+                Wake();
+            }
         }
     }
 
@@ -135,11 +154,24 @@ public sealed class MicrophoneReturnPlayback : IDisposable
         if (_output is not null && string.Equals(_outputId, input.Id, StringComparison.OrdinalIgnoreCase)) return; // já toca nele; o AudioOutput cuida de reabrir
 
         CloseOutput();
-        var output = new AudioOutput(Fill, _microphone.Restart, input.Id);
+        // O AudioOutput reabre sozinho em parada ou mudança de dispositivo: antes de cada abertura ele relê os três papéis, sem esperar o laço daqui.
+        var output = new AudioOutput(Fill, _microphone.Restart, input.Id, () => IsSafeToPlay(input.Id));
         output.StateChanged += (state, message) => Emit($"saída {state}: {message}");
         _outputId = input.Id;
         Volatile.Write(ref _output, output);
         output.Start();
+    }
+
+    private static bool IsSafeToPlay(string inputId)
+    {
+        try
+        {
+            return !AudioEndpoints.DefaultRenders().Includes(inputId);
+        }
+        catch (Exception)
+        {
+            return false; // sem saber o estado dos dispositivos não se toca
+        }
     }
 
     private void CloseOutput()
@@ -193,7 +225,7 @@ public sealed class MicrophoneReturnPlayback : IDisposable
         if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
         _watcher?.Dispose();
         _quit.Set();
-        if (_started != 0 && !_worker.Join(TimeSpan.FromSeconds(5))) return; // worker preso na abertura da saída: não descartar o que ele ainda usa
+        if (_worker.IsAlive && !_worker.Join(TimeSpan.FromSeconds(5))) return; // worker preso na abertura da saída: ele mesmo fecha ao sair (finally do Run)
         CloseOutput();
         // _signal e _quit ficam sem Dispose: um aviso atrasado do Windows ainda pode chamar Wake.
     }
