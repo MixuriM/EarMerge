@@ -176,7 +176,7 @@ public sealed class MicrophoneController : IDisposable
             _latencyMs = capture.LatencyMilliseconds;
             _deviceName = capture.DeviceName;
             Interlocked.Increment(ref _opens);
-            Emit($"microfone aberto: {capture.DeviceName}, latência informada pelo NAudio {capture.LatencyMilliseconds} ms");
+            Emit($"microfone aberto: {capture.DeviceName}, latência informada pelo NAudio {_latencyMs} ms");
             return true;
         }
         catch (Exception e)
