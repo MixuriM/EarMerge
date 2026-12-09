@@ -31,6 +31,7 @@ public sealed class MicrophoneController : IDisposable
     private long _opens;
     private int _failures;
     private volatile string? _deviceName;
+    private volatile int _latencyMs;
     private int _started, _disposed;
 
     /// <param name="deviceId">Identificador do microfone fixo, ou nulo para seguir a entrada padrão do sistema.</param>
@@ -49,6 +50,9 @@ public sealed class MicrophoneController : IDisposable
     public bool IsOpen => _deviceName is not null;
 
     public string? DeviceName => _deviceName;
+
+    /// <summary>Latência informada pelo NAudio para a captura aberta (ver <see cref="MicrophoneCapture.LatencyMilliseconds"/>), ou 0 com a captura fechada.</summary>
+    public int LatencyMilliseconds => _latencyMs;
 
     /// <summary>Quantas vezes o microfone foi aberto.</summary>
     public long Opens => Interlocked.Read(ref _opens);
@@ -169,9 +173,10 @@ public sealed class MicrophoneController : IDisposable
             created.Stopped += error => OnCaptureStopped(created, error);
             Volatile.Write(ref _capture, capture);
             capture.Start();
+            _latencyMs = capture.LatencyMilliseconds;
             _deviceName = capture.DeviceName;
             Interlocked.Increment(ref _opens);
-            Emit($"microfone aberto: {capture.DeviceName}");
+            Emit($"microfone aberto: {capture.DeviceName}, latência informada pelo NAudio {capture.LatencyMilliseconds} ms");
             return true;
         }
         catch (Exception e)
@@ -179,6 +184,7 @@ public sealed class MicrophoneController : IDisposable
             Volatile.Write(ref _capture, null);
             capture?.Dispose();
             _deviceName = null;
+            _latencyMs = 0;
             Emit($"sem microfone: {e.GetType().Name}: {e.Message}");
             return false;
         }
@@ -189,6 +195,7 @@ public sealed class MicrophoneController : IDisposable
         var capture = Interlocked.Exchange(ref _capture, null);
         if (capture is null) return;
         _deviceName = null;
+        _latencyMs = 0;
         try
         {
             capture.Dispose();
