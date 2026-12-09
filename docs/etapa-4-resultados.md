@@ -139,6 +139,12 @@ A sonda de alocação da parte 1 (`MicrophoneReturnTests.Zero_alocacao_por_bloco
 - Smoke da parte 1 (`ReceiverTest 45601 --sem-audio --segundos 12 --mic-tom 440 --mic-todos` com `FakeSender 127.0.0.1 45601 --segundos 10`): canal 2 com 1991 pacotes recebidos, 0 perdidos pela sequência, 0 descartados, 0 esvaziamentos. Nada quebrou.
 - Recusas de uso: `ReceiverTest --mic --mic-tom 440` (código 2) e `SenderTest` com `--mic-alvo-ms` sem IP, com `--restaurar --mic` e com `--mic-alvo-ms 3` imprimem o uso sem abrir dispositivo.
 
+## Revisão (agente `code-reviewer` e `ponytail:ponytail-review`)
+
+Corrigido: (1) `Dispose` que desiste de esperar uma abertura lenta deixava o microfone ou a saída abertos; agora o `finally` do laço fecha o que o laço abriu. (2) `MicrophoneCapture.Dispose` fecha o dispositivo mesmo se o recorder lançar. (3) `Dispose` antes do `Start` completo não faz `Join` em thread não iniciada. (4) O `AudioOutput` do "CABLE Input" reabria sozinho sem consultar o anti-laço; ganhou o predicado `canOpen`, que relê os três papéis antes de cada abertura. (5) Falha ao ler os dispositivos deixava o retorno parado até um aviso novo do Windows; agora tenta de novo a cada 2 s.
+
+Aceito sem correção: um `Stopped` atrasado do stream antigo, durante uma troca de padrão, pode marcar o novo como parado (janela mínima, confiança 35 do revisor); o aviso seguinte do Windows reabre. Janela de até cerca de 500 ms entre o "CABLE Input" virar padrão e a saída fechar, porque o laço da avaliação espera 500 ms entre avaliações (o `canOpen` cobre só as reaberturas).
+
 ## Não verificado
 
 Tudo que exige microfone ou saída reais: captura em microfone real (mono, 44100 Hz, 16 bits, Bluetooth), conversão feita pelo Windows, indicador de microfone em uso apagando, acesso negado pela privacidade, remoção e troca do microfone, latência efetiva da saída no "CABLE Input" contra os 20 a 30 ms pedidos, o anti-laço contra o Windows de verdade, blocos em rajada da captura real contra o alvo de 20 ms, tempo de reação do observador, teclas 1 a 8 e M num teclado real, se o `Dispose` da `WasapiRecorder` espera a thread de captura terminar, o filtro do canal 2 com pacotes de outro computador, tráfego real entre as máquinas.
