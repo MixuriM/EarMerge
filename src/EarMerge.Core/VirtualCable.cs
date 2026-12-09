@@ -1,0 +1,85 @@
+namespace EarMerge.Core;
+
+/// <summary>Dispositivo de áudio visto de fora do Windows: identificador e nome amigável.</summary>
+public readonly record struct AudioEndpoint(string Id, string Name);
+
+/// <summary>Identificadores das saídas padrão nos três papéis do Windows (nulo: nenhum padrão naquele papel).</summary>
+public readonly record struct DefaultRenderIds(string? ConsoleId, string? MultimediaId, string? CommunicationsId)
+{
+    public bool Includes(string id) =>
+        string.Equals(ConsoleId, id, StringComparison.OrdinalIgnoreCase)
+        || string.Equals(MultimediaId, id, StringComparison.OrdinalIgnoreCase)
+        || string.Equals(CommunicationsId, id, StringComparison.OrdinalIgnoreCase);
+}
+
+/// <summary>O que a procura achou. <see cref="Names"/> lista todo dispositivo com "CABLE" no nome (inclusive o que não é escolhido), para o registro de diagnóstico.</summary>
+public sealed record VirtualCableScan(AudioEndpoint? Input, AudioEndpoint? Output, IReadOnlyList<string> Names)
+{
+    public bool HasInput => Input is not null;
+
+    public bool HasOutput => Output is not null;
+}
+
+public enum CableReturnDecision
+{
+    /// <summary>Não há "CABLE Input": o retorno do microfone fica desativado e o resto do app segue normal.</summary>
+    NoCable,
+
+    /// <summary>O "CABLE Input" é a saída padrão em algum papel: tocar nele formaria laço.</summary>
+    RefusedLoop,
+
+    Play,
+}
+
+/// <summary>
+/// Escolha do dispositivo do VB-Cable e anti-laço (Etapa 4, D6 a D8). Lógica pura, sem dispositivo, para ser testada sem áudio.
+/// Nunca muda o dispositivo padrão e não baixa, embute nem executa instalador: só aponta a página oficial.
+/// </summary>
+public static class VirtualCable
+{
+    public const string InputNamePart = "CABLE Input";
+    public const string OutputNamePart = "CABLE Output";
+    public const string OfficialPage = "https://vb-audio.com/Cable/";
+
+    public const string MissingMessage =
+        "O VB-Cable não está instalado: o retorno do microfone fica desativado até você instalá-lo pela página oficial da VB-Audio (" + OfficialPage + "), "
+        + "que pede permissão de administrador e pode exigir reiniciar o Windows.";
+
+    public const string LoopMessage =
+        "O CABLE Input é um dispositivo padrão de reprodução do Windows: o retorno do microfone foi recusado para não formar laço, "
+        + "então escolha outro dispositivo padrão e tente de novo.";
+
+    // "CABLE In 16ch" é outro dispositivo do mesmo pacote e não contém "CABLE Input"; a exclusão explícita só protege de um nome futuro parecido.
+    private static bool IsInput(string name) =>
+        name.Contains(InputNamePart, StringComparison.OrdinalIgnoreCase) && !name.Contains("16ch", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsOutput(string name) => name.Contains(OutputNamePart, StringComparison.OrdinalIgnoreCase);
+
+    /// <param name="renders">Saídas ativas (onde o "CABLE Input" aparece).</param>
+    /// <param name="captures">Entradas ativas (onde o "CABLE Output" aparece).</param>
+    public static VirtualCableScan Scan(IEnumerable<AudioEndpoint> renders, IEnumerable<AudioEndpoint> captures)
+    {
+        var names = new List<string>();
+        AudioEndpoint? input = null, output = null;
+        foreach (var endpoint in renders)
+        {
+            if (endpoint.Name.Contains("CABLE", StringComparison.OrdinalIgnoreCase)) names.Add(endpoint.Name);
+            if (input is null && IsInput(endpoint.Name)) input = endpoint;
+        }
+
+        foreach (var endpoint in captures)
+        {
+            if (endpoint.Name.Contains("CABLE", StringComparison.OrdinalIgnoreCase)) names.Add(endpoint.Name);
+            if (output is null && IsOutput(endpoint.Name)) output = endpoint;
+        }
+
+        return new VirtualCableScan(input, output, names);
+    }
+
+    /// <summary>D7: recusa se o "CABLE Input" for a saída padrão em QUALQUER papel (Console, Multimedia ou Communications).</summary>
+    public static CableReturnDecision Decide(VirtualCableScan scan, DefaultRenderIds defaults)
+    {
+        if (scan.Input is not { } input) return CableReturnDecision.NoCable;
+        return defaults.Includes(input.Id) ? CableReturnDecision.RefusedLoop : CableReturnDecision.Play;
+    }
+}
