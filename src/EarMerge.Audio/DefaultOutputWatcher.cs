@@ -3,7 +3,7 @@ using NAudio.CoreAudioApi;
 namespace EarMerge.Audio;
 
 /// <summary>
-/// Observa a saída padrão (Multimedia) e a chegada de dispositivos. Os eventos do Windows chegam na thread de áudio dele
+/// Observa os dispositivos padrão (qualquer fluxo e papel) e a chegada, a remoção e a mudança de estado de dispositivos. Os eventos do Windows chegam na thread de áudio dele
 /// e só sinalizam; <paramref name="onChange"/> roda numa thread própria, onde pode chamar a pilha de áudio sem risco de deadlock.
 /// O primeiro sinal age na hora; os sinais que chegam nos 300 ms seguintes são juntados numa segunda chamada.
 /// </summary>
@@ -23,11 +23,11 @@ public sealed class DefaultOutputWatcher : IDisposable
     {
         _onChange = onChange;
         _client = _enumerator.CreateNotificationClient(useSynchronizationContext: false);
-        _client.DefaultDeviceChanged += (_, e) =>
-        {
-            if (e.Flow == DataFlow.Render && e.Role == Role.Multimedia) Signal();
-        };
+        // Todo fluxo e todo papel (Etapa 4, parte 2): o anti-laço do "CABLE Input" olha os três papéis de saída e a captura do microfone segue a entrada
+        // padrão. Os consumidores releem o estado e ignoram o aviso que não lhes diz respeito.
+        _client.DefaultDeviceChanged += (_, _) => Signal();
         _client.DeviceAdded += (_, _) => Signal();
+        _client.DeviceRemoved += (_, _) => Signal();
         _client.DeviceStateChanged += (_, _) => Signal();
 
         _worker = new Thread(Run) { IsBackground = true, Name = "EarMerge.DefaultOutputWatcher" };
