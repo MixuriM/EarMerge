@@ -34,9 +34,11 @@ public sealed class UdpAudioSender : IDisposable
     /// <summary>Atraso alvo do jitter buffer do microfone: menor que o dos 30 ms do áudio do sistema, para a voz atrasar pouco (plano da Etapa 4, item 4.3).</summary>
     public const int MicrophoneTargetMs = 20;
 
-    public UdpAudioSender(IPAddress address, int port = PacketHeader.DefaultPort)
+    /// <param name="microphoneTargetMs">Atraso alvo do jitter buffer do microfone, de 5 a 200 ms (o padrão é <see cref="MicrophoneTargetMs"/>).</param>
+    public UdpAudioSender(IPAddress address, int port = PacketHeader.DefaultPort, int microphoneTargetMs = MicrophoneTargetMs)
     {
         ArgumentNullException.ThrowIfNull(address);
+        Microphone = new JitterBuffer(microphoneTargetMs); // valida o limite antes de abrir o soquete
         if (address.AddressFamily != AddressFamily.InterNetwork)
             throw new ArgumentException("Só IPv4 é suportado.", nameof(address));
 
@@ -70,7 +72,7 @@ public sealed class UdpAudioSender : IDisposable
     public long MicrophoneReceivedCount => Interlocked.Read(ref _microphoneReceived);
 
     /// <summary>Jitter buffer do microfone de retorno. Quem lê (saída no "CABLE Input") é da parte 2 da Etapa 4; aqui só se escreve, da thread de recepção.</summary>
-    public JitterBuffer Microphone { get; } = new(MicrophoneTargetMs);
+    public JitterBuffer Microphone { get; }
 
     /// <summary>Datagramas recebidos e descartados: origem diferente do destino, não IPv4, inválidos ou de outro canal que não o 2 nem o 3.</summary>
     public long DiscardedReceived => Interlocked.Read(ref _discarded);
