@@ -2,6 +2,12 @@
 
 ## [Não lançado]
 
+Etapa 4, parte 3 (preparação): roteiro da chamada real, sem abrir microfone, saída nem chamada. Itens 4.5 (laço e eco) e 4.6 (latência da voz) só como roteiro C1 a C8 em `docs/etapa-4-resultados.md`, com tabelas em branco para o Marcos; nada foi medido.
+
+### Adicionado (parte 3)
+- `docs/etapa-4-resultados.md`: seção "Parte 3: roteiro da chamada real" (componentes da latência da voz e o que cada console já imprime, configuração recomendada, C1 a C8, limites e o que falta de ferramenta).
+- Audio: `MicrophoneCapture.LatencyMilliseconds` e `MicrophoneController.LatencyMilliseconds` (valor que o NAudio informa para a captura, não um atraso medido). `tools/ReceiverTest` mostra o valor na linha de abertura do microfone e na linha por segundo.
+
 Etapa 4, parte 2: captura do microfone no PC, lista de microfones, saída do retorno no "CABLE Input" com anti-laço e detecção do VB-Cable. Escrito sem abrir microfone nem saída: o que depende de dispositivo real está como "não verificado" e no roteiro M1 a M7 de `docs/etapa-4-resultados.md`. Botão, foco da janela e indicador visual são da Etapa 6; chamada real, eco, laço medido e latência são da parte 3.
 
 ### Adicionado (parte 2)
