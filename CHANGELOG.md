@@ -2,6 +2,8 @@
 
 ## [Não lançado]
 
+Etapa 4, parte 3, testes reais C1 a C8 (Marcos, 10/12/2026): registrados em `docs/etapa-4-resultados.md`. Sem mudança de código. C1 a C4, C5a, C6 e C8 feitos; C5b e C7 não feitos. Achado aberto: 21 esvaziamentos do buffer do microfone a cada cerca de 70 s em 30 minutos de cabo (C8), causa não investigada.
+
 Etapa 4, parte 2, testes reais M1 a M7 (Marcos, 10/12/2026): registrados em `docs/etapa-4-resultados.md`. Sem mudança de código. M1, M2, M3, M5, M6 e M7 feitos; M4 parcial (o ícone de microfone do Windows não acendeu com a captura aberta); C1 a C8 seguem sem teste.
 
 Etapa 4, parte 3 (preparação): roteiro da chamada real, sem abrir microfone, saída nem chamada. Itens 4.5 (laço e eco) e 4.6 (latência da voz) só como roteiro C1 a C8 em `docs/etapa-4-resultados.md`, com tabelas em branco para o Marcos; nada foi medido.
