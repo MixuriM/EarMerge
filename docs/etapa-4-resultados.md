@@ -342,7 +342,7 @@ Critério do plano (item "Critério de pronto"): o interlocutor ouve o microfone
 
 | Data | Máquinas, Windows, drivers | Aplicativo e navegador | Microfone do PC | Interlocutor ouviu a voz do PC | PC ouviu o interlocutor no fone | Eco para o interlocutor (sim, não) | Realimentação (sim, não) | Observações |
 |---|---|---|---|---|---|---|---|---|
-| | | | | | | | | |
+| 10/12/2026, 19:00 (relógio do PC) | PC-MARCOS (receptor) e NOTEBOOK-MARCOS (emissor), Windows 10.0.26300.0 nos dois, driver não informado | Meet, navegador não informado | `Microfone (L80PRO)` | Inteligível (relato do Marcos) | Sim, inteligível (relato) | Não relatado | Não relatado | Duas contas do próprio Marcos na mesma chamada (uma no PC, outra no notebook), então a voz que ele ouviu no PC é a dele pelo caminho do teste. Com os dois falando juntos o Meet ficou alternando quem falava. Com outra pessoa na chamada: "dá tudo certo" (relato) |
 
 Não verificado até o Marcos rodar: tudo acima, Teams e outros aplicativos, e a conversa com os dois falando juntos.
 
@@ -354,7 +354,7 @@ Não verificado até o Marcos rodar: tudo acima, Teams e outros aplicativos, e a
 
 | Data | Máquina | Mensagens do PC ao desligar e religar (texto exato) | O interlocutor ouviu silêncio com a chave desligada (sim, não) | Voz voltou em quantos s | Reação do Meet | Observações |
 |---|---|---|---|---|---|---|
-| | | | | | | |
+| 10/12/2026, 19:08 | PC-MARCOS e NOTEBOOK-MARCOS | Ao desligar: `[tecla 1] microfone para 192.168.0.137:61638: desligado` e `[microfone] microfone fechado: nenhuma chave de microfone ligada`. Ao religar: `[tecla 1] ... LIGADO` e `[microfone] microfone aberto: Microfone (L80PRO), latência informada pelo NAudio 100 ms` | Sim, "parou de sair o áudio do mic" (relato) | Não informado ("voltou certinho") | O Meet **não marcou mudo**, o áudio é que parou de sair; ao religar a chave voltou sozinho | Dois ciclos desligar e religar (3 aberturas). 0 perdidos, 0 esvaziamentos no resumo | |
 
 ### C3 O PC não ouve a própria voz
 
@@ -366,7 +366,7 @@ Critério do plano (item 4.5): o retorno do microfone não pode aparecer no cana
 
 | Data | Máquina | Ouviu a própria voz no fone (sim, não, com que atraso) | Linha por segundo do `SenderTest` enquanto falava (ocioso ou ativo) | Estado do emissor no `ReceiverTest` | Observações |
 |---|---|---|---|---|---|
-| | | | | | |
+| 10/12/2026, 19:19 | PC-MARCOS e NOTEBOOK-MARCOS | **Não** (relato do Marcos) | `ocioso` na maior parte: 9645 de 12627 blocos não enviados por ociosidade; 3046 blocos enviados (som do sistema, provavelmente o áudio do Meet; não conferido) | `Idle` no resumo do receptor (recebidos 2982) | O PC saiu da chamada e o interlocutor foi uma conta no celular do Marcos. 12438 pacotes de microfone enviados, 12214 aceitos, 0 perdidos, 2 esvaziamentos (aos 50 s e 54 s), atraso do buffer 9,0 a 21,3 ms |
 
 ### C4 Eco com alto-falante no PC (limitação conhecida)
 
@@ -377,7 +377,7 @@ Só para documentar, não para corrigir: cancelamento de eco está fora do escop
 
 | Data | Máquina | Saída do PC (alto-falante) e volume | Interlocutor ouviu a própria voz de volta (sim, não, atraso) | Realimentação crescente (sim, não) | A supressão de eco do aplicativo ajudou (sim, não, não sei) | Observações |
 |---|---|---|---|---|---|---|
-| | | | | | | |
+| 10/12/2026, 19:25 | PC-MARCOS e NOTEBOOK-MARCOS | Soundbar Redragon Orpheus GS550 nos `Alto-falantes (Realtek(R) Audio)`, volume não informado | Sim: "deu muito eco e microfonia" (relato); atraso não informado | Sim (microfonia, relato); onde ela se formou não foi separado | Não informado | Microfone aberto no PC: `Microfone (Realtek(R) Audio)`, não o L80PRO. O Marcos "colocou um mic na caixa". Encerrado com Ctrl+C aos 83 s (nenhuma tecla `1` de desligar). Pico de nível 0,37 no PC e 0,30 no notebook; 8891 enviados, 8599 aceitos, 0 perdidos, 0 esvaziamentos | |
 
 ### C5 Estimativa da latência da voz (item 4.6)
 
@@ -385,9 +385,9 @@ Só para documentar, não para corrigir: cancelamento de eco está fora do escop
 
 | Instante | Captura no PC, informada pelo NAudio (ms) | Bloco (ms) | Metade do RTT (ms) | Atraso do buffer do microfone (ms) | Latência efetiva da saída no "CABLE Input" (ms) | Soma (ms) | VB-Cable e Windows | Aplicativo de chamada |
 |---|---|---|---|---|---|---|---|---|
-| | | 5 | | | | | não medido | não medido |
-| | | 5 | | | | | não medido | não medido |
-| | | 5 | | | | | não medido | não medido |
+| 60 s | 100 (informado pelo NAudio, é o tamanho do buffer configurado) | 5 | 0,19 | 11,3 | 30 | **146,5** | não medido | não medido |
+| 120 s | 100 | 5 | 0,18 | 15,0 | 30 | **150,2** | não medido | não medido |
+| 180 s | 100 | 5 | 0,20 | 10,3 | 30 | **145,5** | não medido | não medido |
 
 Registre também se o RTT estava "não medido" (sem eco do receptor) e se a conversa teve incômodo (item 4.6: "registrar o valor esperado em chamada real e se há incômodo"): sim, não, quando.
 
@@ -400,7 +400,7 @@ O que falta e o código não oferece (D3): `CaptureTest` grava **só a captura p
 
 | Data | Gravador usado | Entradas gravadas | Atraso medido entre os cliques (ms) | Atraso do microfone do notebook (não medido) | Observações |
 |---|---|---|---|---|---|
-| | | | | | |
+| 10/12/2026 | **Não feito** ("não sei como fazer", relato do Marcos) | | | | O repositório não tem o gravador de duas entradas que a medição pedia (D3) |
 
 ### C6 Sem VB-Cable instalado
 
@@ -413,7 +413,7 @@ Critério do plano: o resto do app funciona. O botão guiado é da Etapa 6 e **n
 
 | Data | Máquina | Windows | O que o `list` mostrou sem o cabo | Texto exato da recusa | O áudio do sistema e o RTT seguiram normais (sim, não) | Observações |
 |---|---|---|---|---|---|---|
-| | | | | | | |
+| 10/12/2026, 20:21 | NOTEBOOK-MARCOS (emissor) e PC-MARCOS | 10.0.26300.0 | `list`: só `* Alto-falantes (Realtek(R) Audio)`. `mics`: só `* Grupo de microfones (Realtek(R) Audio)`. Nenhum `CABLE` | `[retorno] VB-Cable: CABLE Input ausente, CABLE Output ausente; nomes com CABLE: nenhum; decisão NoCable. O VB-Cable não está instalado: o retorno do microfone fica desativado até você instalá-lo pela página oficial da VB-Audio (https://vb-audio.com/Cable/), que pede permissão de administrador e pode exigir reiniciar o Windows.` | Sim: 60 de 60 ecos, RTT médio 0,67 ms, o áudio do sistema seguiu (159 blocos enviados, o resto ocioso), mudo restaurado no fim | Linha por segundo: `decisão NoCable, saída fechada, latência efetiva 0 ms (pedida 30)`. O PC seguiu mandando voz (chave ligada 10 vezes, `aberturas 10`) e o buffer do notebook transbordou (6282 transbordamentos, 7506 aceitos, 6 ressincronizações), como no M6. Reinstalação do VB-Cable e reinício do Windows: não informados | |
 
 Não verificado: o botão "Ativar microfone" e as instruções finais (Etapa 6), e a reinstalação depois do teste.
 
@@ -428,7 +428,7 @@ Falta, portanto, um gerador de pacote de canal 2 em outra máquina da rede, apon
 
 | Data | Máquina que enviou o pacote | Porta de destino (como foi descoberta) | `descartados de outra origem ou inválidos` antes e depois | `recebidos` do buffer do microfone antes e depois | Observações |
 |---|---|---|---|---|---|
-| | | | | | |
+| 10/12/2026 | **Não feito.** Sem gerador de canal 2 nem impressão da porta local, não é executável hoje (como o roteiro já dizia) | | | | |
 
 ### C8 Chamada longa de 30 minutos com a chave ligada
 
@@ -438,9 +438,44 @@ Falta, portanto, um gerador de pacote de canal 2 em outra máquina da rede, apon
 
 | Data | Máquinas, rede | Alvo (ms) | Perdidos | Fora de ordem | Atrasados | Esvaziamentos | Transbordamentos | Deriva do buffer do microfone (`-/+`) | Atraso do buffer no começo e no fim (ms) | A voz foi cortada (sim, não, onde, quando) | Observações |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| | | 20 | | | | | | | | | |
+| 10/12/2026, 19:42 (relógio do notebook) | PC-MARCOS e NOTEBOOK-MARCOS, cabo, RTT médio 0,42 ms | 20 | 0 | 0 | 0 | **21** | 0 | -173/+5204 | 20,0 no começo e 20,5 no fim (9,0 a 24,5 no meio, mediana 13,3) | Não informado | 359496 aceitos de 360236 enviados pelo PC (o PC seguiu 5 s depois do notebook). Esvaziamentos a cada cerca de 70 s (ver os detalhes abaixo). Log do PC colado só a partir de t=518 s | |
 
 Não verificado: 30 min seguidos, a deriva entre o relógio do microfone do PC e o da saída do notebook (a captura do microfone e a saída do cabo têm relógios diferentes; o buffer corrige um quadro por vez com a média móvel de 1 s, como nos emissores), e se a supressão de ruído é a causa de qualquer corte.
+
+## Resultados reais C1 a C8 (10/12/2026)
+
+Rodados pelo Marcos em 10/12/2026, das 19:00 às 20:22 (relógio do PC; o do notebook estava cerca de 50 s atrás). Mesmas máquinas do M1 a M7 (PC-MARCOS, `192.168.0.107`, e NOTEBOOK-MARCOS, `192.168.0.137`, os dois em cabo, Windows 10.0.26300.0), com o VB-Cable no notebook e o L80PRO como microfone do PC, exceto no C4 (microfone Realtek) e no C6 (sem VB-Cable). O registro vem do documento `Testes_Etapa4_pt3.docx` do Marcos (texto copiado dos consoles e comentários dele em letras maiúsculas). **Versão do código, driver de áudio, navegador, volume e o que ele ouviu ou viu fora dos consoles: só o que está nos comentários dele.** Nenhum teste foi feito por mim.
+
+### O que passou
+
+| Teste | Resultado | Evidência |
+|---|---|---|
+| C1 | Passou, com a ressalva do desenho do teste | "Tudo que escutei foi inteligível" (relato); duas contas do próprio Marcos na chamada |
+| C2 | Passou | desligar a chave parou o áudio do microfone no Meet (sem marcar mudo) e religar voltou sozinho |
+| C3 | Passou | com o PC fora da chamada e o interlocutor no celular, o Marcos não ouviu o retorno da própria voz (relato) |
+| C4 | Feito: **eco e microfonia** | "deu muito eco e microfonia" com alto-falante no PC, como o cofre já dizia (limitação conhecida) |
+| C5a | Feito: estimativa de 145,5 a 150,2 ms | soma de componentes, sem VB-Cable, Windows e Meet |
+| C5b | **Não feito** | "não sei como fazer"; o roteiro já dizia que as ferramentas de hoje não medem |
+| C6 | Passou | `NoCable`, texto exato registrado, áudio do sistema e RTT seguiram normais |
+| C7 | **Não feito** | não executável com as ferramentas de hoje |
+| C8 | Feito: 0 perdidos, mas **21 esvaziamentos** | cortes na voz: não informado |
+
+### Detalhes que importam
+
+1. **C1, o desenho do teste.** O roteiro pedia um interlocutor em outro dispositivo. O Marcos usou duas contas dele (PC e notebook) na mesma chamada, então a voz que ele ouviu no PC é a dele voltando pelo caminho do teste, e isso não é o eco que o critério procura. Com os dois falando ao mesmo tempo o Meet ficou alternando quem era ouvido, o que ele atribui às duas contas serem dele. Ele diz que numa chamada com outra pessoa "dá tudo certo" e que o notebook ficou mudo. Isso **não prova a ausência de eco para um terceiro**: quem prova é o C3.
+2. **C1, números.** O receptor do PC rodou 140 s, enviou 16916 pacotes de microfone (0 erros de envio) e abriu o microfone 2 vezes (chave ligada, desligada, ligada). O notebook aceitou 16916 pacotes, 0 perdidos, 0 esvaziamentos no resumo, atraso do buffer de 9,1 a 20,0 ms, deriva -0/+224, RTT médio 0,39 ms, CPU 1,61% de um núcleo. Pico de nível 1,00 no PC e 0,84 no notebook (provavelmente voz alta; não conferido).
+3. **Esvaziamento 1 que volta a 0 (C1, C2).** Aparece por 2 s quando a chave é desligada e volta a 0, como no M2: não é corte e não entra no resumo final.
+4. **C2, o Meet.** O que o Marcos viu: com a chave desligada o Meet **não mostrou o microfone como mudo**, mas o áudio do microfone parou de sair ("tecnicamente mutou"); ao religar, voltou sozinho no Meet. Em quantos segundos a voz voltou: não informado.
+5. **C3, o critério do plano.** Com o PC desconectado da chamada e uma conta no celular, o Marcos não ouviu o retorno da própria voz. O que o notebook mostrou (3046 blocos enviados em 63 s, o resto ocioso) é compatível com o som do Meet do celular tocando e o retorno do microfone não entrando no canal 1, mas isso não foi conferido bloco a bloco. 2 esvaziamentos (aos 50 s e 54 s), sem perda.
+6. **C4, o que o console mostra.** Microfone aberto: `Microfone (Realtek(R) Audio)`, 83 s, saída nos `Alto-falantes (Realtek(R) Audio)`. Pico de nível 0,37 no PC e 0,30 no notebook, 0 perdidos, 0 esvaziamentos. Os níveis não mostram a realimentação crescendo; onde a microfonia se formou (no retorno, no Meet do PC ou na soundbar) não foi separado. Volume, atraso e se o interlocutor ouviu a própria voz: não informados. Não houve tecla `1` de cortar: terminou com Ctrl+C.
+7. **C5a, a estimativa.** Soma = captura (100 ms, que o NAudio informa e é o tamanho do buffer configurado, não um atraso medido) + bloco (5 ms) + metade do RTT (0,18 a 0,20 ms) + atraso do buffer do microfone (10,3 a 15,0 ms) + latência efetiva da saída (30 ms): 146,5, 150,2 e 145,5 ms. RTT medido nos três instantes (0,36 a 0,39 ms). **O VB-Cable, o motor de áudio do Windows e o Meet não entram na soma**, então o atraso real que o interlocutor sente é maior que essa estimativa e não foi medido. O pico de nível ficou entre 0,00 e 0,01 nos três instantes (pouca voz). Se a conversa teve incômodo: não informado. A nota da Etapa 4 não define um limite aceitável, então se cerca de 150 ms incomoda fica **não avaliado**.
+8. **C6, sem o VB-Cable.** O app não falhou: recusou o retorno com o texto da `MissingMessage`, o áudio do sistema e o ping seguiram (RTT 0,67 ms), o mudo foi restaurado no fim e o microfone do PC abriu 10 vezes sem erro. Igual ao M6, enquanto a saída está fechada o PC continua mandando e o buffer do notebook transborda (6282); é só o contador. **Reinstalação do VB-Cable e reinício do Windows depois do teste: não informados.** O botão guiado e as instruções finais são da Etapa 6 e não foram avaliados.
+9. **C8, os 21 esvaziamentos.** Em 1800 s em cabo (RTT médio 0,42 ms, 0 perdidos, 0 fora de ordem, 0 atrasados, 0 transbordamentos) o buffer do microfone esvaziou 21 vezes: aos 63, 133, 234, 304, 373, 447, 518, 587, 662, 732, 802, 872, 942, 1015, 1088, 1159, 1227, 1298, 1371, 1444 e 1512 s. É **um padrão regular de cerca de 70 s** (68 a 75 s entre todos menos um, que levou 101 s) e nenhum nos últimos 288 s. Em cabo, com RTT de 0,4 ms, isso não parece rede; combina com a diferença de relógio entre a captura do microfone do PC e a saída do notebook (a deriva corrigida somou +5204 quadros), mas **a causa não foi investigada** e a direção da deriva não foi conferida no código. Se cada esvaziamento foi audível e se o interlocutor ouviu cortes: **não informado**.
+10. **C8, o log do PC.** O Marcos avisou que o PC "não tem completo": o log colado começa em t=518 s de 1805 s (o começo se perdeu, provavelmente o limite de linhas do terminal; não verificado). O resumo do PC está inteiro: 360236 pacotes de microfone enviados, 0 erros de envio, 1 abertura, 0 falhas, callback máxima 1090 us e nenhuma de 5 ms ou mais. Nos 1288 s com chave ligada visíveis o pico de nível foi no máximo 0,24 e a mediana 0,00, então o microfone esteve quase sempre em silêncio; o áudio do sistema ficou ocioso (2192 blocos de 359990). **Se houve conversa de verdade durante os 30 minutos: não informado.**
+
+### Não verificado depois destes testes
+
+Eco para um terceiro com a chave ligada e a voz do PC (só o C3 indica que o PC não ouve a si mesmo); o atraso real da voz (VB-Cable, Windows e Meet fora da soma, e o 100 ms do NAudio é só o buffer configurado); se a latência de cerca de 150 ms incomodou; se os esvaziamentos do C8 foram audíveis e a causa do padrão de 70 s; a supressão de ruído do aplicativo cortando começo de frases (hipótese do cofre); Teams ou outro aplicativo; a reinstalação do VB-Cable e o botão guiado; o filtro do canal 2 com pacote de outro computador (C7); a medição por clique (C5b); o volume e a atenuação do C4.
 
 ## Conflitos e limites desta preparação
 
