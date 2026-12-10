@@ -169,7 +169,7 @@ No receptor, as teclas 1 a 8 ligam e desligam a chave do emissor de mesmo númer
 
 | Data | Máquina | Windows | Driver | Microfones listados (nome, formato do mix) | `*` está no padrão do Windows? | Observações |
 |---|---|---|---|---|---|---|
-| | | | | | | |
+| 10/12/2026 | PC-MARCOS (receptor) | 10.0.26300.0 | Realtek(R) Audio e L80PRO (versão do driver não reconferida neste dia) | `Microfone (Realtek(R) Audio)`: 192000 Hz, 2 canais, 32 bits. `* Microfone (L80PRO)`: 48000 Hz, 2 canais, 32 bits | `*` no L80PRO. A comparação com Configurações, Som, Entrada não foi informada | Lista ao conectar e desconectar um USB ou Bluetooth: não informado (o `Microfone (USB 2.0 Camera)` só aparece depois, no M5b). O microfone Realtek tem mix de 192000 Hz e não foi usado em nenhum teste |
 
 ### M2 Microfone real do PC até o "CABLE Input" do notebook
 
@@ -182,7 +182,7 @@ No receptor, as teclas 1 a 8 ligam e desligam a chave do emissor de mesmo númer
 
 | Data | Máquinas | Windows | Driver | Microfone aberto (nome) | Linha de abertura (texto exato; se falhou, a mensagem inteira) | Latência efetiva (ms) | Nível pico ao falar | Voz no "CABLE Output" (sim, não, entrecortada) | Esvaziamentos / transbordamentos / perdidos / atraso do buffer (resumo) | M2b |
 |---|---|---|---|---|---|---|---|---|---|---|
-| | | | | | | | | | | |
+| 10/12/2026, 17:24 (relógio do PC) | PC-MARCOS e NOTEBOOK-MARCOS, cabo | 10.0.26300.0 nos dois | PC: Realtek(R) Audio e L80PRO. Notebook: Realtek(R) Audio e VB-Cable (versões não reconferidas) | `Microfone (L80PRO)` | `[microfone] microfone aberto: Microfone (L80PRO), latência informada pelo NAudio 100 ms` | 30 (a pedida era 30) | Parte (a): 0,09 no PC e no notebook. Parte (b): 0,91 no PC e 0,90 no notebook | Sim: o Marcos viu o `CABLE Output` funcionar em Som, Gravação. Voz entrecortada ou não: não informado | Parte (a), 78 s: aceitos 12016, perdidos 0, esvaziamentos 0, transbordamentos 0, atraso do buffer de 9,2 a 20,0 ms (mediana 14,8), deriva -0/+218. Parte (b), 60 s: aceitos 11610, perdidos 0, esvaziamentos 0, transbordamentos 0, atraso de 9,3 a 20,0 ms (mediana 11,7), deriva -0/+259 | Feito (parte b, 17:33): o retorno seguiu tocando com o notebook mudo, `[mudo] ... silenciado` na abertura e `restaurado (não mudo), entrada apagada` no fim |
 
 ### M3 Teclas 1 a 8 e M com teclado real
 
@@ -192,7 +192,7 @@ No receptor, as teclas 1 a 8 ligam e desligam a chave do emissor de mesmo númer
 
 | Data | Máquina | Teclas apertadas e mensagem de cada uma | Ordem dos emissores na lista | Com M ligado: linha por segundo, nível, o que o notebook mostrou | Observações |
 |---|---|---|---|---|---|
-| | | | | | |
+| 10/12/2026, 17:43 (relógio do PC) | PC-MARCOS (receptor) | Tecla `1` ligada e desligada 6 vezes, `2` 5 vezes e `3` 4 vezes, cada vez com `[tecla N] microfone para <ip:porta>: LIGADO`, `[microfone] microfone aberto: Microfone (L80PRO), ...` e depois `desligado` e `[microfone] microfone fechado: nenhuma chave de microfone ligada`. Depois dos emissores expirarem: `[tecla 3] não há emissor 3 na lista` (3 vezes), `[tecla 2] não há emissor 2 na lista` (3 vezes), `[tecla 1] não há emissor 1 na lista` (1 vez) | `[1]` `192.168.0.137:64359` (o notebook), `[2]` `127.0.0.1:54886` e `[3]` `127.0.0.1:54887` (os dois `FakeSender --so-controle`) | M ligado sem chave: `[M] mudo do microfone: LIGADO` e `microfone: MUDO, captura fechada`. M ligado com a chave `1` ligada: `microfone: MUDO, captura aberta (Microfone (L80PRO), ...), nível pico 0,00, chave ligada para: 127.0.0.1:49339 (370 pacotes)` e os 370 não subiram nos 2 s de mudo. Nível 0,00: não sei se você falou. O notebook, com M ligado: não informado | Os dois `FakeSender` receberam 1502 e 1564 pacotes de canal 2, perdidos 0, fora de ordem 0, truncados 0, descartados 0. O Marcos avisou que esqueceu o `M` no meio e o fez à parte depois (execuções das 17:47). Depois que os emissores expiraram, `[tecla 1] microfone para 127.0.0.1:54887: LIGADO` apareceu: a tecla 1 passou a apontar para o emissor que sobrou, porque o número é a posição na lista |
 
 ### M4 Chave desligada: o indicador de microfone em uso do Windows apaga
 
@@ -203,7 +203,7 @@ No receptor, as teclas 1 a 8 ligam e desligam a chave do emissor de mesmo númer
 
 | Data | Máquina | Windows | Driver | Ícone sem chave | Ícone com chave | Tempo até apagar (s) | M4b: fechou sozinho em quantos s | Observações |
 |---|---|---|---|---|---|---|---|---|
-| | | | | | | | | |
+| 10/12/2026, 17:53 e 17:56 (relógio do PC) | PC-MARCOS (receptor) | 10.0.26300.0 | Realtek(R) Audio e L80PRO | Não apareceu (nada na barra de tarefas, no PC nem no notebook) | **Também não apareceu**, mesmo com `captura aberta (Microfone (L80PRO), ...)` no console (partes A e B) | Não se aplica: o ícone nunca acendeu. No console, `microfone fechado: nenhuma chave de microfone ligada` saiu no mesmo segundo da tecla `1` (t=27 e t=40) | Na parte B do M4 não foi feito: o receptor foi encerrado com Ctrl+C aos 10 s (`microfone fechado: encerrando`, `expirados 0`). **Visto no M6 parte B:** com a chave ligada, o último eco foi aos 18 s e o microfone fechou sozinho aos 28 s (`nenhuma chave de microfone ligada`), 10 s depois, com `expirados 1` | O ícone do Windows não serve de prova nesta máquina. A prova de que o microfone só abre com chave está no console: `captura fechada` sem chave e `aberturas 2` para duas ligadas. A tela Privacidade e segurança, Microfone, "último acesso" não foi informada |
 
 ### M5 Desconectar e reconectar o microfone
 
@@ -215,7 +215,7 @@ No receptor, as teclas 1 a 8 ligam e desligam a chave do emissor de mesmo númer
 
 | Data | Máquina | Microfone usado | Desconectar: mensagens (texto exato) e quantas vezes cada uma saiu | Reconectar: voltou sozinho, em quantos s | M5b | M5c | Observações |
 |---|---|---|---|---|---|---|---|
-| | | | | | | | |
+| 10/12/2026, 18:01, 18:08 e 18:09 (relógio do PC) | PC-MARCOS (receptor) | `Microfone (L80PRO)` (USB, 48000 Hz) | `[microfone] microfone fechado: a captura parou com erro: AudioDeviceDisconnectedException: The audio device has been disconnected or the audio hardware has been reconfigured.` (1 vez, t=13). `[microfone] sem microfone: CoreAudioException: Core Audio error 0x80070490` (2 vezes: t=14 e t=28) | Sim, sozinho, sem reiniciar o receptor: `microfone aberto: Microfone (L80PRO), ...` em t=29, 16 s depois do erro de t=13. A hora em que você reconectou não foi informada | `fechado: o microfone padrão mudou` e `aberto: Microfone (USB 2.0 Camera), ...` no mesmo segundo (t=14). Na volta, de novo `fechado: o microfone padrão mudou` e `aberto: Microfone (L80PRO)` (t=28). `aberturas 3` | Com a chave ligada e o acesso desligado: `a captura parou com erro: AudioDeviceDisconnectedException: ...` (t=12) e `sem microfone: CoreAudioException: Core Audio error 0x80070005` (1 vez, t=13), sem repetir. `falhas seguidas no fim 1`, captura fechada até o fim (56 s), só 950 pacotes enviados. Se religou o acesso no fim e se voltou: não informado | Nenhuma rajada de mensagens nos três casos. No notebook, M5a: esvaziamentos 1 (no fim); M5b: 3 (nas duas trocas); M5c: 0. Pelo desenho, depois de uma falha de abertura só um aviso do Windows ou desligar e ligar a chave tentam de novo (sem temporizador): não foi testado religar o acesso e apertar `1` |
 
 ### M6 "CABLE Input" como padrão: o retorno recusa
 
@@ -226,7 +226,7 @@ No receptor, as teclas 1 a 8 ligam e desligam a chave do emissor de mesmo númer
 
 | Data | Máquina | Windows | Papel testado (Comunicação, Padrão) | Texto exato da recusa | Tempo até recusar (s) | Voltou a tocar ao restaurar (sim, não, em quantos s) | M6b | Observações |
 |---|---|---|---|---|---|---|---|---|
-| | | | | | | | | |
+| 10/12/2026, 18:11 e 18:14 (relógio do notebook) | NOTEBOOK-MARCOS (emissor) | 10.0.26300.0 | Não informado. O log mostra que o app passou a silenciar o `CABLE Input` (`[mudo] 'CABLE Input (VB-Audio Virtual Cable)': silenciado`), o que acompanha a saída padrão que o app segue. Só uma troca por rodada aparece no log, então Comunicação e Padrão não foram separados | `decisão RefusedLoop. O CABLE Input é um dispositivo padrão de reprodução do Windows: o retorno do microfone foi recusado para não formar laço, então escolha outro dispositivo padrão e tente de novo.` Também saíram `[retorno] saída no CABLE Input fechada` e, por segundo, `saída fechada, latência efetiva 0 ms` | O instante em que você mudou o padrão não está no log. A recusa saiu no mesmo segundo do log (t=9) em que o app reagiu à troca. Segundos até recusar: não medido | Sim: `decisão Play` em t=24 e `saída Playing: CABLE Input (VB-Audio Virtual Cable), latência efetiva 30 ms` em t=25. A hora do clique que restaurou o padrão não está no log | Feito: a segunda execução do emissor (18:14:37) foi iniciada com o `CABLE Input` já padrão e saiu `decisão RefusedLoop` e `saída fechada` desde a partida, sem nunca tocar. A primeira execução dessa parte (18:14:17) tinha começado com `decisão Play`, recusou aos 9 s e foi encerrada com Ctrl+C aos 15 s | Enquanto recusado, o PC continuou mandando voz (a chave seguia ligada): os transbordamentos do buffer do microfone subiram até 2595 (parte A) porque ninguém lê o buffer com a saída fechada, e voltaram a ser lidos ao restaurar (`ressincronizações 3`). Os alto-falantes voltaram como padrão: as rodadas do M7 abriram com `decisão Play` |
 
 ### M7 Esvaziamentos do buffer com `--mic-alvo-ms` 20, 40 e 60 em Wi-Fi
 
@@ -237,9 +237,48 @@ No receptor, as teclas 1 a 8 ligam e desligam a chave do emissor de mesmo númer
 
 | Data | Rede (Wi-Fi 5 GHz, 2,4 GHz, cabo) | `--mic-alvo-ms` | Pacotes aceitos | Perdidos | Fora de ordem | Atrasados | Esvaziamentos | Transbordamentos | Atraso do buffer (ms) | Cortes ouvidos (sim, não, quando) |
 |---|---|---|---|---|---|---|---|---|---|---|
-| | | 20 | | | | | | | | |
-| | | 40 | | | | | | | | |
-| | | 60 | | | | | | | | |
+| 10/12/2026, 18:19 (relógio do notebook) | Wi-Fi (notebook em `192.168.0.108`, PC no cabo em `192.168.0.107`); banda 5 GHz ou 2,4 GHz: não informada. RTT médio 2,13 ms | 20 | 35142 | 0 | 0 | 0 | 2 | 0 | de 5,1 a 35,4 (mediana 30,5; buffer de 20 ms) | Não informado |
+| 10/12/2026, 18:22 | Wi-Fi, RTT médio 2,14 ms (máximo 267,61 ms) | 40 | 34614 | 102 | 0 | 0 | 5 | 66 | de 29,0 a 299,0 (mediana 32,0) | Não informado |
+| 10/12/2026, 18:26 | Wi-Fi, RTT médio 2,12 ms | 60 | 34964 | 0 | 0 | 0 | 0 | 0 | de 49,0 a 60,0 (mediana 51,8) | Não informado |
+
+## Resultados reais M1 a M7 (10/12/2026)
+
+Rodados pelo Marcos em 10/12/2026, das 17:23 às 18:29 (relógio do PC; o relógio do notebook estava cerca de 50 s atrás, então as horas das duas máquinas não se comparam). PC-MARCOS (receptor, `192.168.0.107`, cabo) e NOTEBOOK-MARCOS (emissor, `192.168.0.137` no cabo e `192.168.0.108` no Wi-Fi do M7), Windows 10.0.26300.0 nos dois, VB-Cable no notebook (`CABLE Input`, `CABLE Output` e `CABLE In 16ch`), microfone padrão do PC `Microfone (L80PRO)` (USB, 48000 Hz). O registro vem do documento `Testes_Etapa4_pt2.docx` do Marcos (só texto copiado dos consoles e três comentários dele). **Versão do código, driver de áudio e o que ele ouviu ou viu fora dos consoles: só o que está nos comentários dele.** Nenhum teste foi feito por mim.
+
+### O que passou
+
+| Teste | Resultado | Evidência |
+|---|---|---|
+| M1 | Passou | `mics` listou 2 microfones, `*` no L80PRO |
+| M2 (a e b) | Passou | `decisão Play`, `saída Playing`, latência efetiva 30 ms (a pedida), 0 perdidos, 0 esvaziamentos, 0 transbordamentos nas duas partes, voz no `CABLE Output` (comentário do Marcos), retorno tocando com o notebook mudo e mudo restaurado no fim |
+| M3 | Passou | teclas `1`, `2`, `3` ligam e desligam a chave de cada emissor, `não há emissor N na lista` para número sem emissor, `M` liga o mudo e com ele ligado o contador de pacotes parou |
+| M4 | **Parcial** | o console mostra o microfone fechado sem chave e aberto com chave, mas **o ícone de microfone do Windows nunca apareceu**, nem com a captura aberta |
+| M5 | Passou, com um ponto aberto (M5c) | desconectar, reconectar, trocar o padrão e acesso negado avisam sem travar e sem rajada de mensagens |
+| M6 | Passou | o anti-laço contra o Windows de verdade: recusou com o `CABLE Input` padrão, voltou ao restaurar, e recusou na partida (M6b) |
+| M7 | Feito, sem conclusão sobre o padrão | uma rodada por alvo; a de 40 ms pegou uma parada do Wi-Fi |
+
+### Detalhes que importam
+
+1. **M2, nível da voz.** Na parte (a) o pico foi só 0,09 (6 s acima de 0,05) e na parte (b) foi 0,91 (40 s acima de 0,05). A voz chegou nas duas (os pacotes e o `CABLE Output` conferem), mas a parte (a) foi falada baixo ou pouco.
+2. **M2, números do buffer do microfone.** Atraso do buffer de 9,2 a 20,0 ms com alvo de 20, latência efetiva da saída 30 ms. A deriva `-0/+218` em 78 s e `-0/+259` em 60 s são correções de 1 quadro do lado `+` (cerca de 3 a 4 por segundo) para acompanhar o relógio do microfone do PC contra o da saída do notebook, sem esvaziar. Qual das duas direções é o `+` (repetir ou descartar quadro) não foi conferido no código.
+3. **Esvaziamento 1 que volta a 0.** Quando a chave desliga, o buffer do microfone do emissor esvazia por não chegar mais nada e mostra `esvaziamentos 1`, que volta a 0 duas linhas depois. Pelo que a Etapa 3 viu no emissor que acaba, isso não é corte; no microfone não foi conferido de ouvido.
+4. **M3, o número da tecla é a posição na lista.** Depois que os emissores falsos expiraram, a tecla `1` passou a ligar a chave de `127.0.0.1:54887`, o emissor que sobrou. A interface da Etapa 6 não pode contar com o número fixo.
+5. **M4, o ícone não acendeu.** Com `captura aberta` no console, o ícone de microfone em uso do Windows não apareceu no PC (partes A e B). Não sei se é o Windows 10.0.26300 escondendo o ícone na área de notificação, o L80PRO, ou outro motivo: **não verificado**. A tela Privacidade e segurança, Microfone, "último acesso" não foi informada e seria a outra prova. Hoje a prova de que o microfone só abre com a chave é o console (`captura fechada` sem chave, `aberturas N` igual ao número de ligadas).
+6. **M4b, expiração.** Não foi feita no M4 (o receptor foi encerrado antes dos 10 s). Foi vista sem querer no M6 parte B: com a chave ligada e o notebook parado, o último eco do emissor foi aos 18 s, o emissor saiu da lista aos 28 s e o microfone fechou sozinho no mesmo instante (`nenhuma chave de microfone ligada`, `expirados 1`).
+7. **M5, desconexão.** A captura que parou com erro (`AudioDeviceDisconnectedException`) fechou o microfone na hora, a primeira tentativa de reabrir falhou (`0x80070490`, um dispositivo que não existe mais), uma segunda tentativa 14 s depois também falhou e a terceira, 1 s depois, abriu: 16 s do erro até o microfone de volta, sem apertar nada.
+8. **M5c, acesso ao microfone desligado.** Com a chave ligada, o erro de captura saiu como `AudioDeviceDisconnectedException` (a mesma mensagem da desconexão) e a tentativa de reabrir deu `Core Audio error 0x80070005` (acesso negado), uma vez só. O microfone ficou fechado até o fim. **Não foi testado religar o acesso:** pelo desenho (D4) só um aviso do Windows ou desligar e ligar a chave tentam de novo, então depois de religar o acesso o usuário teria de apertar a tecla duas vezes. A tela da Etapa 6 precisa mostrar esse estado.
+9. **M6, o app segue o padrão do Windows.** Quando o `CABLE Input` virou padrão, o app silenciou o `CABLE Input` (decisão D9 da Etapa 2: o mudo vai para o novo padrão), restaurou os alto-falantes e só então fechou a saída do retorno. Ao restaurar os alto-falantes fez o contrário (silenciou os alto-falantes, restaurou o `CABLE Input`) e reabriu a saída. O instante do clique não está no log, então **o tempo até recusar não foi medido**; no log a recusa saiu no mesmo segundo da reação à troca. O papel testado (Comunicação ou Padrão) também não foi informado.
+10. **M6, enquanto recusado.** O PC continua mandando voz porque a chave segue ligada, e o buffer do microfone do notebook transborda (2595 transbordamentos em 15 s) porque a saída está fechada e ninguém lê. É só o contador: ao restaurar, o buffer voltou ao normal (`ressincronizações 3`). Vale lembrar na tela da Etapa 6.
+11. **M7, três rodadas no Wi-Fi.** O RTT médio foi 2,12 a 2,14 ms nas três.
+    - **20 ms:** 2 esvaziamentos (a 37 s e a 42 s da rodada, o atraso do buffer a 35 ms), 0 perdidos. Atraso do buffer de 5,1 a 35,4 ms.
+    - **40 ms:** 5 esvaziamentos, 102 perdidos, 66 transbordamentos. **Foi um único evento** a partir de cerca de 86 s: o RTT subiu a 124, 190, 126 e 267 ms (de 88 a 92 s) e o atraso do buffer chegou a 299 ms; depois voltou a cerca de 32 ms. É a mesma parada de Wi-Fi que a Etapa 3 viu no R8 e que nenhum alvo cobre.
+    - **60 ms:** 0 esvaziamentos, 0 perdidos, 0 transbordamentos, RTT máximo 4,56 ms. Atraso do buffer de 49,0 a 60,0 ms.
+    - **Conclusão honesta:** uma rodada por alvo não separa o efeito do alvo do efeito do Wi-Fi do momento (o 40 ms foi pior que o 20 ms por causa da parada, não por ser maior). **Não há base para mudar o padrão de 20 ms**; se o 20 ms vier a ser incômodo na chamada (C1 e C8), o 60 ms é o único que não esvaziou. Cortes ouvidos: não informado.
+12. **Latência.** O NAudio informa `latência informada pelo NAudio 100 ms` para a captura do L80PRO (o tamanho do buffer configurado, não um atraso medido). Somada à saída de 30 ms, ao buffer de 9 a 20 ms, ao bloco de 5 ms e à metade do RTT (0,2 a 0,4 ms em cabo), a estimativa do C5 já passa de cerca de 145 ms, e a captura é a maior parcela. Continua só estimativa: o atraso real da captura não foi medido.
+
+### Não verificado depois destes testes
+
+Microfone mono, a 44100 Hz ou Bluetooth, e o microfone Realtek de 192000 Hz (o Windows converte, mas só o L80PRO e a `USB 2.0 Camera` foram abertos); o ícone de microfone do Windows; a tela Privacidade, Microfone, "último acesso"; religar o acesso ao microfone e voltar; separar os papéis Comunicação e Padrão no M6 e o tempo até recusar; a janela de até cerca de 500 ms entre o Windows tornar o `CABLE Input` padrão e a saída fechar; os cortes ouvidos no M2 e no M7; Wi-Fi de 2,4 GHz e outro roteador; "Escutar este dispositivo" e o `CABLE Input` como alto-falante de um app; se o `Dispose` da `WasapiRecorder` espera a thread de captura terminar.
 
 ## Linhas para o Marcos registrar no cofre
 
