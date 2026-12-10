@@ -2,7 +2,11 @@
 
 ## [Não lançado]
 
-Etapa 4, parte 3, testes reais C1 a C8 (Marcos, 10/12/2026): registrados em `docs/etapa-4-resultados.md`. Sem mudança de código. C1 a C4, C5a, C6 e C8 feitos; C5b e C7 não feitos. Achado aberto: 21 esvaziamentos do buffer do microfone a cada cerca de 70 s em 30 minutos de cabo (C8), causa não investigada.
+## [0.3.0] - 2026-12-10
+
+Etapa 4, microfone de retorno: o microfone do PC vai para o notebook por UDP (canal 2), toca no "CABLE Input" do VB-Cable e o aplicativo de chamada o usa como "CABLE Output". A captura só abre com a chave do emissor ligada, há mudo, anti-laço e detecção do VB-Cable, tudo ainda pelos consoles de `tools/` (botão, indicador visual e instalação guiada são da Etapa 6). Testes reais do Marcos em 10/12/2026 (M1 a M7 e C1 a C8, em `docs/etapa-4-resultados.md`); pendentes: o ícone de microfone do Windows (não acendeu), o filtro do canal 2 com outro computador, a medição real da latência, cortes ouvidos e a causa de 21 esvaziamentos a cada cerca de 70 s em 30 minutos (C8). Os detalhes por parte estão abaixo.
+
+Etapa 4, parte 3, testes reais C1 a C8 (Marcos, 10/12/2026): registrados em `docs/etapa-4-resultados.md`. Sem mudança de código. C1 a C4, C5a, C6 e C8 feitos; C5b e C7 não feitos. Achado aberto: 21 esvaziamentos do buffer do microfone a cada cerca de 70 s em 30 minutos de cabo (C8), causa não investigada; no C8 o Marcos não ouviu o retorno da voz e não houve conversa de verdade.
 
 Etapa 4, parte 2, testes reais M1 a M7 (Marcos, 10/12/2026): registrados em `docs/etapa-4-resultados.md`. Sem mudança de código. M1, M2, M3, M5, M6 e M7 feitos; M4 parcial (o ícone de microfone do Windows não acendeu com a captura aberta); C1 a C8 seguem sem teste.
 
