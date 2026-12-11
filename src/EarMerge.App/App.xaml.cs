@@ -1,7 +1,9 @@
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Windows;
 using EarMerge.App.Services;
 using EarMerge.App.ViewModels;
+using EarMerge.Audio;
 using EarMerge.Core;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -32,10 +34,26 @@ public partial class App : Application
         if (!WindowsVersionCheck.IsSupported(windows))
             notices.Add($"Este Windows ({windows}) é mais antigo que o mínimo do EarMerge: Windows 10 build {WindowsVersionCheck.MinWindows10Build} ou superior, ou Windows 11. O app tenta abrir mesmo assim, sem garantia.");
 
-        // Core, Audio e Network entram aqui nas partes 2 e 3, quando uma tela usar.
+        // Parte 2a: o receptor (sessão, configurações, endereços, dispositivos e o ReceiveViewModel). O lado Emissor entra na parte 3.
         _services = new ServiceCollection()
             .AddSingleton<ISettingsStore>(store)
             .AddSingleton(loaded.Settings)
+            .AddSingleton(sp => new SettingsService(sp.GetRequiredService<ISettingsStore>(), sp.GetRequiredService<AppSettings>()))
+            .AddSingleton(sp => new ReceiverSession(
+                sp.GetRequiredService<SettingsService>(),
+                (mixer, registry, id) => new AudioOutput(mixer.Read, registry.RestartAll, id),
+                (registry, microphoneReturn, id) => new MicrophoneController(registry, microphoneReturn, id)))
+            .AddSingleton(_ => new LocalAddressProvider(LocalAddressProvider.ReadSystemInterfaces, LocalAddressProvider.SubscribeToSystem))
+            .AddSingleton(_ => new DeviceCatalog(
+                () => AudioEndpoints.ListActive(NAudio.CoreAudioApi.DataFlow.Render),
+                () => AudioEndpoints.ListActive(NAudio.CoreAudioApi.DataFlow.Capture),
+                onChange => new DefaultOutputWatcher(onChange)))
+            .AddSingleton(sp => new ReceiveViewModel(
+                sp.GetRequiredService<ReceiverSession>(),
+                sp.GetRequiredService<SettingsService>(),
+                sp.GetRequiredService<LocalAddressProvider>(),
+                sp.GetRequiredService<DeviceCatalog>(),
+                CopyToClipboard))
             .AddSingleton<ThemeService>()
             .AddSingleton(sp => new ShellViewModel(sp.GetRequiredService<AppSettings>().Role, notices))
             .AddSingleton<MainWindow>()
@@ -45,6 +63,18 @@ public partial class App : Application
         _services.GetRequiredService<ThemeService>().Apply(loaded.Settings.Theme, window);
         _instance.WhenAnotherStarts(() => Dispatcher.BeginInvoke(window.BringToFront));
         window.Show();
+    }
+
+    // A área de transferência pode estar presa por outro programa (CLIPBRD_E_CANT_OPEN): copiar falha em silêncio, o endereço continua na tela.
+    private static void CopyToClipboard(string text)
+    {
+        try
+        {
+            Clipboard.SetText(text);
+        }
+        catch (COMException)
+        {
+        }
     }
 
     protected override void OnExit(ExitEventArgs e)

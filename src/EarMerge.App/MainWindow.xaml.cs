@@ -15,13 +15,14 @@ public partial class MainWindow : FluentWindow
     private const double DefaultWidth = 1000, DefaultHeight = 720;
     private readonly ThemeService _theme;
 
-    public MainWindow(ShellViewModel viewModel, ThemeService theme)
+    public MainWindow(ShellViewModel viewModel, ReceiveViewModel receive, ThemeService theme)
     {
         _theme = theme;
         WindowBackdropType = theme.Backdrop;
 
         DataContext = viewModel;
         InitializeComponent();
+        ReceiveView.DataContext = receive;
 
         SystemParameters.StaticPropertyChanged += OnSystemParameterChanged;
         Closed += (_, _) => SystemParameters.StaticPropertyChanged -= OnSystemParameterChanged;
