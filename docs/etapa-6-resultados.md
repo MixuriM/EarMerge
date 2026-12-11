@@ -105,15 +105,15 @@ Arquivo de exemplo, com os valores aceitos (o `tema` aceita `escuro`, `claro` ou
 
 Depois do teste: voltar o tema do Windows, a escala e o contraste ao que estava, e apagar o `settings.json` e os `.corrompido-*` de teste. Registrar os resultados nesta tabela.
 
-### Achados dos testes de 11/12/2026 (a corrigir na parte 1, antes da parte 2)
+### Achados dos testes de 11/12/2026 (corrigidos na parte 1, antes da parte 2; reteste pendente)
 
-| # | Teste | Achado | Situação |
+| # | Teste | Achado | Correção (11/12/2026; reteste do Marcos pendente) |
 |---|---|---|---|
-| F1 | P1 | Em Configurações a engrenagem não fica turquesa, como no mockup | a corrigir |
-| F2 | P2 | Setas mudam a seleção mas a página só troca com Espaço ou Enter (relato). O código troca a página quando o papel muda, então a causa não está clara | a investigar |
-| F3 | P3 | Maximizado "não ficou bom" (o Marcos não disse o quê; no print o conteúdo fica colado nas bordas) | perguntar ao Marcos |
-| F4 | P7 | A 150% a janela de 1000 por 720 passa da área útil e o topo some. Hipótese: `SystemParameters.WorkArea` vem em pixels e o código usa como unidades do WPF, então o limite de 90% não age. Não verificado | a corrigir |
-| F5 | P7 | Segundo monitor com outra escala: volta a 100% (engasgo em 150%). O app não declara DPI por monitor | decidir com o Marcos |
-| F6 | P8 | Alto contraste: barra de título duplicada, que fica depois de desligar o contraste. Causa não investigada | a corrigir |
+| F1 | P1 | Em Configurações a engrenagem não fica turquesa, como no mockup | `DataTrigger` em `MainWindow.xaml`: com a página Configurações o botão usa `Appearance="Primary"` (destaque do tema). Não vi a cor; só compilou |
+| F2 | P2 | Setas moviam o foco, mas a página só trocava com Espaço ou Enter | `OnRoleFocus` em `MainWindow.xaml.cs`: segmento que recebe o foco por seta vira o escolhido. **Smoke por UI Automation (notebook, 125%):** seta esquerda a partir do Receptor mostrou "Enviar" e a direita voltou a "Receber" |
+| F3 | P3 | Em tela cheia ficava "estranho" e parecia menor | Causa provável: páginas coladas à esquerda, com um vazio enorme à direita, e a engrenagem a 1900 px do alternador. Referência: Microsoft recomenda janelas grandes usarem o espaço com reflow (Fluent 2, "Layout") e o breakpoint Large começa em 1008 px (Learn, "Screen sizes and breakpoints"); não achei regra oficial de largura máxima, então a escolha de 1000 (largura do desenho da Etapa 5) é minha. Alternador, engrenagem, avisos e páginas ficam numa coluna de no máximo 1000, centralizada. Vi o print maximizado (notebook, 125%): coluna centralizada; o Marcos ainda confirma se melhorou |
+| F4 | P7 | A 150% a janela passava da área útil e o topo sumia | `SystemParameters.WorkArea` não é confiável aqui: o tamanho agora vem da área útil do monitor em pixels (`GetMonitorInfo`) dividida pela escala (`WindowFit`, 4 testes) e a janela é centralizada na área útil. No notebook (125%): janela 1250 por 900 px, dentro da área de 1920 por 1020. 150%: não testei |
+| F5 | P7 | Segundo monitor com outra escala: volta a 100% (engasgo em 150%) | Recomendação adotada: `app.manifest` com `PerMonitorV2` (o WPF é só "system DPI aware" por padrão, o que força o Windows a esticar a janela ao trocar de monitor; Learn, "Developing a Per-Monitor DPI-Aware WPF Application"). Não testei com dois monitores |
+| F6 | P8 | Alto contraste: barra de título duplicada, que fica ao desligar | Causa provável (lida no código do WPF-UI, não reproduzida): em alto contraste o `FluentWindow` continuava com Mica e monta o quadro de vidro, e o Windows desenha a barra nativa junto com a do app. Agora `ThemeService.Backdrop` é `None` em alto contraste e a janela refaz o fundo e o quadro quando o alto contraste liga ou desliga. **Não testei alto contraste** (mexe no Windows inteiro): o Marcos repete o P8 |
 
 Não verificado depois dos testes: o 125% ("não abre inteira", sem detalhe), o Windows 10 e o claro no Windows 10, as cores de estado (ainda sem tela), leitor de tela, 175% e 200%.
