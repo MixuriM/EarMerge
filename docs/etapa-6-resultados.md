@@ -67,6 +67,8 @@ Todos em `Directory.Packages.props`. O WPF UI funcionou com o .NET 10: compilou 
 
 ### Não verificado
 
+Lista de antes dos testes do Marcos. O que ele verificou em 11/12/2026 está no roteiro e nos achados, no fim deste arquivo.
+
 - Tudo que é visual: Mica, destaque turquesa, cores de estado, tema claro, tamanho da janela e mínimo 720 por 440 (não sei se o mínimo vale para a janela inteira ou só para a área de conteúdo).
 - Tema automático e a reação à troca do tema do Windows com o app aberto: o código usa a API documentada, mas nunca vi acontecer.
 - Se a segunda execução realmente traz a primeira para a frente (o Windows pode só piscar o botão na barra).
@@ -78,7 +80,7 @@ Todos em `Directory.Packages.props`. O WPF UI funcionou com o .NET 10: compilou 
 
 ## Roteiro do Marcos (parte 1)
 
-Quem faz: o Marcos. Nada aqui diz que passa. Abrir o app: `src\EarMerge.App\bin\Release\net10.0-windows10.0.19041.0\EarMerge.App.exe` (depois de `dotnet build EarMerge.sln -c Release`). O app só lê o `settings.json` ao abrir, então depois de editar o arquivo é preciso fechar e abrir de novo. O arquivo fica em `%APPDATA%\EarMerge\settings.json`; ele não existe até você criá-lo, porque nesta parte o app ainda não grava.
+Quem faz: o Marcos. Feito por ele em 11/12/2026 no PC (`PC-MARCOS`, tela de 1920 por 1080, Windows 11), com prints em `Testes_Etapa6_pt1.docx`; as anotações dele estão no cofre, em `05 - Testes`, seção 6E. O app não usa áudio, então driver de áudio não se aplica. Abrir o app: `src\EarMerge.App\bin\Release\net10.0-windows10.0.19041.0\EarMerge.App.exe` (depois de `dotnet build EarMerge.sln -c Release`). O app só lê o `settings.json` ao abrir, então depois de editar o arquivo é preciso fechar e abrir de novo. O arquivo fica em `%APPDATA%\EarMerge\settings.json`; ele não existe até você criá-lo, porque nesta parte o app ainda não grava.
 
 Arquivo de exemplo, com os valores aceitos (o `tema` aceita `escuro`, `claro` ou `automatico`, e o `papel` aceita `receptor` ou `emissor`):
 
@@ -92,13 +94,26 @@ Arquivo de exemplo, com os valores aceitos (o `tema` aceita `escuro`, `claro` ou
 
 | Teste | O que fazer | Esperado | Resultado | Data | Observação |
 |---|---|---|---|---|---|
-| P1 | Abrir o app sem `settings.json` | Tema escuro, destaque turquesa no segmento "Receptor", fundo Mica (se o papel de parede aparece levemente no fundo), título "Receber" | a preencher | | |
-| P2 | Clicar em Emissor, Receptor e na engrenagem. Depois usar só o teclado: Tab até o alternador, setas, Enter e Espaço; Tab até a engrenagem, Enter e Espaço | Emissor mostra "Enviar", Receptor mostra "Receber", a engrenagem mostra "Configurações" e, de novo, volta à página do papel. O anel de foco de 2 px aparece em cada controle | a preencher | | |
-| P3 | Arrastar a borda até o menor tamanho possível | Para em 720 por 440 e o alternador e a engrenagem seguem visíveis | a preencher | | |
-| P4 | Com o app aberto, abrir uma segunda vez (pelo mesmo `.exe`); repetir com a janela minimizada | A segunda execução não abre outra janela e a primeira vem para a frente, também a minimizada. Dizer se só piscou na barra | a preencher | | |
-| P5 | Gravar `"tema": "claro"` e abrir; depois `"tema": "automatico"` e abrir; com o automático aberto, trocar o modo do Windows (Configurações, Personalização, Cores, Escolha seu modo) | Claro: fundo claro e destaque `#0F766E`. Automático: segue o Windows e muda sozinho na troca, sem fechar o app | a preencher | | |
-| P6 | Escrever `isto nao e json` no `settings.json` e abrir | Padrões (escuro, Receptor), um aviso amarelo no alto da janela, e ao lado o arquivo `settings.json.corrompido-AAAAMMDDHHMMSS` com o texto antigo. O `settings.json` deixa de existir | a preencher | | |
-| P7 | Escala de tela em 125% e depois em 150% (Configurações, Sistema, Tela, Escala) | Nada cortado nem sobreposto. Dizer se o texto fica embaçado | a preencher | | |
-| P8 | Ligar um tema de alto contraste do Windows e abrir | Só ver se quebra: texto legível, nada invisível. O destaque turquesa não é aplicado de propósito | a preencher | | |
+| P1 | Abrir o app sem `settings.json` | Tema escuro, destaque turquesa no segmento "Receptor", fundo Mica (se o papel de parede aparece levemente no fundo), título "Receber" | Passou, com 1 defeito (F1) | 11/12/2026 | Abriu em menos de 1 s, escuro, destaque turquesa no segmento Receptor, título Receber, Mica visível (tonalidade do papel de parede), ícone e texto na barra de título, nada cortado. Janela um pouco mais alta que o mockup, aprovada pelo Marcos. **Defeito:** com Configurações aberta a engrenagem não ganha o fundo turquesa (o mockup `janela-configuracoes-720.png` mostra a engrenagem turquesa) |
+| P2 | Clicar em Emissor, Receptor e na engrenagem. Depois usar só o teclado: Tab até o alternador, setas, Enter e Espaço; Tab até a engrenagem, Enter e Espaço | Emissor mostra "Enviar", Receptor mostra "Receber", a engrenagem mostra "Configurações" e, de novo, volta à página do papel. O anel de foco de 2 px aparece em cada controle | Passou, com 1 achado (F2) | 11/12/2026 | Emissor mostra Enviar, Receptor mostra Receber, engrenagem alterna, dica "Configurações" aparece, anel de foco de 2 px em cada controle, ordem Tab certa, Espaço e Enter funcionam. Clicar no papel atual dentro de Configurações sai de Configurações. **Relato sobre as setas:** a seleção muda, mas a página só troca depois de Espaço ou Enter; segurar Espaço, ir para o outro campo e soltar também troca a página (causa não investigada) |
+| P3 | Arrastar a borda até o menor tamanho possível | Para em 720 por 440 e o alternador e a engrenagem seguem visíveis | Passou, com 1 achado (F3) | 11/12/2026 | Parou no mínimo (medida no print, não anotada em números), alternador e engrenagem visíveis, nada cortado. Maximizar e restaurar funcionam, mas o Marcos disse que **em tela cheia não ficou bom e precisa ser corrigido** (o que não ficou bom não foi dito). PC, 100%, 1920 por 1080 |
+| P4 | Com o app aberto, abrir uma segunda vez (pelo mesmo `.exe`); repetir com a janela minimizada | A segunda execução não abre outra janela e a primeira vem para a frente, também a minimizada. Dizer se só piscou na barra | Passou | 11/12/2026 | A segunda execução não abriu janela nova e trouxe a primeira para a frente (coberta por outra janela: veio de verdade, não só piscou; minimizada: foi restaurada). Um único `EarMerge.App.exe`. Depois de fechar, abre de novo |
+| P5 | Gravar `"tema": "claro"` e abrir; depois `"tema": "automatico"` e abrir; com o automático aberto, trocar o modo do Windows (Configurações, Personalização, Cores, Escolha seu modo) | Claro: fundo claro e destaque `#0F766E`. Automático: segue o Windows e muda sozinho na troca, sem fechar o app | Passou | 11/12/2026 | `claro`: fundo claro e destaque turquesa escuro. `escuro`: voltou ao escuro, mas só depois de fechar e abrir (esperado: o arquivo é lido só ao abrir). `automatico`: segue o Windows ao abrir e **muda na hora, sem fechar o app**, nos dois sentidos. Destaque continua turquesa depois da troca (cor de destaque do Windows do Marcos: azul). Nada ilegível |
+| P6 | Escrever `isto nao e json` no `settings.json` e abrir | Padrões (escuro, Receptor), um aviso amarelo no alto da janela, e ao lado o arquivo `settings.json.corrompido-AAAAMMDDHHMMSS` com o texto antigo. O `settings.json` deixa de existir | Passou (P6b e P6c também) | 11/12/2026 | Abriu escuro e Receptor, com o aviso amarelo (texto no print) que fecha pelo botão. `settings.json` sumiu e o `.corrompido-*` existe com o texto original. P6b (porta 80 e tema claro): abriu claro com o aviso da porta. P6c (arquivo travado): abriu com os padrões e o aviso "Não consegui abrir" |
+| P7 | Escala de tela em 125% e depois em 150% (Configurações, Sistema, Tela, Escala) | Nada cortado nem sobreposto. Dizer se o texto fica embaçado | Falhou em 150% (F4); segundo monitor (F5) | 11/12/2026 | 125%: texto nítido, nada cortado no que ficou à vista; o Marcos anotou "janela abre inteira: não" sem dizer o que faltava. 150%: **o alto da janela, com a barra de título e o botão de fechar, ficou fora da tela** (print: a janela passa da área útil; o topo fica acima da tela). Segundo monitor com outra escala: a janela volta à escala de 100%, quase imperceptível em 125% e com um engasgo em 150% (o app não declara DPI por monitor) |
+| P8 | Ligar um tema de alto contraste do Windows e abrir | Só ver se quebra: texto legível, nada invisível. O destaque turquesa não é aplicado de propósito | Passou em legibilidade, com 1 defeito (F6) | 11/12/2026 | Com alto contraste todo o texto ficou legível, o papel marcado e o anel de foco visíveis, em todos os temas de contraste. **Defeito:** aparecem duas barras de título (a do Windows e a do app), e ao desligar o alto contraste com o app aberto a barra extra continua. Trocar o tema de contraste com o app aberto acompanha "mais ou menos" (prints) |
 
 Depois do teste: voltar o tema do Windows, a escala e o contraste ao que estava, e apagar o `settings.json` e os `.corrompido-*` de teste. Registrar os resultados nesta tabela.
+
+### Achados dos testes de 11/12/2026 (a corrigir na parte 1, antes da parte 2)
+
+| # | Teste | Achado | Situação |
+|---|---|---|---|
+| F1 | P1 | Em Configurações a engrenagem não fica turquesa, como no mockup | a corrigir |
+| F2 | P2 | Setas mudam a seleção mas a página só troca com Espaço ou Enter (relato). O código troca a página quando o papel muda, então a causa não está clara | a investigar |
+| F3 | P3 | Maximizado "não ficou bom" (o Marcos não disse o quê; no print o conteúdo fica colado nas bordas) | perguntar ao Marcos |
+| F4 | P7 | A 150% a janela de 1000 por 720 passa da área útil e o topo some. Hipótese: `SystemParameters.WorkArea` vem em pixels e o código usa como unidades do WPF, então o limite de 90% não age. Não verificado | a corrigir |
+| F5 | P7 | Segundo monitor com outra escala: volta a 100% (engasgo em 150%). O app não declara DPI por monitor | decidir com o Marcos |
+| F6 | P8 | Alto contraste: barra de título duplicada, que fica depois de desligar o contraste. Causa não investigada | a corrigir |
+
+Não verificado depois dos testes: o 125% ("não abre inteira", sem detalhe), o Windows 10 e o claro no Windows 10, as cores de estado (ainda sem tela), leitor de tela, 175% e 200%.
