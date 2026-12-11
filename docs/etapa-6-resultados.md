@@ -179,6 +179,12 @@ Não verificado depois dos testes: o 125% ("não abre inteira", sem detalhe), o 
 - Nome com caracteres exóticos vindo de um emissor real (os testes cobrem controle, direção de texto, UTF-8 inválido e tamanho).
 - Visual: nada foi desenhado.
 
+### Achados do Marcos depois da 2a (11/12/2026) e correção
+
+- A página Receber ficava sempre visível, sobreposta a Enviar e a Configurações (textos misturados). Causa: eu defini `ReceiveView.DataContext` na 2a e o `Visibility` da própria `ReceivePage` passou a procurar `Page` no `ReceiveViewModel`, onde não existe, então o padrão (visível) valeu. Correção: o `Visibility` ficou num `Grid` em volta da página. O smoke da 2a só conferiu que a janela abria e não trocou de página, por isso não pegou.
+- Clicar na engrenagem dentro de Configurações saía de Configurações. Agora a engrenagem só abre (`OpenSettingsCommand`) e há um botão **Voltar** em Configurações (`CloseSettingsCommand`), que volta à página do papel atual. Sair também continua possível clicando em Emissor ou Receptor.
+- Verificação (11/12/2026, Notebook-Marcos, Windows 11 Pro 10.0.26300, sem áudio): com o app real, cliques de mouse por script e leitura dos textos pela UI Automation: Emissor mostra só "Enviar", Receptor só "Receber", engrenagem mostra só "Configurações", segundo clique na engrenagem continua em Configurações, Voltar volta a "Receber", Configurações para Receptor volta a "Receber". Visual (cor, alinhamento do botão Voltar): não verificado. 572 testes aprovados.
+
 ## Roteiro do Marcos (parte 2a, N1)
 
 Quem faz: o Marcos. Para ver o nome do emissor chegando de ponta a ponta com dois PCs. Nada de áudio do app: o receptor roda com `--sem-audio` se você quiser só conferir o nome. Não rodar o receptor com áudio na mesma máquina do emissor.

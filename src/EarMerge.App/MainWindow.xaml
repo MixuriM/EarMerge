@@ -72,7 +72,7 @@
             <ui:Button Grid.Column="2" MinWidth="32" MinHeight="32" Padding="6"
                        FocusVisualStyle="{StaticResource FocusRing}" KeyboardNavigation.TabIndex="2"
                        AutomationProperties.Name="Configurações" ToolTip="Configurações"
-                       Command="{Binding ToggleSettingsCommand}">
+                       Command="{Binding OpenSettingsCommand}">
                 <ui:Button.Style>
                     <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
                         <Setter Property="Appearance" Value="Transparent" />
@@ -88,7 +88,10 @@
         </Grid>
 
         <Grid Grid.Row="2">
-            <views:ReceivePage x:Name="ReceiveView" Visibility="{Binding Page, Converter={StaticResource EnumEquals}, ConverterParameter=Receive}" />
+            <!-- O Visibility fica no Grid e não na página: a página tem DataContext próprio (ReceiveViewModel) e o binding de Page procuraria nele. -->
+            <Grid Visibility="{Binding Page, Converter={StaticResource EnumEquals}, ConverterParameter=Receive}">
+                <views:ReceivePage x:Name="ReceiveView" />
+            </Grid>
             <views:SendPage Visibility="{Binding Page, Converter={StaticResource EnumEquals}, ConverterParameter=Send}" />
             <views:SettingsPage Visibility="{Binding Page, Converter={StaticResource EnumEquals}, ConverterParameter=Settings}" />
         </Grid>

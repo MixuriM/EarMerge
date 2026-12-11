@@ -77,7 +77,7 @@ public partial class MainWindow : FluentWindow
                 comando.Execute(segmento.CommandParameter);
                 break;
             case Wpf.Ui.Controls.Button when viewModel.Page != ShellPage.Settings:
-                viewModel.ToggleSettingsCommand.Execute(null);
+                viewModel.OpenSettingsCommand.Execute(null);
                 break;
         }
     }

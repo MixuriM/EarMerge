@@ -35,8 +35,13 @@ public sealed partial class ShellViewModel : ObservableObject
         Page = PageFor(role);
     }
 
+    // A engrenagem só abre Configurações: clicar nela de novo não sai. Para sair, o botão Voltar ou outro papel.
     [RelayCommand]
-    private void ToggleSettings() => Page = Page == ShellPage.Settings ? PageFor(Role) : ShellPage.Settings;
+    private void OpenSettings() => Page = ShellPage.Settings;
+
+    /// <summary>Botão Voltar de Configurações: volta à página do papel atual.</summary>
+    [RelayCommand]
+    private void CloseSettings() => Page = PageFor(Role);
 
     private static ShellPage PageFor(AppRole role) => role == AppRole.Sender ? ShellPage.Send : ShellPage.Receive;
 }

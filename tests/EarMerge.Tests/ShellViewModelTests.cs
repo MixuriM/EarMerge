@@ -43,23 +43,35 @@ public sealed class ShellViewModelTests
     [Theory]
     [InlineData(AppRole.Receiver, ShellPage.Receive)]
     [InlineData(AppRole.Sender, ShellPage.Send)]
-    public void Engrenagem_vai_a_configuracoes_e_volta_para_a_pagina_do_papel(AppRole papel, ShellPage pagina)
+    public void Engrenagem_abre_configuracoes_e_o_botao_Voltar_volta_para_a_pagina_do_papel(AppRole papel, ShellPage pagina)
     {
         var vm = Novo(papel);
 
-        vm.ToggleSettingsCommand.Execute(null);
+        vm.OpenSettingsCommand.Execute(null);
         Assert.Equal(ShellPage.Settings, vm.Page);
         Assert.Equal(papel, vm.Role);
 
-        vm.ToggleSettingsCommand.Execute(null);
+        vm.CloseSettingsCommand.Execute(null);
         Assert.Equal(pagina, vm.Page);
+    }
+
+    [Fact]
+    public void Clicar_na_engrenagem_dentro_de_configuracoes_continua_em_configuracoes()
+    {
+        var vm = Novo(AppRole.Receiver);
+        vm.OpenSettingsCommand.Execute(null);
+
+        vm.OpenSettingsCommand.Execute(null);
+        vm.OpenSettingsCommand.Execute(null);
+
+        Assert.Equal(ShellPage.Settings, vm.Page);
     }
 
     [Fact]
     public void Escolher_um_papel_dentro_de_configuracoes_sai_de_configuracoes_mesmo_sendo_o_papel_atual()
     {
         var vm = Novo(AppRole.Receiver);
-        vm.ToggleSettingsCommand.Execute(null);
+        vm.OpenSettingsCommand.Execute(null);
 
         vm.SelectRoleCommand.Execute(AppRole.Receiver);
 
@@ -70,7 +82,7 @@ public sealed class ShellViewModelTests
     public void Trocar_de_papel_dentro_de_configuracoes_vai_para_a_pagina_do_novo_papel()
     {
         var vm = Novo(AppRole.Receiver);
-        vm.ToggleSettingsCommand.Execute(null);
+        vm.OpenSettingsCommand.Execute(null);
 
         vm.SelectRoleCommand.Execute(AppRole.Sender);
 
