@@ -125,6 +125,22 @@ public sealed class FileSettingsStoreTests : IDisposable
     }
 
     [Fact]
+    public void Arquivo_travado_vira_padroes_com_aviso_e_continua_no_lugar()
+    {
+        Escrever("""{"porta":47000}""");
+        using (new FileStream(Caminho, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            var r = Novo().Load();
+
+            Assert.Equal(AppSettings.Defaults, r.Settings);
+            Assert.Single(r.Warnings);
+        }
+
+        Assert.True(File.Exists(Caminho));
+        Assert.Equal(47000, Novo().Load().Settings.Port);
+    }
+
+    [Fact]
     public void Depois_de_corrompido_o_proximo_Save_funciona()
     {
         Escrever("lixo");
