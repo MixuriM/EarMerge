@@ -22,7 +22,7 @@ public sealed class SenderRegistry
     private readonly long _ticksPerSecond;
     private SenderEntry[] _entries = [];
     private long _lastSweep;
-    private long _created, _expired, _rejected, _ignoredChannel, _controlPings, _controlUnknown, _controlInvalid;
+    private long _created, _expired, _rejected, _ignoredChannel, _controlPings, _controlUnknown, _controlInvalid, _nameUpdates, _nameRejected;
     private bool _anyMicrophone;
 
     /// <param name="targetMs">Atraso alvo de cada jitter buffer (5 a 200).</param>
@@ -62,6 +62,12 @@ public sealed class SenderRegistry
 
     /// <summary>Payloads de controle que não eram ping válido (tamanho errado, tipo desconhecido, eco no lugar de ping).</summary>
     public long ControlInvalid => Interlocked.Read(ref _controlInvalid);
+
+    /// <summary>Nomes de emissor aceitos (primeiro nome ou troca). Repetir o mesmo nome não conta.</summary>
+    public long NameUpdates => Interlocked.Read(ref _nameUpdates);
+
+    /// <summary>Mensagens de nome recusadas: inválidas, trocas rápidas demais ou de chave que não está no registro (o nome nunca cria entrada).</summary>
+    public long NameRejected => Interlocked.Read(ref _nameRejected);
 
     /// <summary>
     /// Entrega um pacote já validado por <see cref="PacketHeader.TryParse"/>. Só da thread de recepção. Devolve falso se o pacote foi ignorado
@@ -123,6 +129,8 @@ public sealed class SenderRegistry
 
     private bool PushControl(SenderKey key, ReadOnlySpan<byte> payload, long nowTicks)
     {
+        if (SenderName.IsNameMessage(payload)) return PushName(key, payload, nowTicks);
+
         if (!ControlMessage.TryParse(payload, out var message) || message.Type != ControlType.Ping)
         {
             Interlocked.Increment(ref _controlInvalid);
@@ -159,6 +167,22 @@ public sealed class SenderRegistry
             Publish(key, new JitterBuffer(_targetMs, _ticksPerSecond), control);
             return true;
         }
+    }
+
+    // O nome só vale para quem já está no registro (o ping cria a entrada): um nome forjado não ocupa lugar. Não renova a vida e não responde.
+    private bool PushName(SenderKey key, ReadOnlySpan<byte> payload, long nowTicks)
+    {
+        foreach (var entry in Entries)
+        {
+            if (entry.Key != key) continue;
+            var result = entry.Control.TrySetName(payload, nowTicks);
+            if (result == NameUpdate.Updated) Interlocked.Increment(ref _nameUpdates);
+            else if (result is NameUpdate.Rejected or NameUpdate.TooFast) Interlocked.Increment(ref _nameRejected);
+            return result is NameUpdate.Unchanged or NameUpdate.Updated;
+        }
+
+        Interlocked.Increment(ref _nameRejected);
+        return false;
     }
 
     /// <summary>Há algum emissor com a chave do microfone ligada. A parte 2 só abre o microfone quando isto é verdadeiro.</summary>
@@ -268,7 +292,7 @@ public sealed class SenderRegistry
         {
             var snapshot = current[i].Buffer.GetSnapshot(nowTicks, outputLatencyMs, current[i].Control.RttMs(nowTicks));
             if (snapshot.State == SenderState.Disconnected && current[i].Control.IsRecent(nowTicks)) snapshot = snapshot with { State = SenderState.Idle };
-            result[i] = new SenderStatus(current[i].Key, snapshot);
+            result[i] = new SenderStatus(current[i].Key, snapshot, current[i].Control.Name);
         }
         return result;
     }

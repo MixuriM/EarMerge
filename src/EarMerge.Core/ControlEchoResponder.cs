@@ -18,7 +18,7 @@ public sealed class ControlEchoResponder
     public const int EchosPerSecond = 50;
 
     private readonly TokenBucket _bucket;
-    private long _answered, _throttled, _invalid;
+    private long _answered, _throttled, _invalid, _names;
 
     /// <param name="ticksPerSecond">Frequência dos ticks recebidos; zero (padrão) usa <c>Stopwatch.Frequency</c>, que é o uso real.</param>
     public ControlEchoResponder(long ticksPerSecond = 0) =>
@@ -32,11 +32,21 @@ public sealed class ControlEchoResponder
     /// <summary>Payloads de controle que não eram um ping válido (tamanho errado, tipo desconhecido, eco no lugar de ping).</summary>
     public long Invalid => Interlocked.Read(ref _invalid);
 
+    /// <summary>Mensagens de nome do emissor (<see cref="SenderName"/>) vistas e deixadas sem resposta. Quem guarda o nome é o <see cref="SenderRegistry"/>.</summary>
+    public long NamesIgnored => Interlocked.Read(ref _names);
+
     /// <summary>Devolve o tamanho do eco escrito em <paramref name="response"/>, ou 0. Lança só se <paramref name="response"/> for menor que o payload fixo (erro de quem chama).</summary>
     public int Respond(ReadOnlySpan<byte> payload, long nowTicks, Span<byte> response)
     {
         if (response.Length < ControlMessage.PayloadSize)
             throw new ArgumentException($"A resposta precisa de {ControlMessage.PayloadSize} bytes.", nameof(response));
+
+        if (SenderName.IsNameMessage(payload))
+        {
+            Interlocked.Increment(ref _names); // o nome não é ping: sem eco e sem contar como inválido
+            return 0;
+        }
+
 
         if (!ControlMessage.TryParse(payload, out var message) || message.Type != ControlType.Ping)
         {

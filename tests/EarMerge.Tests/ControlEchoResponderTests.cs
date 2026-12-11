@@ -92,7 +92,7 @@ public class ControlEchoResponderTests
             Assert.True(tamanho == 0 || (tamanho == ControlMessage.PayloadSize && recebido.Length == tamanho));
         }
 
-        Assert.Equal(20_000, responsavel.Invalid + responsavel.Answered + responsavel.Throttled);
+        Assert.Equal(20_000, responsavel.Invalid + responsavel.Answered + responsavel.Throttled + responsavel.NamesIgnored);
     }
 
     [Fact]

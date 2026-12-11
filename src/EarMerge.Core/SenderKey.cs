@@ -12,4 +12,5 @@ public readonly record struct SenderKey(uint Address, ushort Port);
 public readonly record struct SenderEntry(SenderKey Key, JitterBuffer Buffer, SenderControl Control, MicrophoneRoute Microphone);
 
 /// <summary>Fotografia de um emissor com a chave dele.</summary>
-public readonly record struct SenderStatus(SenderKey Key, SenderSnapshot Snapshot);
+/// <param name="Name">Nome que o emissor informou (já limpo, <see cref="SenderName"/>), ou nulo se não informou: a interface cai na chave (IP e porta).</param>
+public readonly record struct SenderStatus(SenderKey Key, SenderSnapshot Snapshot, string? Name = null);

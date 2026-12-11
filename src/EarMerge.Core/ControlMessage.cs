@@ -10,6 +10,12 @@ public enum ControlType : byte
 
     /// <summary>Receptor para emissor: o ping devolvido.</summary>
     Echo = 2,
+
+    /// <summary>
+    /// Emissor para receptor: o nome do emissor (<see cref="SenderName"/>), de tamanho variável. Não é um <see cref="ControlMessage"/>:
+    /// <see cref="ControlMessage.TryParse"/> não o lê, e o receptor nunca responde a ele.
+    /// </summary>
+    Name = 3,
 }
 
 /// <summary>
