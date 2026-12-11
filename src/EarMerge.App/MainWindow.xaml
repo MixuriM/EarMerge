@@ -36,7 +36,7 @@
             </ItemsControl.ItemTemplate>
         </ItemsControl>
 
-        <Grid Grid.Row="1" Margin="16,8,16,0">
+        <Grid Grid.Row="1" Margin="16,8,16,0" GotKeyboardFocus="OnNavigationFocus">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
@@ -46,12 +46,11 @@
             <Border Grid.Column="0" CornerRadius="{StaticResource Radius4}" BorderThickness="1" Padding="2"
                     BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
                     Background="{DynamicResource ControlFillColorDefaultBrush}"
-                    AutomationProperties.Name="Papel" KeyboardNavigation.TabNavigation="Once"
-                    GotKeyboardFocus="OnRoleFocus">
+                    AutomationProperties.Name="Papel" KeyboardNavigation.TabNavigation="Once">
                 <StackPanel Orientation="Horizontal">
                     <RadioButton GroupName="Papel" Style="{StaticResource SegmentRadioButton}" KeyboardNavigation.TabIndex="0"
                                  AutomationProperties.Name="Emissor"
-                                 IsChecked="{Binding Role, Mode=TwoWay, Converter={StaticResource EnumEquals}, ConverterParameter=Sender}"
+                                 IsChecked="{Binding Page, Mode=OneWay, Converter={StaticResource EnumEquals}, ConverterParameter=Send}"
                                  Command="{Binding SelectRoleCommand}" CommandParameter="{x:Static core:AppRole.Sender}">
                         <StackPanel Orientation="Horizontal">
                             <ui:SymbolIcon Symbol="Laptop24" FontSize="16" Margin="0,0,8,0" />
@@ -60,7 +59,7 @@
                     </RadioButton>
                     <RadioButton GroupName="Papel" Style="{StaticResource SegmentRadioButton}" KeyboardNavigation.TabIndex="1"
                                  AutomationProperties.Name="Receptor"
-                                 IsChecked="{Binding Role, Mode=TwoWay, Converter={StaticResource EnumEquals}, ConverterParameter=Receiver}"
+                                 IsChecked="{Binding Page, Mode=OneWay, Converter={StaticResource EnumEquals}, ConverterParameter=Receive}"
                                  Command="{Binding SelectRoleCommand}" CommandParameter="{x:Static core:AppRole.Receiver}">
                         <StackPanel Orientation="Horizontal">
                             <ui:SymbolIcon Symbol="Headphones24" FontSize="16" Margin="0,0,8,0" />
@@ -70,12 +69,13 @@
                 </StackPanel>
             </Border>
 
-            <ui:Button Grid.Column="2" Appearance="Transparent" MinWidth="32" MinHeight="32" Padding="6"
+            <ui:Button Grid.Column="2" MinWidth="32" MinHeight="32" Padding="6"
                        FocusVisualStyle="{StaticResource FocusRing}" KeyboardNavigation.TabIndex="2"
                        AutomationProperties.Name="Configurações" ToolTip="Configurações"
                        Command="{Binding ToggleSettingsCommand}">
                 <ui:Button.Style>
                     <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+                        <Setter Property="Appearance" Value="Transparent" />
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding Page}" Value="{x:Static vm:ShellPage.Settings}">
                                 <Setter Property="Appearance" Value="Primary" />

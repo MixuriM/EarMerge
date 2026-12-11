@@ -61,12 +61,24 @@ public partial class MainWindow : FluentWindow
             Dispatcher.BeginInvoke(() => WindowBackdropType = _theme.Backdrop);
     }
 
-    // As setas só moviam o foco entre Emissor e Receptor: a página mudava depois de Espaço ou Enter (P2, F2).
-    // Segmento que recebe o foco pelas setas passa a ser o escolhido, como num grupo de botões de opção.
-    private void OnRoleFocus(object sender, KeyboardFocusChangedEventArgs e)
+    // As setas só moviam o foco: a página mudava depois de Espaço ou Enter (P2, F2). Item que recebe o foco por seta
+    // passa a ser o escolhido: Emissor e Receptor mostram a sua página e a engrenagem abre Configurações.
+    // Tab não conta, só as setas.
+    private void OnNavigationFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
-        if (e.NewFocus is RadioButton { IsChecked: false } segmento && Keyboard.IsKeyDown(Key.Left) | Keyboard.IsKeyDown(Key.Right) | Keyboard.IsKeyDown(Key.Up) | Keyboard.IsKeyDown(Key.Down))
-            segmento.IsChecked = true;
+        if (!(Keyboard.IsKeyDown(Key.Left) | Keyboard.IsKeyDown(Key.Right) | Keyboard.IsKeyDown(Key.Up) | Keyboard.IsKeyDown(Key.Down)))
+            return;
+
+        var viewModel = (ShellViewModel)DataContext;
+        switch (e.NewFocus)
+        {
+            case RadioButton { IsChecked: false, Command: { } comando } segmento when comando.CanExecute(segmento.CommandParameter):
+                comando.Execute(segmento.CommandParameter);
+                break;
+            case Wpf.Ui.Controls.Button when viewModel.Page != ShellPage.Settings:
+                viewModel.ToggleSettingsCommand.Execute(null);
+                break;
+        }
     }
 
     [StructLayout(LayoutKind.Sequential)]
