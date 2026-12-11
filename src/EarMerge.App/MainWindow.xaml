@@ -36,7 +36,7 @@
             </ItemsControl.ItemTemplate>
         </ItemsControl>
 
-        <Grid Grid.Row="1" Margin="16,8,16,0" GotKeyboardFocus="OnNavigationFocus">
+        <Grid Grid.Row="1" Margin="32,24,32,8" GotKeyboardFocus="OnNavigationFocus">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
