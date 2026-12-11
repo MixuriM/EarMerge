@@ -14,7 +14,7 @@ namespace EarMerge.Audio;
 /// <see cref="MinReopenIntervalMs"/> da tentativa anterior: um erro que se repete não vira laço quente.
 /// </para>
 /// </summary>
-public sealed class AudioOutput : IDisposable
+public sealed class AudioOutput : IReceiverOutput
 {
     public const int MinReopenIntervalMs = 500;
 

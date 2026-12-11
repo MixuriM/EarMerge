@@ -15,7 +15,7 @@ namespace EarMerge.Audio;
 /// </para>
 /// As amostras vão para <see cref="MicrophoneReturn.Write"/> só da thread de captura, que é uma por vez: o stream antigo é descartado antes do novo abrir.
 /// </summary>
-public sealed class MicrophoneController : IDisposable
+public sealed class MicrophoneController : IReceiverMicrophone
 {
     private readonly SenderRegistry _registry;
     private readonly MicrophoneReturn _return;
