@@ -2,6 +2,15 @@
 
 ## [Não lançado]
 
+Etapa 6, parte 2a (serviço do receptor e lógica da tela Receber, 11/12/2026, `docs/etapa-6-resultados.md`): o App ganha a sessão do receptor, o serviço de configurações editáveis e os view models da tela Receber, sem desenhar a tela (é da parte 2b). Só smoke local, sem dispositivo de áudio aberto: o roteiro N1 é do Marcos.
+
+### Adicionado (parte 2a)
+- Core: `MicrophoneFailureReason` e `MicrophoneFailures` (motivo da falha do microfone), `LocalAddresses` (ordem e "provável" da lista de IPs do PC), `SenderName` (nome do emissor no canal 3, limpo e limitado a 32 bytes), `IReceiverOutput` e `IReceiverMicrophone`.
+- Network e Audio: o `ControlPinger` manda o nome a cada 5 s; `MicrophoneController.FailureReason`.
+- App: `ReceiverSession` (iniciar e parar a recepção, erro de porta em uso ou negada sem exceção), `SettingsService`, `LocalAddressProvider`, `DeviceCatalog`, `ReceiveViewModel` e `SenderCardViewModel` (cartão por `SenderKey`, `Refresh()` para o temporizador da tela).
+- Consoles: `FakeSender --nome`; `SenderTest` envia o nome da máquina; `ReceiverTest` mostra o nome.
+- Testes: 463 para 569.
+
 Etapa 6, parte 1 (base do app e armazenamento das configurações, 11/12/2026, `docs/etapa-6-resultados.md`): o `EarMerge.App` deixa de ser a janela vazia. Janela principal com alternador de papel (Emissor e Receptor) e engrenagem de Configurações, páginas só com o título, tema escuro, claro ou automático com destaque turquesa e cores de estado, Mica no Windows 11 e fundo sólido no Windows 10, instância única e aviso de Windows antigo. Sem áudio nem rede ligados ao app ainda. Não testado em tela real nem no Windows 10: o roteiro P1 a P8 é do Marcos.
 
 ### Adicionado (parte 1)
