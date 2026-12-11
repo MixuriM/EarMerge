@@ -4,7 +4,7 @@ Junta o áudio de vários computadores Windows em um único fone, ligado ao PC r
 
 ## Estado do projeto
 
-Versão 0.3.0 (Etapa 4, microfone de retorno), sobre a 0.2.0 (Etapa 3, núcleo do receptor) e a 0.1.0 (marco M1, prova de conceito). Funciona só pelos consoles de teste em `tools/`: ainda não há janela nem instalador. A Etapa 5 (design da interface) está concluída e aprovada, mas é só design: não mudou o código e não tem número de versão próprio.
+Versão 0.4.0 (Etapa 5, design da interface, sem mudança de código), sobre a 0.3.0 (Etapa 4, microfone de retorno), a 0.2.0 (Etapa 3, núcleo do receptor) e a 0.1.0 (marco M1, prova de conceito). Funciona só pelos consoles de teste em `tools/`: ainda não há janela nem instalador. A Etapa 5 (design da interface) está concluída e aprovada, mas é só design: não mudou o código.
 
 - Etapa 0 (viabilidade e ambiente): concluída em 03/12/2026. Resultados em [docs/etapa-0-resultados.md](docs/etapa-0-resultados.md).
 - Etapa 1 (captura em console): concluída em 04/12/2026. O projeto captura o áudio do sistema por processo (48000 Hz, 2 canais, float 32 bits), converte para PCM 16 bits, divide em blocos de 5 ms, detecta silêncio e mede o nível. Medido só no notebook do autor, com um driver Realtek e um fone Bluetooth. Resultados e limites em [docs/etapa-1-resultados.md](docs/etapa-1-resultados.md).
