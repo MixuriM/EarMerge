@@ -72,7 +72,7 @@ public sealed class ControlPinger : IDisposable
     private void Loop()
     {
         var payload = new byte[ControlMessage.PayloadSize];
-        var packet = new byte[PacketHeader.Size + ControlMessage.PayloadSize];
+        var packet = new byte[PacketHeader.Size + Math.Max(ControlMessage.PayloadSize, SenderName.MaxPayloadBytes)]; // o nome é maior que o ping
         var next = Stopwatch.GetTimestamp();
         var nextName = next;
         while (!_stop.IsSet)

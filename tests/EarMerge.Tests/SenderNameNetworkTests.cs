@@ -47,6 +47,21 @@ public class SenderNameNetworkTests
     }
 
     [Fact]
+    public void Nome_no_limite_de_32_bytes_chega_inteiro_e_nao_derruba_o_emissor()
+    {
+        var nome = new string('é', 16); // 32 bytes em UTF-8, o maior nome aceito
+        using var receptor = new Receptor();
+        using var emissor = new UdpAudioSender(IPAddress.Loopback, receptor.Receiver.LocalPort);
+        using var pinger = new ControlPinger(emissor, new RttTracker(System.Diagnostics.Stopwatch.Frequency), intervalMs: 50, name: nome, nameIntervalMs: 50);
+
+        pinger.Start();
+
+        Esperar(() => receptor.Registro.Entries.Length == 1 && receptor.Registro.Entries[0].Control.Name == nome);
+        Thread.Sleep(200); // o pinger segue vivo e os pings seguintes continuam chegando
+        Assert.Equal(0, receptor.Registro.NameRejected);
+    }
+
+    [Fact]
     public void Emissor_antigo_sem_nome_fica_com_nome_nulo_e_o_resto_funciona()
     {
         using var receptor = new Receptor();
