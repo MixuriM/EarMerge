@@ -27,6 +27,8 @@ public sealed class MicrophoneController : IDisposable
     private MicrophoneCapture? _capture;
     private float[] _zeros = new float[1024];
     private string _stopReason = "";
+    private MicrophoneFailureReason _stopFailure;
+    private volatile int _failureReason;
     private int _pendingStopped, _pendingDevice;
     private long _opens;
     private int _failures;
@@ -53,6 +55,12 @@ public sealed class MicrophoneController : IDisposable
 
     /// <summary>Latência informada pelo NAudio para a captura aberta (ver <see cref="MicrophoneCapture.LatencyMilliseconds"/>), ou 0 com a captura fechada.</summary>
     public int LatencyMilliseconds => _latencyMs;
+
+    /// <summary>
+    /// Motivo da falha mais recente (Etapa 6, parte 2a, D8): da última tentativa de abrir ou da última parada com erro, e <see cref="MicrophoneFailureReason.None"/> depois que uma abertura dá certo.
+    /// Fechar porque nenhuma chave está ligada não a apaga: quem mostra decide se há chave ligada. A política de reabertura não olha para este valor.
+    /// </summary>
+    public MicrophoneFailureReason FailureReason => (MicrophoneFailureReason)_failureReason;
 
     /// <summary>Quantas vezes o microfone foi aberto.</summary>
     public long Opens => Interlocked.Read(ref _opens);
@@ -95,6 +103,7 @@ public sealed class MicrophoneController : IDisposable
     {
         if (!ReferenceEquals(sender, Volatile.Read(ref _capture))) return;
         _stopReason = error is null ? "a captura parou" : $"a captura parou com erro: {error.GetType().Name}: {error.Message}";
+        _stopFailure = error is null ? MicrophoneFailureReason.None : MicrophoneFailure.From(error);
         Volatile.Write(ref _pendingStopped, 1);
         Wake();
     }
@@ -129,6 +138,7 @@ public sealed class MicrophoneController : IDisposable
             if (Interlocked.Exchange(ref _pendingStopped, 0) == 1 && _capture is not null)
             {
                 Close(_stopReason);
+                if (_stopFailure != MicrophoneFailureReason.None) _failureReason = (int)_stopFailure;
                 policy.Stopped(now);
                 Volatile.Write(ref _failures, policy.Failures);
             }
@@ -176,6 +186,7 @@ public sealed class MicrophoneController : IDisposable
             _latencyMs = capture.LatencyMilliseconds;
             _deviceName = capture.DeviceName;
             Interlocked.Increment(ref _opens);
+            _failureReason = (int)MicrophoneFailureReason.None;
             Emit($"microfone aberto: {capture.DeviceName}, latência informada pelo NAudio {_latencyMs} ms");
             return true;
         }
@@ -185,6 +196,7 @@ public sealed class MicrophoneController : IDisposable
             capture?.Dispose();
             _deviceName = null;
             _latencyMs = 0;
+            _failureReason = (int)MicrophoneFailure.From(e);
             Emit($"sem microfone: {e.GetType().Name}: {e.Message}");
             return false;
         }
