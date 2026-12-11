@@ -64,7 +64,7 @@ Tokens de texto (vindos do WPF UI, não alterados):
 | texto/secundário | #C5FFFFFF | 10,17 | 9,03 | #9E000000 | 5,99 | 6,11 | 6,13 |
 | texto/terciário | #87FFFFFF | 5,51 | 5,09 | #72000000 | **3,27** | **3,30** | **3,30** |
 
-Divergência a tratar: o texto terciário do tema claro não chega a 4,5:1 (fica perto de 3,3:1). Decisão proposta, a confirmar na parte 2: texto terciário claro só para texto grande (3:1 vale), rótulo desabilitado (WCAG não exige contraste mínimo para componentes inativos) ou apoio que não carregue informação. Informação essencial usa o texto secundário.
+Decisão do Marcos (10/12/2026, segue a proposta): o texto terciário do tema claro (cerca de 3,3:1) só vale para (1) texto grande, que na definição do WCAG é a partir de 24 px em peso normal ou 18,67 px em negrito (o piso de 3:1 vale, e ele dá 3,27 a 3,30), (2) rótulo de item desabilitado, que o WCAG não obriga a ter contraste mínimo, e (3) apoio que não carregue informação essencial. Informação essencial, incluindo os estilos Legenda (12 px) e Corpo (14 px), usa o texto secundário (5,99 a 6,13:1). No tema escuro o terciário passa em 4,5:1 (5,09 a 5,51) e não tem essa restrição. Isso é regra de uso do design, não uma mudança de valor: o token continua o do WPF UI.
 
 Segunda opinião: a skill `design:accessibility-review` foi carregada, mas ela entrega só um modelo genérico de checklist, sem calcular nada. A segunda conferência de contraste foi um segundo script independente (`c2.mjs`, fora do repositório), que reproduziu todos os valores do primeiro (`contrast.py`) e achou os três itens acima e o texto terciário claro. Não houve divergência entre os dois scripts. Revisão com leitor de tela, teclado e zoom é da parte 3 e não foi feita.
 
@@ -152,4 +152,4 @@ O Mica só existe no Windows 11 (build 22000 ou superior). No Windows 10, com tr
 - Decisões do VB-Cable já fechadas e que a interface deve mostrar: `NoCable` (instalar, abrindo só a página oficial), `RefusedLoop` e `Play`.
 - A chave do microfone é por emissor, desligada ao nascer. O botão, o foco da janela e o indicador visual do microfone são da Etapa 6.
 - O ícone de microfone do Windows não acendeu com a captura aberta (Etapa 4), então a interface precisa de um indicador próprio.
-- Decidir com o Marcos o uso do texto terciário claro (acima).
+- Texto terciário claro: regra de uso já decidida (acima), a parte 2 só precisa respeitá-la.
