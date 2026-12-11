@@ -2,6 +2,8 @@
 
 ## [Não lançado]
 
+Etapa 5, parte 2a (navegação, tela Receber, cartão de emissor e estados do lado Receptor): só design no Figma e exportação em `docs/design/telas/`, sem código de produção. Navegação com alternador de papel no topo e cartão compacto que expande, escolhidos pelo Marcos. Mapa elemento para Core, contrastes novos e itens sem função no Core em `docs/etapa-5-resultados.md`; Enviar, Configurações, bandeja e diálogos (parte 2b) ainda não foram feitos.
+
 Etapa 5, parte 1 (base visual e identidade): paleta com contraste WCAG calculado, tokens, tipografia, ícones Fluent, logo "Pente EM" e kit exportado em `docs/design/`. Só design, sem código de produção. Registro em `docs/etapa-5-resultados.md`; telas e estados (parte 2) e protótipo e acessibilidade (parte 3) ainda não foram feitos.
 
 ## [0.3.0] - 2026-12-10
