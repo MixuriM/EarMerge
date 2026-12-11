@@ -2,7 +2,9 @@
 
 ## [Não lançado]
 
-Etapa 5, parte 2a (navegação, tela Receber, cartão de emissor e estados do lado Receptor): só design no Figma e exportação em `docs/design/telas/`, sem código de produção. Navegação com alternador de papel no topo e cartão compacto que expande, escolhidos pelo Marcos. Mapa elemento para Core, contrastes novos e itens sem função no Core em `docs/etapa-5-resultados.md`; Enviar, Configurações, bandeja e diálogos (parte 2b) ainda não foram feitos.
+Etapa 5, parte 2b (Enviar, Configurações, bandeja, diálogos, estados do lado Emissor e fallback do Windows 10): só design no Figma e exportação em `docs/design/telas/`, sem código de produção. Mapa elemento para Core, contrastes novos, decisões tomadas sem perguntar e itens sem função no Core em `docs/etapa-5-resultados.md`. Dois PNG não foram exportados (limite do Figma MCP) e há um espaço vertical a corrigir no cartão do microfone; componentização, protótipo, movimento e acessibilidade completa (parte 3) ainda não foram feitos.
+
+Etapa 5, parte 2a (navegação, tela Receber, cartão de emissor e estados do lado Receptor): só design no Figma e exportação em `docs/design/telas/`, sem código de produção. Navegação com alternador de papel no topo e cartão compacto que expande, escolhidos pelo Marcos. Mapa elemento para Core, contrastes novos e itens sem função no Core em `docs/etapa-5-resultados.md`; Enviar, Configurações, bandeja e diálogos ficaram para a parte 2b.
 
 Etapa 5, parte 1 (base visual e identidade): paleta com contraste WCAG calculado, tokens, tipografia, ícones Fluent, logo "Pente EM" e kit exportado em `docs/design/`. Só design, sem código de produção. Registro em `docs/etapa-5-resultados.md`; telas e estados (parte 2) e protótipo e acessibilidade (parte 3) ainda não foram feitos.
 
