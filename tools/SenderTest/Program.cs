@@ -115,7 +115,7 @@ catch (Exception e) when (e is ArgumentException or System.Net.Sockets.SocketExc
 
 using var _ = sender;
 var rtt = new RttTracker(Stopwatch.Frequency);
-using var pinger = new ControlPinger(sender, rtt);
+using var pinger = new ControlPinger(sender, rtt, name: Environment.MachineName);
 
 Console.WriteLine($"data: {DateTime.Now:yyyy-MM-dd HH:mm:ss}, máquina: {Environment.MachineName}, Windows: {Environment.OSVersion.Version} ({RuntimeInformation.OSDescription})");
 Console.WriteLine($"destino: {address}:{portNumber}, formato: {PacketHeader.SupportedSampleRate} Hz, {PacketHeader.SupportedChannels} canais, PCM 16 bits, blocos de {PcmBlockFragmenter.BlockBytes} bytes (5 ms)");

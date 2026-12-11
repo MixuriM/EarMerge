@@ -15,11 +15,12 @@ using EarMerge.Network;
 // --so-controle-apos N para o áudio depois de N s e segue só pingando até --segundos (obrigatório, maior que N): simula o PC do emissor em silêncio com o app vivo.
 // --so-controle não manda áudio desde o início e só pinga até --segundos (obrigatório): o emissor em silêncio que o receptor só conhece pelo ping (Etapa 4, D1).
 // Etapa 4: o emissor também recebe o canal 2 (microfone de retorno) do receptor e, no resumo, conta os pacotes recebidos, perdidos, truncados e os descartados.
+// Etapa 6, parte 2a: --nome TEXTO manda esse nome do emissor no canal de controle (padrão: sem nome, o receptor mostra IP e porta); o SenderTest real manda Environment.MachineName.
 // Sem --segundos roda até Ctrl+C. Para testar na mesma máquina use o ReceiverTest com --sem-audio (nunca com áudio: forma laço).
 
 Console.OutputEncoding = System.Text.Encoding.UTF8;
 
-const string Usage = "uso: FakeSender <ip> [porta] [--tom HZ] [--segundos N] [--ppm N] [--perda PERCENT] [--atraso-ms N] [--jitter-ms N] [--reordenar PERCENT] [--rajada MS] [--seq-inicial N] [--semente N] [--sem-controle] [--so-controle-apos N] [--so-controle]";
+const string Usage = "uso: FakeSender <ip> [porta] [--tom HZ] [--segundos N] [--ppm N] [--perda PERCENT] [--atraso-ms N] [--jitter-ms N] [--reordenar PERCENT] [--rajada MS] [--seq-inicial N] [--semente N] [--sem-controle] [--so-controle-apos N] [--so-controle] [--nome TEXTO]";
 
 if (!Options.TryParse(args, out var options, out var error))
 {
@@ -31,11 +32,11 @@ if (!Options.TryParse(args, out var options, out var error))
 var seed = options.Seed ?? Environment.TickCount;
 var rng = new Random(seed);
 Console.WriteLine($"data: {DateTime.Now:yyyy-MM-dd HH:mm:ss}, máquina: {Environment.MachineName}, Windows: {Environment.OSVersion.Version} ({RuntimeInformation.OSDescription})");
-Console.WriteLine($"destino {options.Address}:{options.Port}, tom {options.ToneHz} Hz, {(options.Seconds > 0 ? options.Seconds + " s" : "até Ctrl+C")}, ppm {options.Ppm}, perda {options.LossPercent}%, atraso {options.DelayMs} ms, jitter {options.JitterMs} ms, reordenar {options.ReorderPercent}%, rajada {options.BurstMs} ms, sequência inicial {options.FirstSequence}, semente {seed}, controle {(options.NoControl ? "desligado" : "ligado")}{(options.ControlOnlyAfter > 0 ? $", só controle depois de {options.ControlOnlyAfter} s" : "")}{(options.ControlOnly ? ", só controle desde o início" : "")}");
+Console.WriteLine($"destino {options.Address}:{options.Port}, tom {options.ToneHz} Hz, {(options.Seconds > 0 ? options.Seconds + " s" : "até Ctrl+C")}, ppm {options.Ppm}, perda {options.LossPercent}%, atraso {options.DelayMs} ms, jitter {options.JitterMs} ms, reordenar {options.ReorderPercent}%, rajada {options.BurstMs} ms, sequência inicial {options.FirstSequence}, semente {seed}, controle {(options.NoControl ? "desligado" : "ligado")}{(options.ControlOnlyAfter > 0 ? $", só controle depois de {options.ControlOnlyAfter} s" : "")}{(options.ControlOnly ? ", só controle desde o início" : "")}{(options.Name is null ? "" : $", nome \"{options.Name}\"")}");
 
 using var sender = new UdpAudioSender(options.Address, options.Port);
 var rtt = new RttTracker(Stopwatch.Frequency);
-using var pinger = new ControlPinger(sender, rtt);
+using var pinger = new ControlPinger(sender, rtt, name: options.Name);
 if (!options.NoControl) pinger.Start();
 sender.StartReceive(); // idempotente: o pinger já inicia; sem controle ainda é preciso receber o canal 2
 using var cancel = new CancellationTokenSource();
@@ -173,7 +174,7 @@ static class Native
     public static extern uint TimeEndPeriod(uint milliseconds);
 }
 
-sealed record Options(IPAddress Address, int Port, double ToneHz, int Seconds, double Ppm, double LossPercent, double DelayMs, double JitterMs, double ReorderPercent, double BurstMs, uint FirstSequence, int? Seed, bool NoControl, int ControlOnlyAfter, bool ControlOnly)
+sealed record Options(IPAddress Address, int Port, double ToneHz, int Seconds, double Ppm, double LossPercent, double DelayMs, double JitterMs, double ReorderPercent, double BurstMs, uint FirstSequence, int? Seed, bool NoControl, int ControlOnlyAfter, bool ControlOnly, string? Name = null)
 {
     public static bool TryParse(string[] args, out Options options, out string error)
     {
@@ -185,6 +186,7 @@ sealed record Options(IPAddress Address, int Port, double ToneHz, int Seconds, d
         bool noControl = false, controlOnly = false;
         uint firstSequence = 0;
         int? seed = null;
+        string? name = null;
 
         for (var i = 0; i < args.Length; i++)
         {
@@ -225,6 +227,7 @@ sealed record Options(IPAddress Address, int Port, double ToneHz, int Seconds, d
                 "--rajada" => Number(value, out burst) && burst >= 0,
                 "--seq-inicial" => uint.TryParse(value, CultureInfo.InvariantCulture, out firstSequence),
                 "--so-controle-apos" => int.TryParse(value, CultureInfo.InvariantCulture, out controlOnlyAfter) && controlOnlyAfter > 0,
+                "--nome" => (name = value).Length > 0,
                 "--semente" => int.TryParse(value, CultureInfo.InvariantCulture, out var s) && (seed = s) is not null,
                 _ => false,
             };
@@ -260,7 +263,7 @@ sealed record Options(IPAddress Address, int Port, double ToneHz, int Seconds, d
             return false;
         }
 
-        options = new Options(address, port, tone, seconds, ppm, loss, delay, jitter, reorder, burst, firstSequence, seed, noControl, controlOnlyAfter, controlOnly);
+        options = new Options(address, port, tone, seconds, ppm, loss, delay, jitter, reorder, burst, firstSequence, seed, noControl, controlOnlyAfter, controlOnly, name);
         return true;
     }
 

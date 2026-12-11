@@ -269,7 +269,7 @@ for (var t = 1; ; t++)
     {
         var s = statuses[k];
         var p = s.Snapshot;
-        Console.WriteLine($"    [{k + 1}] {Format(s.Key)}{(registry.IsMicrophoneEnabled(s.Key) ? " (microfone ligado)" : "")} {p.State}: recebidos {p.Received}, perdidos {p.Lost}, fora de ordem {p.OutOfOrder}, atrasados {p.LateDiscarded}, esvaziamentos {p.Underruns}, transbordamentos {p.Overflows}, deriva -{p.DriftDrops}/+{p.DriftRepeats}, perda em janela {p.LossPercent:F2}%, atraso do buffer {p.BufferDelayMs:F1} ms, RTT informado {(p.RttMs is { } r ? $"{r:F2} ms (metade {r / 2:F2} ms)" : "não medido")}, latência estimada {p.EstimatedLatencyMs:F1} ms");
+        Console.WriteLine($"    [{k + 1}] {Format(s.Key)}{(statuses[k].Name is { } senderName ? $" \"{senderName}\"" : "")}{(registry.IsMicrophoneEnabled(s.Key) ? " (microfone ligado)" : "")} {p.State}: recebidos {p.Received}, perdidos {p.Lost}, fora de ordem {p.OutOfOrder}, atrasados {p.LateDiscarded}, esvaziamentos {p.Underruns}, transbordamentos {p.Overflows}, deriva -{p.DriftDrops}/+{p.DriftRepeats}, perda em janela {p.LossPercent:F2}%, atraso do buffer {p.BufferDelayMs:F1} ms, RTT informado {(p.RttMs is { } r ? $"{r:F2} ms (metade {r / 2:F2} ms)" : "não medido")}, latência estimada {p.EstimatedLatencyMs:F1} ms");
     }
 
     if (maxSeconds > 0 && t >= maxSeconds) break;
