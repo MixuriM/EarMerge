@@ -21,8 +21,8 @@
             </ui:TitleBar.Icon>
         </ui:TitleBar>
 
-        <!-- Em tela cheia o conteúdo fica numa coluna de no máximo 1000 (a largura do desenho da Etapa 5), centralizada. -->
-        <Grid Grid.Row="1" MaxWidth="1000">
+        <!-- Em tela cheia alternador, conteúdo e engrenagem ficam numa coluna de no máximo 1280, centralizada: as bordas se alinham e as faixas vazias dos lados ficam menores (F3). -->
+        <Grid Grid.Row="1" MaxWidth="1280">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
