@@ -2,6 +2,13 @@
 
 ## [Não lançado]
 
+Etapa 6, parte 1 (base do app e armazenamento das configurações, 11/12/2026, `docs/etapa-6-resultados.md`): o `EarMerge.App` deixa de ser a janela vazia. Janela principal com alternador de papel (Emissor e Receptor) e engrenagem de Configurações, páginas só com o título, tema escuro, claro ou automático com destaque turquesa e cores de estado, Mica no Windows 11 e fundo sólido no Windows 10, instância única e aviso de Windows antigo. Sem áudio nem rede ligados ao app ainda. Não testado em tela real nem no Windows 10: o roteiro P1 a P8 é do Marcos.
+
+### Adicionado (parte 1)
+- Core: `AppSettings`, `ISettingsStore` e `FileSettingsStore` (`%APPDATA%\EarMerge\settings.json`, leitura tolerante, arquivo corrompido guardado como `.corrompido-*`, escrita atômica) e `WindowsVersionCheck` (Windows 10 build 20348 ou superior, ou Windows 11).
+- App: pacotes WPF-UI 4.3.0, CommunityToolkit.Mvvm 8.4.2 e Microsoft.Extensions.DependencyInjection 11.0.1; `ShellViewModel`, `ThemeService`, `SingleInstance`, tokens e cores de estado em `Resources/`, ícone do executável (`Assets/EarMerge.ico`).
+- Testes: 407 para 458 (o projeto de testes passou a `net10.0-windows10.0.19041.0` para alcançar o App).
+
 ## [0.4.0] - 2026-12-11
 
 Etapa 5, design da interface (tag `v0.4.0`): só design no Figma e Markdown, sem código de produção. Resumo das partes 1, 2a, 2b e 3 abaixo; aprovação do Marcos em 11/12/2026 em `docs/etapa-5-aprovacao.md`.
