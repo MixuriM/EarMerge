@@ -162,7 +162,7 @@ Não verificado depois dos testes: o 125% ("não abre inteira", sem detalhe), o 
 
 ### Conflitos e divergências
 
-- O prompt pede o resultado no cofre Obsidian como em outros testes, e a memória do projeto manda levar teste novo para `Como Fazer os Testes`. Aqui o cofre é somente leitura (regra fixa do prompt): o roteiro N1 está só neste arquivo e fica para o Marcos levar ao cofre.
+- O prompt da parte 2a dizia que o cofre era somente leitura, mas a regra fixa do Marcos é que todo teste novo vai para `Como Fazer os Testes`. Na entrega o roteiro N1 ficou só neste arquivo, o que foi erro meu. Depois do aviso do Marcos (11/12/2026) o N1 (N1a a N1d) entrou no cofre, em `05 - Testes/Como Fazer os Testes`, seção 6F, com índice.
 - A lista de tarefas pedida (TaskCreate e TaskUpdate) não estava disponível nesta sessão e não foi criada.
 
 ### Verificação (11/12/2026)
@@ -195,5 +195,8 @@ Antes de começar: `dotnet build EarMerge.sln -c Release` nas duas máquinas e a
 | N1a | `SenderTest` real com `--sem-mudo` | Linha do emissor com o nome do notebook entre aspas | não verificado | | |
 | N1b | `FakeSender` sem `--nome` | Linha só com IP e porta | não verificado | | |
 | N1c | `FakeSender` com `--nome "PC-TESTE"` | Linha com `"PC-TESTE"` | não verificado | | |
+| N1d | `FakeSender` com nome de 44 letras A | 32 letras A entre aspas e o `FakeSender` termina sem erro | não verificado | | |
+
+O passo a passo detalhado (com a tabela de anotações de cada teste) está no cofre, em `05 - Testes/Como Fazer os Testes`, seção 6F.
 
 Depois do teste: fechar os consoles com Ctrl+C. Registrar os resultados nesta tabela, com data, máquina, Windows e driver de áudio.
