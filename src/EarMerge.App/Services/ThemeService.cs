@@ -16,16 +16,16 @@ public sealed class ThemeService
     private static readonly Color DarkAccent = Color.FromRgb(0x2D, 0xD4, 0xBF);
     private static readonly Color LightAccent = Color.FromRgb(0x0F, 0x76, 0x6E);
 
-    private readonly WindowBackdropType _backdrop = WindowsVersionCheck.IsWindows11(Environment.OSVersion.Version)
-        ? WindowBackdropType.Mica
-        : WindowBackdropType.None; // Windows 10: o FluentWindow cai no fundo sólido do tema (ApplicationBackgroundColor)
+    private readonly bool _windows11 = WindowsVersionCheck.IsWindows11(Environment.OSVersion.Version);
 
     private ResourceDictionary? _stateColors;
     private Window? _watched;
 
     public ThemeService() => ApplicationThemeManager.Changed += (theme, _) => ApplyAccentAndStateColors(theme);
 
-    public WindowBackdropType Backdrop => _backdrop;
+    // Windows 10: o FluentWindow cai no fundo sólido do tema. Alto contraste também fica sem Mica: com Mica o
+    // FluentWindow monta o quadro de vidro e o Windows desenha a barra de título nativa junto com a do app (P8, F6).
+    public WindowBackdropType Backdrop => _windows11 && !SystemParameters.HighContrast ? WindowBackdropType.Mica : WindowBackdropType.None;
 
     public void Apply(AppTheme choice, Window window)
     {
@@ -35,12 +35,12 @@ public sealed class ThemeService
         if (choice == AppTheme.Auto)
         {
             ApplicationThemeManager.ApplySystemTheme(updateAccent: false);
-            SystemThemeWatcher.Watch(window, _backdrop, updateAccents: false);
+            SystemThemeWatcher.Watch(window, Backdrop, updateAccents: false);
             _watched = window;
         }
         else
         {
-            ApplicationThemeManager.Apply(choice == AppTheme.Light ? ApplicationTheme.Light : ApplicationTheme.Dark, _backdrop, updateAccent: false);
+            ApplicationThemeManager.Apply(choice == AppTheme.Light ? ApplicationTheme.Light : ApplicationTheme.Dark, Backdrop, updateAccent: false);
         }
 
         ApplyAccentAndStateColors(ApplicationThemeManager.GetAppTheme());

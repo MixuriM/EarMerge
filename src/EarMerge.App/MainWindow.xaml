@@ -4,14 +4,13 @@
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  xmlns:core="clr-namespace:EarMerge.Core;assembly=EarMerge.Core"
                  xmlns:views="clr-namespace:EarMerge.App.Views"
+                 xmlns:vm="clr-namespace:EarMerge.App.ViewModels"
                  Title="EarMerge" Width="1000" Height="720" MinWidth="720" MinHeight="440"
-                 WindowStartupLocation="CenterScreen" ExtendsContentIntoTitleBar="True"
+                 WindowStartupLocation="Manual" ExtendsContentIntoTitleBar="True"
                  Icon="pack://application:,,,/Assets/EarMerge.ico"
                  FontFamily="{StaticResource AppFontFamily}">
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
@@ -22,7 +21,14 @@
             </ui:TitleBar.Icon>
         </ui:TitleBar>
 
-        <ItemsControl Grid.Row="1" ItemsSource="{Binding Notices}" Margin="16,0,16,0" KeyboardNavigation.IsTabStop="False">
+        <!-- Em tela cheia o conteúdo fica numa coluna de no máximo 1000 (a largura do desenho da Etapa 5), centralizada. -->
+        <Grid Grid.Row="1" MaxWidth="1000">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <ItemsControl Grid.Row="0" ItemsSource="{Binding Notices}" Margin="16,0,16,0" KeyboardNavigation.IsTabStop="False">
             <ItemsControl.ItemTemplate>
                 <DataTemplate>
                     <ui:InfoBar Severity="Warning" IsOpen="True" IsClosable="True" Message="{Binding}" Margin="0,0,0,8" />
@@ -30,7 +36,7 @@
             </ItemsControl.ItemTemplate>
         </ItemsControl>
 
-        <Grid Grid.Row="2" Margin="16,8,16,0">
+        <Grid Grid.Row="1" Margin="16,8,16,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
@@ -40,7 +46,8 @@
             <Border Grid.Column="0" CornerRadius="{StaticResource Radius4}" BorderThickness="1" Padding="2"
                     BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
                     Background="{DynamicResource ControlFillColorDefaultBrush}"
-                    AutomationProperties.Name="Papel" KeyboardNavigation.TabNavigation="Once">
+                    AutomationProperties.Name="Papel" KeyboardNavigation.TabNavigation="Once"
+                    GotKeyboardFocus="OnRoleFocus">
                 <StackPanel Orientation="Horizontal">
                     <RadioButton GroupName="Papel" Style="{StaticResource SegmentRadioButton}" KeyboardNavigation.TabIndex="0"
                                  AutomationProperties.Name="Emissor"
@@ -67,14 +74,24 @@
                        FocusVisualStyle="{StaticResource FocusRing}" KeyboardNavigation.TabIndex="2"
                        AutomationProperties.Name="Configurações" ToolTip="Configurações"
                        Command="{Binding ToggleSettingsCommand}">
+                <ui:Button.Style>
+                    <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Page}" Value="{x:Static vm:ShellPage.Settings}">
+                                <Setter Property="Appearance" Value="Primary" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ui:Button.Style>
                 <ui:SymbolIcon Symbol="Settings24" FontSize="20" />
             </ui:Button>
         </Grid>
 
-        <Grid Grid.Row="3">
+        <Grid Grid.Row="2">
             <views:ReceivePage Visibility="{Binding Page, Converter={StaticResource EnumEquals}, ConverterParameter=Receive}" />
             <views:SendPage Visibility="{Binding Page, Converter={StaticResource EnumEquals}, ConverterParameter=Send}" />
             <views:SettingsPage Visibility="{Binding Page, Converter={StaticResource EnumEquals}, ConverterParameter=Settings}" />
+        </Grid>
         </Grid>
     </Grid>
 </ui:FluentWindow>
