@@ -23,6 +23,11 @@ public sealed class FileSettingsStore(string path) : ISettingsStore
         {
             return new(AppSettings.Defaults, []);
         }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // Travado ou sem permissão: o arquivo pode estar bom, então não é movido e o app abre com os padrões.
+            return new(AppSettings.Defaults, [$"Não consegui abrir as configurações ({e.Message}). Usei os padrões."]);
+        }
 
         try
         {

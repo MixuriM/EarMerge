@@ -24,7 +24,8 @@ public partial class App : Application
         }
 
         var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "EarMerge", "settings.json");
-        var loaded = new FileSettingsStore(path).Load();
+        var store = new FileSettingsStore(path);
+        var loaded = store.Load();
 
         var notices = new List<string>(loaded.Warnings);
         var windows = Environment.OSVersion.Version;
@@ -33,7 +34,7 @@ public partial class App : Application
 
         // Core, Audio e Network entram aqui nas partes 2 e 3, quando uma tela usar.
         _services = new ServiceCollection()
-            .AddSingleton<ISettingsStore>(new FileSettingsStore(path))
+            .AddSingleton<ISettingsStore>(store)
             .AddSingleton(loaded.Settings)
             .AddSingleton<ThemeService>()
             .AddSingleton(sp => new ShellViewModel(sp.GetRequiredService<AppSettings>().Role, notices))
