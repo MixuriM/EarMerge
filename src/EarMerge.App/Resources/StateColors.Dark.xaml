@@ -1,0 +1,16 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Cores de estado do tema Dark (docs/etapa-5-resultados.md, tabela de contraste). São do projeto, não do WPF UI. -->
+    <Color x:Key="StateActiveColor">#6CCB5F</Color>
+    <Color x:Key="StateConnectingColor">#4CC2FF</Color>
+    <Color x:Key="StateIdleColor">#A0A0A0</Color>
+    <Color x:Key="StateDisconnectedColor">#929292</Color>
+    <Color x:Key="StateErrorColor">#FF99A4</Color>
+    <Color x:Key="StateMicrophoneColor">#FFA94D</Color>
+    <SolidColorBrush x:Key="StateActiveBrush" Color="{StaticResource StateActiveColor}" />
+    <SolidColorBrush x:Key="StateConnectingBrush" Color="{StaticResource StateConnectingColor}" />
+    <SolidColorBrush x:Key="StateIdleBrush" Color="{StaticResource StateIdleColor}" />
+    <SolidColorBrush x:Key="StateDisconnectedBrush" Color="{StaticResource StateDisconnectedColor}" />
+    <SolidColorBrush x:Key="StateErrorBrush" Color="{StaticResource StateErrorColor}" />
+    <SolidColorBrush x:Key="StateMicrophoneBrush" Color="{StaticResource StateMicrophoneColor}" />
+</ResourceDictionary>
