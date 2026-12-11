@@ -168,7 +168,7 @@ Não verificado depois dos testes: o 125% ("não abre inteira", sem detalhe), o 
 ### Verificação (11/12/2026)
 
 - `dotnet build EarMerge.sln -c Release`: 0 avisos e 0 erros.
-- `dotnet test EarMerge.sln -c Release`: 570 aprovados (linha base 463). Nenhum teste abre microfone ou saída, e nenhum grava no `%APPDATA%` real (repositório de configurações falso). Os de UDP usam 127.0.0.1 e porta livre achada pelo sistema.
+- `dotnet test EarMerge.sln -c Release`: 571 aprovados (linha base 463). Nenhum teste abre microfone ou saída, e nenhum grava no `%APPDATA%` real (repositório de configurações falso). Os de UDP usam 127.0.0.1 e porta livre achada pelo sistema.
 - Smoke (não é teste real): `ReceiverTest 47001 --sem-audio --segundos 12` com `FakeSender 127.0.0.1 47001 --segundos 8 --nome PC-TESTE`: a linha do emissor saiu com o nome `"PC-TESTE"`, 1592 pacotes recebidos, 0 perdidos, ecos respondidos. O App abriu (janela "EarMerge" depois de 6 s), a segunda execução encerrou e a primeira seguiu viva; só os processos iniciados por mim foram encerrados e a conferência com `tasklist` não achou sobra. O botão "Iniciar recepção" não foi acionado (não há tela ainda, e a regra é não abrir áudio).
 
 ### Não verificado

@@ -1,4 +1,3 @@
-using System.Runtime.InteropServices;
 using EarMerge.Core;
 
 namespace EarMerge.App.Services;
@@ -35,7 +34,7 @@ public sealed class DeviceCatalog : IDisposable
         {
             return list();
         }
-        catch (Exception e) when (e is COMException or InvalidOperationException)
+        catch (Exception e) when (e is not OutOfMemoryException)
         {
             return [];
         }

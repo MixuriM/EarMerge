@@ -166,9 +166,21 @@ public sealed class ReceiverSession : IDisposable
     // Ordem do ReceiverTest: o microfone fecha antes do soquete, e a saída por último.
     private static void Release(IReceiverMicrophone? microphone, UdpAudioReceiver? receiver, IReceiverOutput? output)
     {
-        microphone?.Dispose();
-        receiver?.Dispose();
-        output?.Dispose();
+        // Cada descarte isolado: se um falhar (COM), os outros ainda soltam o soquete e a saída.
+        TryDispose(microphone);
+        TryDispose(receiver);
+        TryDispose(output);
+    }
+
+    private static void TryDispose(IDisposable? item)
+    {
+        try
+        {
+            item?.Dispose();
+        }
+        catch (Exception e) when (e is not OutOfMemoryException)
+        {
+        }
     }
 
     private void SetState(ReceiverState state, ReceiverError error, string detail)

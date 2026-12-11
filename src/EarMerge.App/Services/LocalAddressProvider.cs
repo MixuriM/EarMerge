@@ -33,7 +33,7 @@ public sealed class LocalAddressProvider : IDisposable
         {
             next = LocalAddresses.Order(_read());
         }
-        catch (Exception e) when (e is NetworkInformationException or InvalidOperationException)
+        catch (Exception e) when (e is not OutOfMemoryException) // roda na thread do pool: exceção solta derrubaria o app
         {
             return;
         }
