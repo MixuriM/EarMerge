@@ -1,6 +1,6 @@
 # Etapa 5: resultados do design da interface
 
-Registro da Etapa 5. Esta página cobre a parte 1 (tarefa 5.1, base visual e identidade). Telas e estados (parte 2) e movimento, acessibilidade, protótipo e aprovação (parte 3) ainda não foram feitos.
+Registro da Etapa 5. Esta página cobre a parte 1 (tarefa 5.1, base visual e identidade) e a parte 2a (navegação, tela Receber, cartão de emissor e estados do lado Receptor). Enviar, Configurações, bandeja e diálogos (parte 2b) e movimento, acessibilidade, protótipo e aprovação (parte 3) ainda não foram feitos.
 
 ## Parte 1: base visual e identidade
 
@@ -153,3 +153,105 @@ O Mica só existe no Windows 11 (build 22000 ou superior). No Windows 10, com tr
 - A chave do microfone é por emissor, desligada ao nascer. O botão, o foco da janela e o indicador visual do microfone são da Etapa 6.
 - O ícone de microfone do Windows não acendeu com a captura aberta (Etapa 4), então a interface precisa de um indicador próprio.
 - Texto terciário claro: regra de uso já decidida (acima), a parte 2 só precisa respeitá-la.
+
+## Parte 2a: navegação, tela Receber, cartão de emissor e estados do lado Receptor
+
+- Data: 11/12/2026.
+- Máquina: Notebook-Marcos, Windows 11 Pro 10.0.26300.
+- Driver de áudio: não se aplica. Nada de áudio foi aberto nem medido nesta parte.
+- Código de produção: nenhum. Sem mudança em `src/`, `tests/` nem `tools/`, nem XAML, nem pacote NuGet.
+- Arquivo de design: o mesmo arquivo Figma "EarMerge - Design", com duas páginas novas, "Navegação" e "Receber". Reusa as coleções de variáveis (Cores, Espaçamento, Raios, Ícones) e os estilos de texto da parte 1. Link fora do repositório, como na parte 1.
+- Telas exportadas em `docs/design/telas/` (PNG, escuro e claro). Os PNG são do Figma, sem tela real.
+
+### Decisões do Marcos nesta parte
+
+1. Navegação: proposta B, alternador de papel no topo (Emissor | Receptor) com a engrenagem de Configurações à direita. A proposta A (menu lateral com `NavigationView`) fica em `docs/design/telas/navegacao-a-menu-lateral-escuro.png`. Motivo da B: largura total para os cartões. Custo da B: o WPF UI não tem controle segmentado documentado (conferido no Context7: só `NavigationView` com `PaneDisplayMode` Left, Top, LeftCompact e LeftMinimal), então o alternador exige estilo próprio sobre `RadioButton` ou `ToggleButton`. Não verificado em execução.
+2. Cartão de emissor: versão combinada. A linha compacta é o cabeçalho de um `CardExpander` do WPF UI e os detalhes (medidor maior, latência por parcela, perda com contadores) aparecem ao expandir. As duas versões separadas ficam em `docs/design/telas/cartao-compacto-*.png` e `cartao-expandido-*.png`. A documentação do WPF UI mostra `ToggleSwitch` dentro do `Header` do `CardExpander`; se clicar na chave expande o cartão, não foi verificado.
+
+### O que foi desenhado
+
+- Página "Navegação": as duas propostas, só o esqueleto, em tema escuro, com ganho e custo anotados.
+- Página "Receber": cartão compacto e expandido (5 estados, escuro e claro), tela Receber em 6 estados (vazio, carregando, ativo, ocioso, erro e desconectado, escuro e claro), galeria de mensagens de erro, galeria dos 6 estados do microfone (D10), 2 frames do fallback Windows 10 (fundo sólido, escuro e claro) e um quadro de especificação (mapa do Core, foco, tabulação e nomes acessíveis).
+- Ícones novos na amostra da parte 1 (página "Base visual"): Weather Moon, Plug Disconnected, Settings, Headphones, Desktop e Shield, a partir dos SVG oficiais do `microsoft/fluentui-system-icons` (MIT), desenho de 20 px também usado em 16 e 24 px. O Chevron Down, também do Fluent, entrou só nas telas. Nenhum SVG foi copiado para o repositório (Etapa 6). Não existe "Wifi Off" nos Fluent; nenhum ícone de rede foi preciso, o aviso de firewall usa Warning.
+- As peças são frames de auto layout ligados às variáveis e aos estilos de texto, não componentes nem variantes do Figma. Componentizar fica para a parte 2b ou 3.
+
+### Elemento da tela para campo ou ação do Core
+
+| Elemento | Campo ou ação do Core | Situação |
+|---|---|---|
+| Porta de escuta | `UdpAudioReceiver.LocalPort` | existe |
+| IP do PC (e mais de uma interface) | nenhum | sem função no Core: o app lê as interfaces de rede (Etapa 6) |
+| Copiar endereço | nenhum | ação do app (área de transferência) |
+| Iniciar e Parar recepção | `UdpAudioReceiver.Start()` e `Dispose()` | não existe `Stop()`: parar é descartar e criar de novo. A Etapa 6 decide |
+| Lista de saídas de áudio | `AudioEndpoints.ListActive` (Render) | existe |
+| Lista de microfones | `AudioEndpoints.ListActive` (Capture) | existe |
+| Microfone aberto ou fechado | `MicrophoneController.IsOpen`, `DeviceName` | existe |
+| Medidor do microfone do PC | `Level` (`LevelMeter.Measure`) | de onde o nível do microfone sai para a interface: não verificado |
+| Silenciar | `MicrophoneReturn.Muted` | existe |
+| Lista de emissores (até 8) | `SenderRegistry.GetSnapshots` | existe |
+| Nome do emissor | nenhum | sem função no Core (D7, Etapa 6). Fallback: `SenderKey` (IP e porta) |
+| Estado (ícone e texto) | `SenderSnapshot.State` | existe |
+| Medidor do emissor | `Level.Rms` e `Level.Peak` | existe, estilo próprio |
+| Latência e detalhes | `EstimatedLatencyMs`, `BufferDelayMs`, `OutputLatencyMs`, `RttMs` | existe |
+| Perda e detalhes | `LossPercent`, `Lost`, `Received`, `Underruns` | existe |
+| RTT | `RttMs` (nulo vira "-") | existe |
+| Chave "Microfone para este emissor" | `SenderRegistry.SetMicrophone`, `MicrophoneRoute` | existe |
+| "Microfone transmitindo" | derivado: chave ligada, microfone aberto e não mudo | regra a confirmar na Etapa 6 |
+| Sem acesso do Windows e dispositivo desconectado | `MicrophoneController.Failures` e evento `Log` (texto) | sem função estruturada no Core: não há motivo da falha. A Etapa 6 precisa mapear |
+| Retorno recusado por laço e sem VB-Cable | `VirtualCable.Decide` (`RefusedLoop`, `NoCable`) | existe |
+| Aviso de porta em uso | erro de `Bind` do `UdpAudioReceiver` | tipo da exceção não verificado |
+| Aviso de firewall | nenhum | sem função no Core: não há detecção. O aviso é uma dica quando nenhum emissor aparece |
+| Aviso de saída desconectada | `AudioOutput` (reabertura) e `DefaultOutputWatcher` | existe, evento para a interface não verificado |
+| Avisos de silêncio e sem sinal | `SenderState.Idle` e `Disconnected` | existe |
+
+O seletor de microfone, o medidor e o botão Silenciar vêm da nota "Interface e Design" do cofre e foram incluídos na tela Receber.
+
+### Contraste das combinações novas
+
+Mesma fórmula e mesmos fundos da parte 1, por script fora do repositório. Cartão e contornos compostos sobre o fundo antes do cálculo.
+
+| Combinação | Escuro (Mica e reserva) | Claro (Mica) | Claro (reserva) | Mínimo |
+|---|---|---|---|---|
+| Contorno forte sobre o cartão (chave desligada, botões, caixas) | 5,38 | 3,34 | 3,35 | 3:1 |
+| Contorno forte sobre o fundo | 5,84 | 3,30 | 3,33 | 3:1 |
+| Preenchimento do medidor (destaque) sobre a trilha | 6,11 | 4,65 | 4,73 | 3:1 |
+| Marca de pico (texto primário) sobre a trilha | 11,38 | 14,52 | 14,75 | 3:1 |
+| Marca de pico sobre o preenchimento do medidor | 1,86 | 3,13 | 3,12 | 3:1 |
+| Texto sobre o laranja do indicador "Microfone transmitindo" | 11,03 | 5,02 | 5,02 | 4,5:1 |
+| Laranja (borda e ícone) sobre o cartão | 7,42 | 4,87 | 4,96 | 4,5:1 |
+
+Resultado: tudo passa, menos a marca de pico sobre o preenchimento no escuro (1,86). Isso só ocorre com o pico quase igual ao RMS, porque o pico nunca fica abaixo do RMS e a marca fica na trilha, onde o contraste é 11,38. Não foi alterado. Se o Marcos preferir, a marca ganha um contorno escuro na parte 2b ou 3.
+
+Cores de estado e tokens de texto não mudaram: tabela da parte 1. Regra do terciário claro (D3) respeitada: o token só aparece no rótulo e no ícone do microfone desabilitado (emissor desconectado), na chave desabilitada e nos botões desabilitados do estado "carregando". Informação essencial usa texto secundário ou primário.
+
+### Foco, tabulação e nomes acessíveis (anotados, validação na parte 3)
+
+Estão no quadro de especificação do Figma (`docs/design/telas/especificacao-core-foco-tabulacao.png`): anel de foco de 2 px, ordem de tabulação (alternador, Configurações, Iniciar ou Parar, botões do aviso, Copiar, saída, microfone, Silenciar e, por emissor, cabeçalho e chave) e `AutomationProperties.Name` dos controles. Nada foi testado com teclado, leitor de tela nem zoom.
+
+### Textos das mensagens
+
+Curtos, sem culpar o usuário, com ação sugerida: porta em uso (Abrir Configurações, Tentar de novo), nenhum emissor apareceu com dica de firewall (Como liberar a porta), VB-Cable não instalado (Abrir página da VB-Audio), fone desconectado (Escolher outra saída), sem acesso ao microfone (Abrir configurações de privacidade) e retorno recusado por laço (Abrir configurações de som). Seguem os testes da Etapa 4: sem acesso só volta desligando e ligando a chave, desconectado volta sozinho. Os textos do Core (`VirtualCable.MissingMessage` e `LoopMessage`) são mais longos que os do mockup; a Etapa 6 escolhe qual usar.
+
+### Crítica de design
+
+Aplicado: o endereço ganhou o nome da rede no rótulo ("na rede Wi-Fi") no lugar de um rótulo solto ao lado do botão Copiar. Os nomes "Wi-Fi" e "Ethernet" são exemplo: o Core não os fornece.
+
+Para o Marcos decidir: (a) a ordem dos blocos da tela (endereço, saída e microfone, emissores) segue o cofre; (b) o botão Parar recepção fica no título da tela, sem confirmação, e o diálogo de sair com streaming ativo é da parte 2b; (c) IPs, nomes e valores das telas são exemplos inventados para o mockup.
+
+### Fallback do Windows 10
+
+Dois frames da tela "ativo" com o fundo sólido da reserva (#202020 no escuro, #FAFAFA no claro). O resto é da parte 2b. Não testado no Windows 10.
+
+### Não verificado
+
+- Nenhuma tela real: tudo está no Figma ou em PNG. Nada foi aberto em WPF.
+- Mica real, WPF UI em execução, `CardExpander` com a chave dentro do cabeçalho e o alternador de papel.
+- Foco, teclado, leitor de tela e zoom (parte 3).
+- O tema claro das telas foi gerado trocando as variáveis do escuro. Conferi à vista só ativo, erro, microfone e o cartão compacto.
+- A fonte do mockup é Inter, não Segoe UI Variable: larguras de texto no app podem diferir.
+
+### Para a parte 2b
+
+- Herdar a navegação B, o cartão combinado e os 6 estados do microfone.
+- Telas Enviar e Configurações, menu da bandeja, diálogos (sair com streaming ativo, firewall, VB-Cable, atualização) e o resto do fallback do Windows 10. O estado do VB-Cable e o botão "Ativar microfone" do lado Emissor ainda não foram desenhados.
+- Resolver o que ficou "sem função no Core": lista de IPs, parar a recepção, nome do emissor, motivo da falha do microfone e detecção de firewall.
