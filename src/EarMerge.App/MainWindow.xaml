@@ -88,7 +88,7 @@
         </Grid>
 
         <Grid Grid.Row="2">
-            <views:ReceivePage Visibility="{Binding Page, Converter={StaticResource EnumEquals}, ConverterParameter=Receive}" />
+            <views:ReceivePage x:Name="ReceiveView" Visibility="{Binding Page, Converter={StaticResource EnumEquals}, ConverterParameter=Receive}" />
             <views:SendPage Visibility="{Binding Page, Converter={StaticResource EnumEquals}, ConverterParameter=Send}" />
             <views:SettingsPage Visibility="{Binding Page, Converter={StaticResource EnumEquals}, ConverterParameter=Settings}" />
         </Grid>
