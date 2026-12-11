@@ -270,19 +270,19 @@ Dois frames da tela "ativo" com o fundo sólido da reserva (#202020 no escuro, #
 
 - Página "Base visual": 5 ícones Fluent novos na amostra (Plug Connected, Arrow Download, Folder Open, Paint Brush e Sign Out), a partir dos SVG oficiais do `microsoft/fluentui-system-icons` (MIT), em 16, 20 e 24 px. Nenhum SVG foi copiado para o repositório (Etapa 6). Os ícones Copy e Settings já existiam.
 - Seção "Enviar": tela Enviar em 6 estados (vazio, carregando, ativo, ocioso, erro e desconectado), escuro e claro (12 frames); galeria dos estados do microfone do lado Emissor (6 estados) e galeria de mensagens de erro do lado Emissor, escuro e claro; fallback do Windows 10 do estado ativo, escuro e claro.
-- Seção "Configurações": tela em 3 estados (padrão, porta inválida e porta em uso), escuro e claro, mais o fallback do Windows 10 do estado padrão, escuro e claro.
+- Seção "Configurações": tela em 3 estados (padrão, porta inválida e porta em uso), escuro e claro, mais o fallback do Windows 10 do estado padrão, escuro e claro. Os frames do estado padrão são do papel Receptor (com Dispositivos e Atraso do receptor); a versão do papel Emissor, sem essas duas caixas, está em `configuracoes-papel-emissor-escuro.png` e `configuracoes-papel-emissor-claro.png`. Os estados de porta valem para os dois papéis.
 - Seção "Bandeja e diálogos": ícones da bandeja com tooltip (papel e estado), menu da bandeja, 3 notificações discretas, 4 diálogos (sair com streaming ativo, firewall, VB-Cable e atualização, cada um com o que acontece ao fechar), 1 diálogo no fallback do Windows 10 e um quadro de especificação (mapa do Core, foco, tabulação e nomes acessíveis).
 - As peças são frames de auto layout ligados às variáveis e aos estilos de texto, como na 2a: não são componentes nem variantes do Figma. Componentizar fica para a parte 3.
 
-### Decisões tomadas sem perguntar (para o Marcos confirmar ou mudar)
+### Decisões tomadas sem perguntar (confirmadas pelo Marcos em 11/12/2026)
 
-Nenhuma pergunta foi feita ao Marcos durante a execução. Estas escolhas são minhas e valem até ele decidir:
+Nenhuma pergunta foi feita ao Marcos durante a execução. Estas escolhas eram minhas. Em 11/12/2026 o Marcos pediu para seguir as recomendações abaixo: manter as decisões 1, 2, 3, 6, 7, 8 e 9; manter a 4 no desenho e levar a escolha de produto (continuar enviando sem eco) para a Etapa 6; mudar a 5. A 7 segue com a ressalva de conferir o `Slider` no WPF UI antes da Etapa 6 (alternativa: `NumberBox`).
 
 1. "Ativar microfone" liga e desliga o retorno local do notebook (`MicrophoneReturnPlayback.Start()` e `Dispose()`), que toca no "CABLE Input". A chave que faz o PC mandar o microfone é por emissor e fica no PC (`SenderRegistry.SetMicrophone`): o Emissor não tem como pedi-la (não há mensagem de controle para isso).
 2. O Emissor só sabe se chegam pacotes de microfone. Mudo, sem acesso do Windows e dispositivo desconectado do microfone do PC aparecem no Emissor como "Aguardando o PC enviar o microfone". Os estados "Transmitindo", "Retorno recusado por laço", "Sem VB-Cable" e "Saída do CABLE Input não abriu" existem no Emissor; os outros três da 2a não.
 3. "Iniciar envio" fica desabilitado sem IP. O botão ocupa a mesma posição do "Parar recepção" da Receber (alinhado à direita do título).
 4. Com "Sem resposta do PC" o envio de áudio continua (o `ControlPinger` só mede; nada no Core para o envio por falta de eco). O texto diz isso.
-5. Configurações mostra "Dispositivos (Receptor)" e "Atraso do receptor" com o rótulo do papel, mas as duas caixas aparecem mesmo com o papel Emissor ativo. Esconder por papel fica para o Marcos decidir.
+5. Configurações mostra "Dispositivos (Receptor)" e "Atraso do receptor" com o rótulo do papel, mas as duas caixas aparecem mesmo com o papel Emissor ativo. Decisão: mostrar só o que vale para o papel ativo. Feito em 11/12/2026: com o papel Emissor as duas caixas somem (Geral, Rede, Tema e Diagnóstico ficam nos dois papéis).
 6. O alternador de papel em Configurações não marca nenhum papel e a engrenagem fica em destaque.
 7. O atraso do receptor usa um controle deslizante de 20 a 40 ms (padrão 30). O `Slider` não estava na lista de controles conferida (D6) e não foi conferido no Context7: não verificado se o WPF UI o estiliza no padrão do design.
 8. "Fechar a janela minimiza para a bandeja" entrou em Configurações porque a Etapa 6.6 pede "opção em configurações"; não estava na lista do prompt desta parte.
@@ -353,8 +353,8 @@ Aplicado: o texto do aviso de laço, clonado da 2a, dizia "ligue a chave de novo
 Para o Marcos decidir ou para a próxima rodada:
 
 1. Antes havia suspeita de espaço vertical a mais no cartão "Microfone do PC neste notebook" (estado ativo). Medido em 11/12/2026: o cartão do estado ativo tem 8 px a mais (176 contra 168) porque o selo "Microfone transmitindo" tem 28 px de altura e a linha de texto dos outros estados tem 20 px. Padding de cima e de baixo iguais (cerca de 17 px) no PNG. Não é defeito.
-2. As caixas "Dispositivos (Receptor)" e "Atraso do receptor" aparecem na tela Configurações também no papel Emissor (decisão 5 acima).
-3. "Sem resposta do PC" mostra um aviso que diz que o envio continua; confirmar se o produto deve continuar enviando sem eco.
+2. Resolvido em 11/12/2026: Configurações no papel Emissor não tem mais "Dispositivos (Receptor)" nem "Atraso do receptor" (decisão 5).
+3. "Sem resposta do PC" mostra um aviso que diz que o envio continua. Desenho mantido; a escolha de produto (continuar enviando sem eco) fica para a Etapa 6. Sugestão registrada: manter, porque o firewall pode bloquear só a volta.
 4. O controle deslizante do atraso mostra só o valor atual em texto; sem rótulo de valor ao arrastar.
 5. 22 textos "16 px" herdados da barra de título da 2a (clonada) estão sem variável de cor. Não verifiquei se aparecem na tela; nos PNG que vi não apareceram.
 
