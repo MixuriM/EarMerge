@@ -1,6 +1,12 @@
 <UserControl x:Class="EarMerge.App.Views.SettingsPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <TextBlock Style="{StaticResource Text.Title}" Text="Configurações" Margin="32,16,32,0"
-               AutomationProperties.HeadingLevel="Level1" />
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <StackPanel Margin="32,16,32,0">
+        <ui:Button Command="{Binding CloseSettingsCommand}" Content="Voltar" MinHeight="32"
+                   Icon="{ui:SymbolIcon ArrowLeft24}" FocusVisualStyle="{StaticResource FocusRing}"
+                   AutomationProperties.Name="Voltar" Margin="0,0,0,16" />
+        <TextBlock Style="{StaticResource Text.Title}" Text="Configurações"
+                   AutomationProperties.HeadingLevel="Level1" />
+    </StackPanel>
 </UserControl>
