@@ -279,6 +279,34 @@ public class ReceiverSessionTests
     }
 
     [Fact]
+    public void Falha_ao_abrir_a_saida_nova_na_troca_ao_vivo_para_a_sessao_em_erro_sem_lancar_e_libera_a_porta()
+    {
+        var porta = SessionRig.FreePort();
+        var log = new List<string>();
+        var antigas = new List<FakeOutput>();
+        var settings = new SettingsService(new FakeStore(), AppSettings.Defaults with { Port = porta });
+        using var session = new ReceiverSession(
+            settings,
+            (_, _, id) =>
+            {
+                if (id == "quebrada") throw new InvalidOperationException("sem saída");
+                var saida = new FakeOutput(id, log);
+                antigas.Add(saida);
+                return saida;
+            },
+            (_, _, id) => new FakeMicrophone(id, log));
+        session.Start();
+
+        settings.Update(s => s with { OutputDeviceId = "quebrada" });
+
+        Assert.Equal(ReceiverState.Error, session.State);
+        Assert.Equal(ReceiverError.Other, session.Error);
+        Assert.Null(session.Registry);
+        Assert.True(antigas.Single().Disposed);
+        Assert.True(PortaLivre(porta));
+    }
+
+    [Fact]
     public void Ping_com_nome_chega_ao_registro_pela_sessao_ponta_a_ponta()
     {
         using var rig = new SessionRig();

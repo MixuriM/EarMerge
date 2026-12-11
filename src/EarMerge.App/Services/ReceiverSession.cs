@@ -186,24 +186,34 @@ public sealed class ReceiverSession : IDisposable
             if (_disposed || _current is not { } running) return;
             var settings = _settings.Current;
 
-            if (settings.OutputDeviceId != running.OutputId)
+            // Falha ao abrir a saída ou o microfone novo não pode subir para quem mudou a configuração (a tela): a sessão para inteira, em erro, e o usuário inicia de novo.
+            try
             {
-                running.Output?.Dispose(); // antes de criar o novo: o mixer só aceita um leitor
-                running.Output = null;
-                running.OutputId = settings.OutputDeviceId;
-                var next = _createOutput(running.Mixer, running.Registry, settings.OutputDeviceId);
-                next.Start();
-                running.Output = next;
-            }
+                if (settings.OutputDeviceId != running.OutputId)
+                {
+                    running.Output?.Dispose(); // antes de criar o novo: o mixer só aceita um leitor
+                    running.Output = null;
+                    running.OutputId = settings.OutputDeviceId;
+                    var next = _createOutput(running.Mixer, running.Registry, settings.OutputDeviceId);
+                    running.Output = next; // guardado antes do Start: se o Start falhar, o Release o descarta
+                    next.Start();
+                }
 
-            if (settings.MicrophoneId != running.MicrophoneId)
+                if (settings.MicrophoneId != running.MicrophoneId)
+                {
+                    running.Microphone?.Dispose(); // fecha a captura antiga antes de a nova abrir
+                    running.Microphone = null;
+                    running.MicrophoneId = settings.MicrophoneId;
+                    var next = _createMicrophone(running.Registry, running.MicrophoneReturn, settings.MicrophoneId);
+                    running.Microphone = next;
+                    next.Start();
+                }
+            }
+            catch (Exception e)
             {
-                running.Microphone?.Dispose(); // fecha a captura antiga antes de a nova abrir
-                running.Microphone = null;
-                running.MicrophoneId = settings.MicrophoneId;
-                var next = _createMicrophone(running.Registry, running.MicrophoneReturn, settings.MicrophoneId);
-                next.Start();
-                running.Microphone = next;
+                _current = null;
+                Release(running.Microphone, running.Receiver, running.Output);
+                SetState(ReceiverState.Error, ReceiverError.Other, $"{e.GetType().Name}: {e.Message}");
             }
         }
     }
