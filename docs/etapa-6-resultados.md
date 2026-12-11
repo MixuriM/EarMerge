@@ -1,6 +1,6 @@
 # Etapa 6: resultados
 
-Registro da Etapa 6. Esta página cobre a parte 1 (base do app e armazenamento das configurações). As partes 2 (Receber), 3 (Enviar e Configurações) e 4 (iniciar com o Windows, bandeja, erros e fidelidade ao mockup) ainda não foram feitas.
+Registro da Etapa 6. Esta página cobre a parte 1 (base do app e armazenamento das configurações) e a parte 2a (serviço do receptor e lógica da tela Receber, no fim do arquivo). As partes 2b (tela Receber), 3 (Enviar e Configurações) e 4 (iniciar com o Windows, bandeja, erros e fidelidade ao mockup) ainda não foram feitas.
 
 ## Parte 1: base do app
 
@@ -126,3 +126,74 @@ Não verificado depois dos testes: o 125% ("não abre inteira", sem detalhe), o 
 - Fluent 2, Layout (fluent2.microsoft.design/layout): margens fixas ou proporcionais, "resize", "reposition", "reflow", "show/hide" e "re-architect" para janelas grandes; não dá largura máxima de conteúdo.
 - Microsoft Learn, "Windows app silhouettes": margens de conteúdo de 12 a 56 epx conforme o app, sem coluna centralizada; no NavigationView, 24 px de margem fora do modo mínimo.
 - Não verificado: se a coluna de 1280 resolve o incômodo do Marcos (ele não soube dizer o que está estranho), e como a tela Receber real se comporta em tela cheia.
+
+## Parte 2a: serviço do receptor e lógica da tela Receber
+
+- Data: 11/12/2026.
+- Máquina: Notebook-Marcos, Windows 11 Pro 10.0.26300.
+- Driver de áudio: não se aplica. Nenhum microfone nem saída de áudio foi aberto nesta parte (os testes usam saída e microfone falsos e o smoke usou `--sem-audio`).
+- Ramo: `feature/etapa-6-parte-2a-servico-receptor`.
+- O que entrou: só lógica, sem tela desenhada (a tela é da parte 2b). O `ReceivePage` ganhou apenas o `DataContext`.
+
+### Os 4 itens que o Core não tinha (escolhas do Marcos, 11/12/2026)
+
+1. Lista de IPs do PC: `LocalAddresses.Order` (Core, função pura) mais `LocalAddressProvider` (App), atualizada por `NetworkChange.NetworkAddressChanged` (cobre também o item 6.7, mudança de IP).
+2. Parar e iniciar a recepção: `ReceiverSession` no App (o `UdpAudioReceiver` continua sem `Stop()`: parar descarta tudo e libera a porta, iniciar cria instâncias novas).
+3. Nome do emissor: mensagem nova no canal 3 (tipo 3, tamanho variável, UTF-8 de 1 a 32 bytes), reenviada a cada 5 s pelo `ControlPinger`; o receptor nunca responde a ela. Sem nome (emissor antigo) o cartão mostra IP e porta.
+4. Motivo da falha do microfone: `MicrophoneFailureReason` (Core: `None`, `AccessDenied`, `DeviceUnavailable`, `Other`), preenchido no Audio a partir da exceção. `MicrophoneCapturePolicy` e o texto do `Log` não mudaram.
+
+### Decisões e como ficaram
+
+- Sessão (`ReceiverSession`, D3 a D5): espelha o `tools/ReceiverTest`. Iniciar cria registro (atraso de `ReceiverDelayMs`), mixer, `UdpAudioReceiver` na porta das configurações com o `ControlEchoResponder`, saída, retorno do microfone e controlador. Parar descarta o microfone, o soquete e a saída, nessa ordem. Iniciar e parar são idempotentes. Porta em uso (`SocketError.AddressAlreadyInUse`, 10048) ou negada (`AccessDenied`, 10013) vira estado de erro com motivo, nunca exceção para a tela; qualquer outra falha na montagem vira `Other`, e o que já foi criado é descartado. Saída e microfone entram por fábricas (`ReceiverOutputFactory`, `ReceiverMicrophoneFactory`), por isso os testes não abrem dispositivo. Com a sessão rodando, trocar a saída ou o microfone nas configurações troca só aquele componente, descartando o antigo antes de criar o novo (o mixer aceita um leitor só); porta e atraso só valem na próxima vez que iniciar.
+- Configurações (`SettingsService`, D6): guarda as configurações em uso, avisa a mudança e grava pelo `ISettingsStore` na hora em que o usuário escolhe saída ou microfone. Falha ao gravar mantém o valor na memória, expõe `LastSaveError` e dispara `SaveFailed`. A gravação automática com atraso continua sendo da parte 3.
+- Nome do emissor (D7): texto não confiável da rede. Limite de 32 bytes, UTF-8 válido, sem caracteres de controle, de formato (inclui marcas de direção do texto), separadores de linha e parágrafo, uso privado e não atribuídos; espaços das pontas cortados; nome vazio depois da limpeza é rejeitado e o nome antigo fica. Nunca lança, não gera resposta (sem amplificação), só vale para chave já registrada (nome sozinho não cria entrada), não renova a vida do emissor, e o mesmo nome repetido não é reprocessado. Mudança de nome mais de uma vez por segundo é descartada.
+- Falha do microfone (D8): 0x80070005 (`E_ACCESSDENIED`, tabela "Common HRESULT values" da Microsoft e visto ao vivo no M5c da Etapa 4) vira `AccessDenied`; 0x80070490 (`ERROR_NOT_FOUND`, visto ao vivo no M5) e a exceção `AudioDeviceDisconnectedException` do NAudio viram `DeviceUnavailable`; o resto vira `Other`. O valor numérico de `AUDCLNT_E_DEVICE_INVALIDATED` não foi confirmado (a página de valores de retorno do Core Audio devolveu 404), então não foi mapeado por número.
+- IPs (D9): só IPv4, sem loopback nem link-local (169.254), sem 0.0.0.0, só interfaces ativas. A interface com gateway IPv4 vem primeiro e o primeiro endereço dela é marcado como o provável; sem gateway ninguém é marcado. A leitura do Windows fica fora do Core (`LocalAddressProvider.ReadSystemInterfaces`).
+- View models (D10): `ReceiveViewModel` e `SenderCardViewModel` com CommunityToolkit.Mvvm. O cartão se liga ao emissor pela `SenderKey`, nunca pela posição na lista (teste com o emissor da frente expirando). Os avisos de mudança de rede, de dispositivo e de configuração vêm de outras threads e só levantam uma bandeira; a reconstrução das listas acontece dentro do `Refresh()`, na thread da interface. `Refresh()` repetido sem mudança não dispara nenhum `PropertyChanged` (teste com 100 chamadas).
+- DI (D11): `SettingsService`, `ReceiverSession`, `LocalAddressProvider`, `DeviceCatalog` e `ReceiveViewModel`. O `MainWindow` recebe o `ReceiveViewModel` e entrega ao `ReceivePage` como `DataContext`. O `tools/ReceiverTest` segue funcionando (imprime o nome do emissor quando ele informa); `FakeSender` ganhou `--nome` e o `SenderTest` envia `Environment.MachineName`.
+
+### Escolhas minhas sem fonte (o Marcos confirma)
+
+- Limite do nome em 32 bytes e reenvio do nome a cada 5 s.
+- Ordem da lista de IPs e a regra do "provável" (gateway IPv4 do adaptador, uma aproximação da rota padrão, não a tabela de rotas). Não verificado com VPN nem com várias placas com gateway.
+- Mapeamento dos motivos da falha do microfone (acima).
+- Textos de estado e de erro do `ReceiveViewModel` ("Iniciar recepção", "Parar recepção", "Recepção parada", "Escutando na porta N, nenhum emissor ainda", "Recebendo de N emissores", "A porta N já está em uso por outro programa.", "O Windows não deixou o EarMerge usar a porta N.", "Não consegui iniciar a recepção.", "Dispositivo indisponível", "Padrão do Windows"): a parte 2b confere com o mockup.
+- "Copiar endereço" copia só o IP, sem a porta, porque `AppSettings.PcAddress` é IPv4 sem porta.
+
+### Conflitos e divergências
+
+- O prompt pede o resultado no cofre Obsidian como em outros testes, e a memória do projeto manda levar teste novo para `Como Fazer os Testes`. Aqui o cofre é somente leitura (regra fixa do prompt): o roteiro N1 está só neste arquivo e fica para o Marcos levar ao cofre.
+- A lista de tarefas pedida (TaskCreate e TaskUpdate) não estava disponível nesta sessão e não foi criada.
+
+### Verificação (11/12/2026)
+
+- `dotnet build EarMerge.sln -c Release`: 0 avisos e 0 erros.
+- `dotnet test EarMerge.sln -c Release`: 569 aprovados (linha base 463). Nenhum teste abre microfone ou saída, e nenhum grava no `%APPDATA%` real (repositório de configurações falso). Os de UDP usam 127.0.0.1 e porta livre achada pelo sistema.
+- Smoke (não é teste real): `ReceiverTest 47001 --sem-audio --segundos 12` com `FakeSender 127.0.0.1 47001 --segundos 8 --nome PC-TESTE`: a linha do emissor saiu com o nome `"PC-TESTE"`, 1592 pacotes recebidos, 0 perdidos, ecos respondidos. O App abriu (janela "EarMerge" depois de 6 s), a segunda execução encerrou e a primeira seguiu viva; só os processos iniciados por mim foram encerrados e a conferência com `tasklist` não achou sobra. O botão "Iniciar recepção" não foi acionado (não há tela ainda, e a regra é não abrir áudio).
+
+### Não verificado
+
+- Tudo que depende de dispositivo real: saída e microfone abertos pela sessão no app, troca de saída ou microfone com a recepção rodando, `Dispose` da saída esperando a thread (até 3 s na thread da interface).
+- Mudança real de rede (cabo, Wi-Fi, VPN) atualizando a lista; o que o `NetworkChange` entrega no Windows 10.
+- Clipboard (`Clipboard.SetText`) ocupado por outro programa.
+- Nome com caracteres exóticos vindo de um emissor real (os testes cobrem controle, direção de texto, UTF-8 inválido e tamanho).
+- Visual: nada foi desenhado.
+
+## Roteiro do Marcos (parte 2a, N1)
+
+Quem faz: o Marcos. Para ver o nome do emissor chegando de ponta a ponta com dois PCs. Nada de áudio do app: o receptor roda com `--sem-audio` se você quiser só conferir o nome. Não rodar o receptor com áudio na mesma máquina do emissor.
+
+Antes de começar: `dotnet build EarMerge.sln -c Release` nas duas máquinas e a regra de firewall `EarMerge UDP 45555` (já criada nas duas em 08/12/2026).
+
+1. No PC (receptor): `dotnet tools\ReceiverTest\bin\Release\net10.0-windows10.0.19041.0\ReceiverTest.dll 45555 --sem-audio`.
+2. No notebook (emissor): `dotnet tools\SenderTest\bin\Release\net10.0-windows10.0.19041.0\SenderTest.dll <ip do PC> 45555 --sem-mudo` (na primeira vez use `--sem-mudo`, para não mexer no mudo do notebook).
+3. No PC, olhar a linha do emissor: deve trazer o nome da máquina do notebook entre aspas, até 5 s depois do primeiro pacote.
+4. Repetir com um emissor sem nome, o `FakeSender` sem `--nome`: `dotnet tools\FakeSender\bin\Release\net10.0\FakeSender.dll <ip do PC> 45555 --segundos 10`. A linha deve mostrar só IP e porta, sem nome.
+
+| Teste | O que fazer | Esperado | Resultado | Data | Observação |
+|---|---|---|---|---|---|
+| N1a | `SenderTest` real com `--sem-mudo` | Linha do emissor com o nome do notebook entre aspas | não verificado | | |
+| N1b | `FakeSender` sem `--nome` | Linha só com IP e porta | não verificado | | |
+| N1c | `FakeSender` com `--nome "PC-TESTE"` | Linha com `"PC-TESTE"` | não verificado | | |
+
+Depois do teste: fechar os consoles com Ctrl+C. Registrar os resultados nesta tabela, com data, máquina, Windows e driver de áudio.
