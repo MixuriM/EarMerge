@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
 
@@ -17,6 +18,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\EarMerge.Core\EarMerge.Core.csproj" />
     <ProjectReference Include="..\..\src\EarMerge.Network\EarMerge.Network.csproj" />
+    <!-- Só para testar o ShellViewModel: o App é net10.0-windows, então o projeto de testes também é. -->
+    <ProjectReference Include="..\..\src\EarMerge.App\EarMerge.App.csproj" />
   </ItemGroup>
 
 </Project>
