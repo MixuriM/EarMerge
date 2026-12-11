@@ -2,6 +2,8 @@
 
 ## [Não lançado]
 
+Etapa 5, parte 3 (limpeza, tamanho da janela, movimento, acessibilidade e protótipo clicável): só design no Figma e Markdown, sem código de produção. Atraso do receptor trocado de controle deslizante para `NumberBox` (escolha do Marcos), 40 textos "16 px" ligados à variável de cor, janela com mínimo 720 por 440 e modo estreito, tabela de movimento com "reduzir movimento", contraste calculado (nada precisou mudar), nomes e papéis de acessibilidade, quadro "Receber - parado" e protótipo com 20 reações. Design aprovado pelo Marcos em 11/12/2026 (registro em `docs/etapa-5-aprovacao.md`); o teste de usabilidade não foi feito. Itens sem função no Core consolidados para a Etapa 6.
+
 Etapa 5, parte 2b (Enviar, Configurações, bandeja, diálogos, estados do lado Emissor e fallback do Windows 10): só design no Figma e exportação em `docs/design/telas/`, sem código de produção. Mapa elemento para Core, contrastes novos, decisões tomadas sem perguntar e itens sem função no Core em `docs/etapa-5-resultados.md`. Componentização, protótipo, movimento e acessibilidade completa (parte 3) ainda não foram feitos.
 
 Etapa 5, parte 2a (navegação, tela Receber, cartão de emissor e estados do lado Receptor): só design no Figma e exportação em `docs/design/telas/`, sem código de produção. Navegação com alternador de papel no topo e cartão compacto que expande, escolhidos pelo Marcos. Mapa elemento para Core, contrastes novos e itens sem função no Core em `docs/etapa-5-resultados.md`; Enviar, Configurações, bandeja e diálogos ficaram para a parte 2b.
