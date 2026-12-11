@@ -1,6 +1,6 @@
 # Etapa 5: resultados do design da interface
 
-Registro da Etapa 5. Esta página cobre a parte 1 (tarefa 5.1, base visual e identidade), a parte 2a (navegação, tela Receber, cartão de emissor e estados do lado Receptor) e a parte 2b (Enviar, Configurações, bandeja, diálogos, estados do lado Emissor e fallback do Windows 10 dessas telas). Movimento, acessibilidade completa, protótipo e aprovação (parte 3) ainda não foram feitos.
+Registro da Etapa 5. Esta página cobre a parte 1 (tarefa 5.1, base visual e identidade), a parte 2a (navegação, tela Receber, cartão de emissor e estados do lado Receptor) e a parte 2b (Enviar, Configurações, bandeja, diálogos, estados do lado Emissor e fallback do Windows 10 dessas telas). A parte 3 (tarefas 5.4 e 5.5: limpeza, tamanho da janela, movimento, acessibilidade e protótipo clicável) está no fim desta página; a aprovação do Marcos está registrada em `docs/etapa-5-aprovacao.md`.
 
 ## Parte 1: base visual e identidade
 
@@ -382,3 +382,172 @@ Fundo sólido da reserva (#202020 no escuro e #FAFAFA no claro) nas telas Enviar
 - Nada pendente de exportação da 2b.
 - Protótipo clicável, movimento dos medidores e das transições (com reduzir movimento), acessibilidade completa e aprovação.
 - Resolver o que ficou "sem função no Core": lista de IPs, `Stop()` do receptor, nome do emissor, motivo da falha do microfone, detecção de firewall e estado único de conexão do Emissor.
+
+## Parte 3: limpeza, janela, movimento, acessibilidade e protótipo
+
+- Data: 11/12/2026.
+- Máquina: Notebook-Marcos, Windows 11 Pro 10.0.26300.
+- Driver de áudio: não se aplica (só design no Figma e Markdown, nenhum dispositivo aberto).
+- Tarefas 5.4 (movimento e acessibilidade) e 5.5 (protótipo clicável). Nenhum código de produção. Os cálculos de contraste e de largura de janela foram feitos por script fora do repositório. O estado da aprovação do Marcos está em `docs/etapa-5-aprovacao.md`.
+
+### Limpeza (Etapa 1)
+
+1. Textos "16 px" sem variável de cor: eram 40, não 22 (26 na página "Navegação" e 14 na página "Receber"). Todos passaram a usar a variável `texto/primario` do tema do quadro onde estão. O único "16 px" da página "Base visual" (amostra de ícones) não foi mexido: não aparece em nenhuma tela. Depois da aprovação o Marcos apontou conteúdo escondido nos quadros de 720 por 440, e fiz uma varredura nas 3 páginas do Figma (filhos que passam do limite de um quadro que corta). Achados e correções em 11/12/2026: os rótulos "16 px" eram texto escondido fora do quadro do ícone (57 no total, contando as cópias do protótipo) e foram apagados em vez de ligados à variável; os medidores de nível ficavam 2 a 284 px mais largos que a coluna (cartões, telas ativas e quadros estreitos) e passaram a preencher a largura da coluna, com o preenchimento e a marca de pico reescalados nos quadros estreitos; a mensagem de validação da porta (Mensagens de erro do lado Emissor) passou a quebrar em 2 linhas dentro do campo; os 2 quadros de 720 por 440 passaram a mostrar a tela inteira, com uma moldura tracejada de 720 por 440 que marca o que aparece sem rolar. Nova varredura: nenhum filho fora do limite, e nenhum texto com corte por reticências no Figma. A página "Base visual" não tinha conteúdo escondido.
+2. Os 6 PNG que a parte 2b não tinha conferido à vista (Enviar desconectado escuro, Configurações padrão claro, Configurações porta em uso claro e os 3 pares do fallback do Windows 10 que faltavam) foram abertos e não mostraram defeito.
+3. Atraso do receptor: o WPF UI não tem o `Slider` estilizado confirmado na documentação oficial consultada (Context7); o `NumberBox` está na lista conferida na parte 1. O Marcos escolheu trocar por `NumberBox` em 11/12/2026. Isso substitui a decisão 7 da parte 2b. Nos 8 quadros de Configurações do papel Receptor o cartão "Atraso do receptor" passou a ter o campo "Atraso alvo" (30 ms), os botões "-" e "+" de 28 por 28 px, e o texto "De 20 a 40 ms, de 5 em 5 ms. Padrão: 30 ms." (o Core aceita 5 a 200 ms; a faixa de 20 a 40 é recorte do design). Os 8 PNG de Configurações foram exportados de novo (1000 por 1298 px). O item 4 da crítica da 2b (rótulo ao arrastar) deixou de existir. Não verificado: o `NumberBox` do WPF UI em execução.
+
+### Tamanho da janela (Etapa 2)
+
+Larguras e alturas efetivas (resolução dividida pela escala; altura útil supõe barra de tarefas de cerca de 48 px, não verificado):
+
+| Resolução | 100% | 125% | 150% | 175% |
+|---|---|---|---|---|
+| 1920 por 1080 | 1920 por 1080 | 1536 por 864 | 1280 por 720 | 1097 por 617 |
+| 1366 por 768 | 1366 por 768 | 1093 por 614 | 911 por 512 | 781 por 439 |
+| 2560 por 1440 | 2560 por 1440 | 2048 por 1152 | 1707 por 960 | 1463 por 823 |
+
+Decisão do Marcos (11/12/2026), entre as opções que propus: tamanho padrão 1000 por 720 (se a tela útil for menor, abre em 90% dela) e tamanho mínimo 720 por 440, com modo estreito abaixo de 900 px de largura.
+
+Modo estreito (desenhado e conferido nos quadros da seção "Parte 3 - Tamanho da janela" do Figma, em 720 px de largura):
+- "Saída de áudio" e "Microfone deste PC" passam a ficar um embaixo do outro; o texto de estado do microfone quebra em mais de uma linha.
+- A linha compacta do cartão do emissor perde as colunas Perda e RTT (as duas continuam no cartão expandido); a coluna Nível encolhe para 60 px; o nome do emissor corta no fim com reticências (tooltip com o nome inteiro); o selo "Microfone transmitindo" vira "Transmitindo".
+- O conteúdo rola na vertical. Em 720 por 440 só cabe o topo da tela; o resto rola. Nos quadros do Figma a tela aparece inteira e uma moldura tracejada mostra a janela de 720 por 440.
+- Enviar e Configurações cabem em 720 px sem mudar nada (os diálogos têm 480 px).
+- Teste em 640 px (descartado): a coluna do nome do emissor ficava com 1 px, o selo era cortado e o texto do microfone também. Por isso o mínimo é 720.
+
+Não verificado: nada disso foi aberto em WPF. A fonte do mockup é Inter, não Segoe UI Variable: as larguras de texto no app podem diferir, e o corte do nome do emissor e o ponto de troca para o modo estreito precisam ser conferidos na Etapa 6.
+
+### Movimento (5.4)
+
+Fontes (Microsoft Learn, conferidas em 11/12/2026): "Timing and easing" e "Motion in Windows". Durações padrão do WinUI 3: `ControlFasterAnimationDuration` 83 ms, `ControlFastAnimationDuration` 167 ms, `ControlNormalAnimationDuration` 250 ms. Curvas: entrada direta `cubic-bezier(0,0,0,1)`, elemento existente (ponto a ponto) `cubic-bezier(0.55,0.55,0,1)`, saída direta `cubic-bezier(0,0,0,1)` em 167 ms sempre com fade, saída suave `cubic-bezier(1,0,1,1)` em 167 ms, mínimo (só opacidade) linear em 83 ms. Esses valores são do WinUI 3; o WPF UI não os expõe como recursos (não verificado), então a Etapa 6 os copia como constantes do projeto.
+
+Detecção de "reduzir movimento": a Microsoft recomenda ler `UISettings.AnimationsEnabled` (Configurações, Acessibilidade, Efeitos visuais, "Efeitos de animação") e ouvir `UISettings.AnimationsEnabledChanged` (Windows 10 build 19041 ou superior). Em WPF existe também `SystemParameters.ClientAreaAnimation`. Qual dos dois a Etapa 6 usa não foi verificado em execução. A mudança em tempo de execução tem de valer sem reiniciar o app.
+
+Regra: nenhum movimento carrega informação sozinho. Todo estado tem ícone e texto estáticos (parte 1). Com "reduzir movimento" ligado, toda transição vira troca instantânea do estado final, exceto a opacidade de 83 ms, que a própria Microsoft chama de mínimo.
+
+| Elemento | Dispara | Duração e curva | Com "reduzir movimento" |
+|---|---|---|---|
+| Medidor de nível (preenchimento) | novo valor de `Level.Rms`, no máximo cerca de 30 por segundo | subida imediata, descida suavizada em 150 ms, linear. Escolha do projeto, sem fonte: calibrar na Etapa 6 | continua atualizando, porque o nível é o dado e não decoração. Sem suavização: mostra o valor de cada leitura |
+| Marca de pico do medidor | novo `Level.Peak` | sobe na hora, segura 1 s e desce em 500 ms, linear. Escolha do projeto, sem fonte | sobe na hora e volta ao valor da leitura seguinte, sem queda animada |
+| Troca de estado do cartão (cor e ícone) | `SenderState` muda | 167 ms, ponto a ponto `cubic-bezier(0.55,0.55,0,1)`, cor do ícone e do texto em fade cruzado | troca instantânea. Ícone e texto novos já aparecem |
+| Expandir e recolher o cartão | clique no cabeçalho, Enter ou Espaço | 250 ms, entrada `cubic-bezier(0,0,0,1)`; o chevron gira 180 graus em 167 ms. Recolher: 167 ms `cubic-bezier(1,0,1,1)` | altura muda na hora, chevron troca sem girar |
+| Entrada do diálogo | abertura do `ContentDialog` | 250 ms, entrada direta, opacidade de 0 a 1 mais deslocamento vertical curto | só opacidade, 83 ms, linear |
+| Saída do diálogo | botão, Esc | 167 ms, saída direta com fade | só opacidade, 83 ms, linear |
+| Alternador de papel | clique ou seta | o realce passa de um segmento ao outro em 167 ms, ponto a ponto. O conteúdo da tela troca com opacidade de 83 ms | realce e conteúdo trocam na hora |
+| Notificação discreta | emissor conecta, desconecta, erro | entra em 250 ms, sai em 167 ms. Tempo na tela a definir na Etapa 6 | aparece e some na hora, com o mesmo tempo na tela |
+| Selo "Microfone transmitindo" | chave ligada, microfone aberto e não mudo | aparece em 167 ms (opacidade e escala de 0,95 a 1), sem pulsar | aparece na hora. Nunca pisca nem pulsa, com ou sem a opção |
+
+Regras gerais: nada pisca mais de 3 vezes por segundo; nenhuma animação passa de 333 ms; o selo não pulsa. O que é escolha do projeto sem fonte (suavização e queda do medidor, tempo na tela da notificação, escala do selo) ficou marcado e não foi verificado em execução. Não há animação desenhada no Figma: o movimento é só especificação.
+
+### Acessibilidade (5.4)
+
+Contraste. Calculado por script (fórmula de luminância relativa do WCAG 2.x), 176 combinações: claro e escuro, Mica e reserva do Windows 10, fundo e cartão. Mínimos: 4,5 para texto, 3 para componentes e ícones informativos.
+
+| Grupo | Resultado | Mínimo |
+|---|---|---|
+| Texto primário | 14,09 a 17,03 | 4,5 |
+| Texto secundário | 5,99 ou mais | 4,5 |
+| Os 6 estados como texto | 4,52 ou mais (o menor é "Conectando" no claro) | 4,5 |
+| Os 6 estados como ícone | 3 ou mais | 3 |
+| Contorno forte de controle | 3,26 ou mais | 3 |
+| Destaque (teal) sobre fundo e cartão | 4,93 ou mais | 3 |
+| Texto sobre o destaque (botão primário, segmento selecionado) | 5,47 ou mais | 4,5 |
+| Texto do selo "Microfone transmitindo" | 5,02 ou mais | 4,5 |
+| Bolinha da chave sobre o destaque | 5,47 ou mais | 3 |
+| Preenchimento do medidor sobre a trilha | 4,66 ou mais | 3 |
+| Marca de pico sobre a trilha | 11,31 ou mais | 3 |
+| Anel de foco (cor do texto primário) sobre fundo e cartão | 14,09 ou mais | 3 |
+
+Combinações abaixo do mínimo (10 de 176), nenhuma exige mudar o visual:
+- Texto terciário no tema claro (3,26 a 3,31 contra 4,5): é o caso previsto na decisão D3, só para texto grande, itens desabilitados e apoio não essencial.
+- Marca de pico sobre o preenchimento no tema escuro (1,86): mantida por decisão anterior do Marcos (D3). O nível continua legível pelo tamanho do preenchimento.
+- Anel de foco sobre o segmento selecionado do alternador, tema escuro (1,86): não se aplica, porque o anel fica 2 px afastado e cai sobre a superfície, não sobre o destaque.
+- Contorno forte sobre a trilha do medidor, tema claro (2,90 a 2,91): não é falha na prática, porque o limite do componente é contra a superfície externa (3,26 ou mais).
+
+Alvo de toque e clique (WCAG 2.2, critério 2.5.8, nível AA, mínimo de 24 por 24 px; a Microsoft recomenda 40 px, não verificado). Medido no Figma:
+- Abaixo de 24 px de altura: a chave (40 por 20) e o chevron do cartão (20 por 20). Regra proposta: manter o desenho e dar uma área de clique invisível mínima de 24 px (chave 44 por 24, chevron 24 por 24). O cabeçalho inteiro do cartão também expande, o que cobre o chevron pela exceção "alvo equivalente". Não verificado no WPF UI.
+- Passam: botões de passo do `NumberBox` (28 por 28), engrenagem (36 por 36), segmentos do alternador (36 de altura), botões (36 a 38), lista suspensa (38), itens de menu (32 a 36). As linhas de opção de Configurações (622 por 40) incluem a chave.
+
+Foco. Anel de 2 px, afastado 2 px, na cor do texto primário (contraste acima). Nada de foco só por cor de fundo.
+
+Ordem de tabulação (segue a ordem visual, de cima para baixo e da esquerda para a direita; no modo estreito a ordem é a mesma, com Saída antes de Microfone):
+- Receber: alternador de papel, Configurações, Iniciar ou Parar recepção, botões dos avisos, Copiar do endereço principal, Copiar da outra rede, Saída, dispositivo do microfone, Silenciar, e por emissor o cabeçalho e depois a chave do microfone. Setas movem entre os segmentos do alternador; Enter ou Espaço expande o cartão e alterna a chave.
+- Enviar: alternador, Configurações, Iniciar ou Parar envio, botões dos avisos, IP, Porta, Ativar ou Desativar microfone.
+- Configurações: alternador (sem papel marcado), Configurações em destaque, as 5 chaves, Porta, Tema (grupo, setas trocam), Saída, Microfone, Atraso alvo, Copiar diagnóstico, Abrir pasta de logs.
+- Diálogos: foco inicial no botão que não desfaz nada (Continuar enviando, Agora não, Depois); Esc equivale ao botão secundário; o foco volta ao controle que abriu o diálogo. O foco fica preso dentro do diálogo enquanto ele estiver aberto.
+
+Nomes e papéis (`AutomationProperties.Name`, papel de automação esperado):
+
+| Controle | Nome | Papel |
+|---|---|---|
+| Alternador de papel | "Papel: Emissor" e "Papel: Receptor", com "selecionado" no ativo | grupo de botões de opção |
+| Engrenagem | "Configurações" | botão |
+| Iniciar e parar | "Iniciar recepção", "Parar recepção", "Iniciar envio", "Parar envio" | botão |
+| Copiar | "Copiar endereço principal" e "Copiar endereço da outra rede" | botão |
+| Cartão do emissor | "{nome}, {estado}, latência {n} milissegundos, perda {n} por cento" | item expansível (estado expandido ou recolhido lido pelo padrão ExpandCollapse) |
+| Chave do microfone do emissor | "Microfone de {nome}, ligado" ou "desligado" | botão de alternância |
+| Medidores | "Nível do áudio capturado" e "Nível do microfone", valor pelo padrão de faixa, sem região viva | indicador de faixa |
+| Campo IP e Porta | "IP do PC receptor" e "Porta UDP"; mensagem de erro em `HelpText` | caixa de texto |
+| Atraso alvo | "Atraso do receptor, 30 milissegundos, de 20 a 40" | caixa de rotação (`NumberBox`: mínimo 20, máximo 40, passo 5) |
+| Tema | "Tema: Escuro, selecionado" | botão de opção em grupo |
+| Chaves de Configurações | "Iniciar com o Windows, desligada" (e as outras 4 no mesmo padrão) | botão de alternância |
+
+Anúncios para o leitor de tela (regiões vivas, `AutomationProperties.LiveSetting` mais `RaiseAutomationEvent(AutomationEvents.LiveRegionChanged)`; a documentação consultada é do .NET Framework 4.7.1 ou superior, o comportamento no .NET 10 não foi verificado):
+- Educado (Polite): emissor conectou ou saiu, estado do cartão mudou, "Microfone transmitindo" começou ou parou, endereço copiado, "Sem resposta do PC" (o envio continua).
+- Assertivo (Assertive): só falha de uma ação que a pessoa acabou de pedir: porta em uso, IP inválido, retorno recusado por laço, VB-Cable ausente ao ativar o microfone.
+- Os medidores nunca anunciam. No máximo um anúncio por segundo por região; avisos que chegam juntos são agrupados.
+
+Alto contraste do Windows. Usar `SystemColors` e os pincéis do sistema, sem cor fixa; não usar `GrayText` para texto secundário (a Microsoft desaconselha); bordas de 2 px nas superfícies transitórias (diálogo, menu, notificação). Detectar com `SystemParameters.HighContrast` (não verificado qual evento avisa a troca em tempo de execução). Ícone mais texto nos 6 estados continuam: a cor nunca é o único sinal. Segmento selecionado, preenchimento do medidor e anel de foco usam `Highlight` e `HighlightText`. Sem Mica nem transparência em alto contraste (fundo sólido do sistema). Não verificado: nenhum tema de alto contraste foi aberto.
+
+Tamanho do texto (Configurações, Acessibilidade, "Tamanho do texto", de 100% a 225%; `UISettings.TextScaleFactor` vai de 1 a 2,25 e tem o evento `TextScaleFactorChanged`): nenhuma altura fixa em texto, containers com crescimento automático e quebra de linha; texto cortado ganha tooltip; ícones não escalam com o texto; a janela rola na vertical e, em 225%, o mínimo de 720 por 440 só mostra o topo. Não verificado: nenhum tamanho de texto foi testado.
+
+Atalhos de teclado. Proposta: nenhum atalho próprio no 1.0, só as teclas padrão do Windows (Tab, Shift mais Tab, Enter, Espaço, setas, Esc). Motivo: o app roda ao lado de aplicativos de chamada e jogos, que usam muitos atalhos globais e de janela, e um atalho próprio que conflite seria um erro novo sem ganho; o fluxo principal tem 1 a 3 cliques. Atalho para Silenciar ou Parar pode voltar depois, se o Marcos sentir falta. Decisão a confirmar na Etapa 6.
+
+### Protótipo clicável (5.5)
+
+Está na seção "Parte 3 - Protótipo clicável" da página "Navegação" do arquivo Figma "EarMerge - Design" (o endereço do arquivo não é versionado). Reaproveitei as variáveis e os estilos do arquivo; nenhuma página nova. Os quadros do fluxo são cópias dos quadros existentes, com 3 quadros auxiliares feitos só para as reações.
+
+- O "Receber - parado" não existia: o "Receber - vazio" já mostrava "Parar recepção". Por escolha do Marcos criei o quadro "Receber - parado" (botão "Iniciar recepção" habilitado, lista com "Recepção parada"; versão clara pronta, fora do fluxo). Esse quadro é o ponto de partida do Receptor.
+- Auxiliares: Receber com emissor ativo e microfone desligado (chave do primeiro emissor desligada, medidor do PC fechado), Enviar com o IP digitado ("Iniciar envio" habilitado) e Enviar ativo com o microfone desativado ("Ativar microfone" habilitado).
+- Fluxo do Receptor (P1 a P6): Receber parado, Configurações (engrenagem; o segmento Receptor volta), Iniciando (1,5 s sozinho), Escutando sem emissor (2,5 s sozinho), emissor ativo com microfone desligado, clique na chave, "Microfone transmitindo" (clicar de novo volta). "Parar recepção" em P4, P5 e P6 volta a P1. O segmento Emissor de P1 abre P7.
+- Fluxo do Emissor (P7 a P11): Enviar vazio, clique no campo IP (vai ao quadro com o IP digitado), Iniciar envio, Iniciando (1,5 s sozinho), ativo com microfone desativado, "Ativar microfone", ativo transmitindo ("Desativar microfone" volta). "Parar envio" volta a P7. O segmento Receptor de P7 abre P1.
+- 20 reações criadas pelo MCP (`use_figma`, `setReactionsAsync`), conferidas por leitura: nenhum destino inválido; dissolver de 167 ms; 2 pontos de partida marcados (P1 e P7). Os tempos de 1,5 s e 2,5 s são simulação minha da espera real, não medida.
+- Mapa do fluxo exportado: `docs/design/telas/prototipo-mapa-do-fluxo.png`.
+- Nada foi transformado em componente ou variante: as reações funcionam nos quadros e nos filhos nomeados, então a componentização do botão iniciar e parar, da chave do microfone, do alternador e do cartão compacto e expandido ficou para a Etapa 6 (D4). Tudo continua como quadros de auto layout ligados às variáveis.
+- Não verificado: eu não abri o modo apresentar. A conferência do clique a clique é do Marcos (etapa de aprovação). O campo IP do protótipo não aceita digitação: o clique só mostra o quadro com o IP já preenchido.
+
+### Contagem de cliques e telas
+
+Contagem sobre o protótipo, com o app já aberto na tela do papel (se o app não lembrar o último papel, soma 1 clique no alternador):
+
+| Tarefa | Cliques | Digitação | Telas |
+|---|---|---|---|
+| PC: começar a ouvir (Iniciar recepção) | 1 | 0 | 1 (Receber) |
+| PC: ligar o microfone de um emissor (chave) | 2 no total | 0 | 1 (Receber) |
+| Notebook: enviar o áudio (campo IP, Iniciar envio) | 2 | o IP | 1 (Enviar) |
+| Notebook: ativar o retorno do microfone | 3 no total | o IP | 1 (Enviar) |
+| Conectar o notebook ao PC (as duas máquinas) | 3 | o IP | 2 (uma por máquina) |
+
+Detalhes: o endereço do PC já aparece em "Receber" antes de iniciar a recepção, então o IP pode ser lido antes. Depende do Windows e não está no protótipo: a regra de firewall `EarMerge UDP 45555` no PC. Sem ela, o notebook mostra "Sem resposta do PC" com a dica de firewall.
+
+### Roteiro do teste de usabilidade
+
+Está em `docs/etapa-5-aprovacao.md`. O teste é do Marcos; não declaro que passa.
+
+### Não verificado
+
+- Tudo que depende de WPF, WPF UI, Windows real, leitor de tela, teclado, zoom, alto contraste, tamanho de texto e "reduzir movimento": o desenho e a especificação não foram abertos em nada disso.
+- O protótipo no modo apresentar (eu só conferi as reações por leitura e o mapa por imagem).
+- Mica real, `NumberBox` e `Snackbar` do WPF UI, `UISettings` no app, regiões vivas no .NET 10.
+- O PNG do quadro de especificação da parte 2b ainda mostra "controle deslizante"; o texto do Figma foi corrigido, o PNG não foi exportado de novo.
+- Larguras de texto: a fonte do mockup é Inter, não Segoe UI Variable.
+- O teste de usabilidade e a aprovação.
+
+### Para a Etapa 6
+
+- Seguir os tokens, o mínimo de 720 por 440 com modo estreito, a tabela de movimento e a de nomes e papéis desta parte.
+- Componentizar botão iniciar e parar, chave do microfone, alternador e cartão compacto e expandido.
+- Dar área de clique mínima de 24 px à chave e ao chevron.
+- Escolher como detectar "reduzir movimento" e alto contraste, e testar regiões vivas.
+- A lista de itens "sem função no Core" está consolidada em `docs/etapa-5-aprovacao.md`.
+- A nota "Etapa 5" do cofre está desatualizada (5.2 com Enviar, Configurações, bandeja e diálogos ainda sem marca, e 5.4 só com 125% e 150%). O cofre é somente leitura: só o Marcos pede a edição.
