@@ -352,7 +352,7 @@ Aplicado: o texto do aviso de laço, clonado da 2a, dizia "ligue a chave de novo
 
 Para o Marcos decidir ou para a próxima rodada:
 
-1. Defeito de layout conhecido, não corrigido: no estado "ativo" da tela Enviar, o cartão "Microfone do PC neste notebook" tem um espaço vertical a mais abaixo da linha do indicador "Microfone transmitindo". Não corrigi porque o limite de chamadas do Figma MCP do plano Starter foi atingido durante a exportação.
+1. Antes havia suspeita de espaço vertical a mais no cartão "Microfone do PC neste notebook" (estado ativo). Medido em 11/12/2026: o cartão do estado ativo tem 8 px a mais (176 contra 168) porque o selo "Microfone transmitindo" tem 28 px de altura e a linha de texto dos outros estados tem 20 px. Padding de cima e de baixo iguais (cerca de 17 px) no PNG. Não é defeito.
 2. As caixas "Dispositivos (Receptor)" e "Atraso do receptor" aparecem na tela Configurações também no papel Emissor (decisão 5 acima).
 3. "Sem resposta do PC" mostra um aviso que diz que o envio continua; confirmar se o produto deve continuar enviando sem eco.
 4. O controle deslizante do atraso mostra só o valor atual em texto; sem rótulo de valor ao arrastar.
@@ -369,16 +369,16 @@ Fundo sólido da reserva (#202020 no escuro e #FAFAFA no claro) nas telas Enviar
 ### Não verificado
 
 - Nenhuma tela real: tudo está no Figma ou em PNG. Nada foi aberto em WPF.
-- Dois PNG não foram exportados porque o limite de chamadas do Figma MCP (plano Starter) foi atingido: o diálogo do fallback do Windows 10 no tema claro e o quadro de especificação. Passo manual: no Figma, selecionar o quadro e usar Exportar, PNG, e salvar em `docs/design/telas/` como `dialogo-windows10-fundo-solido-claro.png` e `especificacao-parte-2b.png`.
+- Os 2 PNG que faltavam (diálogo do fallback do Windows 10 no tema claro e quadro de especificação) foram exportados em 11/12/2026, no ramo de pendências da 2b.
 - Mica real, WPF UI em execução, `Slider`, `NumberBox`, `NotifyIcon` e o diálogo no estilo do WPF UI.
 - Foco, teclado, leitor de tela e zoom (parte 3).
-- Revisão visual do tema claro: conferi à vista só Enviar desconectado, Enviar vazio (escuro), Configurações (porta em uso, escuro), a galeria de estados do microfone (claro) e a bandeja (claro). Os demais frames claros foram gerados trocando as variáveis do escuro e não foram revistos um a um.
+- Revisão visual: conferi à vista os PNG de Enviar (ativo escuro; vazio, carregando, ocioso e erro claros), Configurações (porta inválida claro, porta em uso escuro), galeria de estados do microfone (claro), bandeja e diálogos (escuro e claro) e o quadro de especificação. Não conferi à vista Enviar desconectado escuro, Configurações padrão e porta em uso claro nem os frames do Windows 10 (só pelo tamanho do arquivo exportado).
 - A fonte do mockup é Inter, não Segoe UI Variable: larguras de texto no app podem diferir.
 - Tooltip e menu da bandeja no Windows real e a cor da barra de tarefas.
 
 ### Para a parte 3
 
 - Componentizar: botões, campos, cartões, avisos, diálogos e chaves foram repetidos como frames, não como componentes.
-- Corrigir o espaço vertical do cartão do microfone e exportar os 2 PNG que faltam.
+- Nada pendente de exportação da 2b.
 - Protótipo clicável, movimento dos medidores e das transições (com reduzir movimento), acessibilidade completa e aprovação.
 - Resolver o que ficou "sem função no Core": lista de IPs, `Stop()` do receptor, nome do emissor, motivo da falha do microfone, detecção de firewall e estado único de conexão do Emissor.
