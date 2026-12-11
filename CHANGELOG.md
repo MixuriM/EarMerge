@@ -2,6 +2,8 @@
 
 ## [Não lançado]
 
+Etapa 5, parte 1 (base visual e identidade): paleta com contraste WCAG calculado, tokens, tipografia, ícones Fluent, logo "Pente EM" e kit exportado em `docs/design/`. Só design, sem código de produção. Registro em `docs/etapa-5-resultados.md`; telas e estados (parte 2) e protótipo e acessibilidade (parte 3) ainda não foram feitos.
+
 ## [0.3.0] - 2026-12-10
 
 Etapa 4, microfone de retorno: o microfone do PC vai para o notebook por UDP (canal 2), toca no "CABLE Input" do VB-Cable e o aplicativo de chamada o usa como "CABLE Output". A captura só abre com a chave do emissor ligada, há mudo, anti-laço e detecção do VB-Cable, tudo ainda pelos consoles de `tools/` (botão, indicador visual e instalação guiada são da Etapa 6). Testes reais do Marcos em 10/12/2026 (M1 a M7 e C1 a C8, em `docs/etapa-4-resultados.md`); pendentes: o ícone de microfone do Windows (não acendeu), o filtro do canal 2 com outro computador, a medição real da latência, cortes ouvidos e a causa de 21 esvaziamentos a cada cerca de 70 s em 30 minutos (C8). Os detalhes por parte estão abaixo.
