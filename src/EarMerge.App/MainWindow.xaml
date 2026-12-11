@@ -1,12 +1,80 @@
-<Window x:Class="EarMerge.App.MainWindow"
-        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:local="clr-namespace:EarMerge.App"
-        mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
+<ui:FluentWindow x:Class="EarMerge.App.MainWindow"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 xmlns:core="clr-namespace:EarMerge.Core;assembly=EarMerge.Core"
+                 xmlns:views="clr-namespace:EarMerge.App.Views"
+                 Title="EarMerge" Width="1000" Height="720" MinWidth="720" MinHeight="440"
+                 WindowStartupLocation="CenterScreen" ExtendsContentIntoTitleBar="True"
+                 Icon="pack://application:,,,/Assets/EarMerge.ico"
+                 FontFamily="{StaticResource AppFontFamily}">
     <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
 
+        <ui:TitleBar Grid.Row="0" Title="EarMerge">
+            <ui:TitleBar.Icon>
+                <ui:ImageIcon Source="pack://application:,,,/Assets/EarMerge.ico" />
+            </ui:TitleBar.Icon>
+        </ui:TitleBar>
+
+        <ItemsControl Grid.Row="1" ItemsSource="{Binding Notices}" Margin="16,0,16,0" KeyboardNavigation.IsTabStop="False">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <ui:InfoBar Severity="Warning" IsOpen="True" IsClosable="True" Message="{Binding}" Margin="0,0,0,8" />
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <Grid Grid.Row="2" Margin="16,8,16,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" CornerRadius="{StaticResource Radius4}" BorderThickness="1" Padding="2"
+                    BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                    Background="{DynamicResource ControlFillColorDefaultBrush}"
+                    AutomationProperties.Name="Papel" KeyboardNavigation.TabNavigation="Once">
+                <StackPanel Orientation="Horizontal">
+                    <RadioButton GroupName="Papel" Style="{StaticResource SegmentRadioButton}" KeyboardNavigation.TabIndex="0"
+                                 AutomationProperties.Name="Emissor"
+                                 IsChecked="{Binding Role, Mode=TwoWay, Converter={StaticResource EnumEquals}, ConverterParameter=Sender}"
+                                 Command="{Binding SelectRoleCommand}" CommandParameter="{x:Static core:AppRole.Sender}">
+                        <StackPanel Orientation="Horizontal">
+                            <ui:SymbolIcon Symbol="Laptop24" FontSize="16" Margin="0,0,8,0" />
+                            <TextBlock Style="{StaticResource Text.BodyStrong}" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" Text="Emissor" />
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton GroupName="Papel" Style="{StaticResource SegmentRadioButton}" KeyboardNavigation.TabIndex="1"
+                                 AutomationProperties.Name="Receptor"
+                                 IsChecked="{Binding Role, Mode=TwoWay, Converter={StaticResource EnumEquals}, ConverterParameter=Receiver}"
+                                 Command="{Binding SelectRoleCommand}" CommandParameter="{x:Static core:AppRole.Receiver}">
+                        <StackPanel Orientation="Horizontal">
+                            <ui:SymbolIcon Symbol="Headphones24" FontSize="16" Margin="0,0,8,0" />
+                            <TextBlock Style="{StaticResource Text.BodyStrong}" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" Text="Receptor" />
+                        </StackPanel>
+                    </RadioButton>
+                </StackPanel>
+            </Border>
+
+            <ui:Button Grid.Column="2" Appearance="Transparent" MinWidth="32" MinHeight="32" Padding="6"
+                       FocusVisualStyle="{StaticResource FocusRing}" KeyboardNavigation.TabIndex="2"
+                       AutomationProperties.Name="Configurações" ToolTip="Configurações"
+                       Command="{Binding ToggleSettingsCommand}">
+                <ui:SymbolIcon Symbol="Settings24" FontSize="20" />
+            </ui:Button>
+        </Grid>
+
+        <Grid Grid.Row="3">
+            <views:ReceivePage Visibility="{Binding Page, Converter={StaticResource EnumEquals}, ConverterParameter=Receive}" />
+            <views:SendPage Visibility="{Binding Page, Converter={StaticResource EnumEquals}, ConverterParameter=Send}" />
+            <views:SettingsPage Visibility="{Binding Page, Converter={StaticResource EnumEquals}, ConverterParameter=Settings}" />
+        </Grid>
     </Grid>
-</Window>
+</ui:FluentWindow>
