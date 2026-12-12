@@ -63,6 +63,7 @@ public partial class ReceivePage : UserControl
     // D7: abaixo de 900 de largura útil, Saída e Microfone empilham e o cartão perde Perda e RTT.
     private void ApplyWidth(double width)
     {
+        Controls.Layout.SetIsCompact(this, width < Controls.Layout.CompactBelow);
         var narrow = width < Controls.Layout.NarrowBelow;
         if (Controls.Layout.GetIsNarrow(this) == narrow) return;
         Controls.Layout.SetIsNarrow(this, narrow);

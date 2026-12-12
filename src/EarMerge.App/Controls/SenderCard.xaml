@@ -119,6 +119,9 @@
                     <Trigger Property="ctl:Layout.IsNarrow" Value="True">
                         <Setter Property="Text" Value="{Binding MicrophoneBadgeShortText}" />
                     </Trigger>
+                    <Trigger Property="ctl:Layout.IsCompact" Value="True">
+                        <Setter Property="Text" Value="{Binding MicrophoneBadgeShortText}" />
+                    </Trigger>
                 </Style.Triggers>
             </Style>
             <Style x:Key="MicIconStyle" TargetType="ui:SymbolIcon">
