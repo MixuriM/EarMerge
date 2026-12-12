@@ -20,14 +20,25 @@ public partial class ReceivePage : UserControl
         DependencyProperty.Register(nameof(OpenSettingsCommand), typeof(ICommand), typeof(ReceivePage));
 
     private readonly DispatcherTimer _timer;
+    private Window? _window;
 
     public ReceivePage()
     {
         InitializeComponent();
         _timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = RefreshInterval };
         _timer.Tick += OnTick;
-        Loaded += (_, _) => UpdateTimer();
-        Unloaded += (_, _) => _timer.Stop();
+        Loaded += (_, _) =>
+        {
+            _window = Window.GetWindow(this);
+            if (_window is not null) _window.StateChanged += OnWindowStateChanged;
+            UpdateTimer();
+        };
+        Unloaded += (_, _) =>
+        {
+            if (_window is not null) _window.StateChanged -= OnWindowStateChanged;
+            _window = null;
+            _timer.Stop();
+        };
         IsVisibleChanged += (_, _) => UpdateTimer();
         SizeChanged += (_, e) => ApplyWidth(e.NewSize.Width);
     }
@@ -42,9 +53,12 @@ public partial class ReceivePage : UserControl
     /// <summary>O temporizador está rodando (para os testes).</summary>
     public bool IsRefreshing => _timer.IsEnabled;
 
+    // Janela minimizada continua com IsVisible verdadeiro no WPF: sem olhar o estado, o temporizador rodaria 29 vezes por segundo sem ninguém ver.
+    private void OnWindowStateChanged(object? sender, EventArgs e) => UpdateTimer();
+
     private void UpdateTimer()
     {
-        if (IsLoaded && IsVisible)
+        if (IsLoaded && IsVisible && _window?.WindowState != WindowState.Minimized)
         {
             if (_timer.IsEnabled) return;
             Refresh(); // um desenho na hora: a página volta já atualizada, sem esperar o primeiro tique
