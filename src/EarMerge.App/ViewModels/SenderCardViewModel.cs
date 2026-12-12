@@ -114,7 +114,9 @@ public sealed partial class SenderCardViewModel : ObservableObject
         Apply(false);
     }
 
-    public void Update(in SenderStatus status, bool microphoneEnabled)
+    private readonly LevelSmoother _smoother = new();
+
+    public void Update(in SenderStatus status, bool microphoneEnabled, long ticks = 0, bool reduceMotion = false)
     {
         var snapshot = status.Snapshot;
         Name = status.Name;
@@ -125,6 +127,7 @@ public sealed partial class SenderCardViewModel : ObservableObject
         LossPercent = snapshot.LossPercent;
         Apply(microphoneEnabled);
         UpdateTexts(snapshot);
+        (LevelRmsUnit, LevelPeakUnit) = _smoother.Update(ToUnit(snapshot.Level.Rms), ToUnit(snapshot.Level.Peak), ticks, reduceMotion);
     }
 
     private static readonly CultureInfo Culture = CreateCulture();
@@ -161,8 +164,6 @@ public sealed partial class SenderCardViewModel : ObservableObject
         AutomationName = disconnected
             ? $"{DisplayName}, {StateText}"
             : $"{DisplayName}, {StateText}, latência {Math.Round(snapshot.EstimatedLatencyMs).ToString("N0", Culture)} milissegundos, perda {snapshot.LossPercent.ToString("N1", Culture)} por cento";
-        LevelRmsUnit = ToUnit(snapshot.Level.Rms);
-        LevelPeakUnit = ToUnit(snapshot.Level.Peak);
     }
 
     // Linear para 0 a 1 pela escala de decibéis do Core. NaN e infinito não quebram o desenho.

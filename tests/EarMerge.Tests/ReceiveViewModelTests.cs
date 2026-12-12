@@ -648,5 +648,12 @@ public class ReceiveViewModelTests : IDisposable
 
         Assert.Equal(["192.168.0.10"], _copiado);
         Assert.Equal("Endereço copiado", vm.Announcement);
+
+        _agora += 2 * Tps;
+        vm.Refresh();
+        Assert.Equal("Endereço copiado", vm.Announcement);
+        _agora += 2 * Tps;
+        vm.Refresh();
+        Assert.Null(vm.Announcement);
     }
 }
