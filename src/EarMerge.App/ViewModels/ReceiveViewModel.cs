@@ -234,8 +234,14 @@ public sealed partial class ReceiveViewModel : ObservableObject
         var text = address?.Address ?? PrimaryAddress;
         if (text is null) return;
         _copy(text);
+        Announce("Endereço copiado");
+    }
+
+    // Zera antes de escrever, para o mesmo texto de novo levantar a mudança; some em 3 s (Refresh).
+    private void Announce(string text)
+    {
         Announcement = null;
-        Announcement = "Endereço copiado";
+        Announcement = text;
         _announcedAt = _clock();
     }
 
@@ -245,9 +251,7 @@ public sealed partial class ReceiveViewModel : ObservableObject
     {
         if (other is null) return;
         _copy(other.Address);
-        Announcement = null;
-        Announcement = "Endereço copiado";
-        _announcedAt = _clock();
+        Announce("Endereço copiado");
     }
 
     /// <summary>Abre a página de privacidade do microfone do Windows (aviso "Sem acesso ao microfone").</summary>

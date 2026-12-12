@@ -74,6 +74,10 @@ public sealed partial class SenderCardViewModel : ObservableObject
     [ObservableProperty]
     public partial string AutomationName { get; private set; } = "";
 
+    /// <summary>Latência e perda para o <c>HelpText</c> do cartão: mudam a cada leitura e por isso não entram no nome, que o leitor de tela relê quando muda.</summary>
+    [ObservableProperty]
+    public partial string AutomationHelp { get; private set; } = "";
+
     /// <summary>Nível de 0 a 1 para o medidor (RMS no preenchimento, pico na marca): decibéis de -60 a 0, nunca dB na tela.</summary>
     [ObservableProperty]
     public partial double LevelRmsUnit { get; private set; }
@@ -161,9 +165,10 @@ public sealed partial class SenderCardViewModel : ObservableObject
         LossDetail = disconnected
             ? "sem dados"
             : $"{snapshot.Lost.ToString("N0", Culture)} perdidos de {snapshot.Received.ToString("N0", Culture)} recebidos, {snapshot.Underruns.ToString("N0", Culture)} esvaziamentos";
-        AutomationName = disconnected
-            ? $"{DisplayName}, {StateText}"
-            : $"{DisplayName}, {StateText}, latência {Math.Round(snapshot.EstimatedLatencyMs).ToString("N0", Culture)} milissegundos, perda {snapshot.LossPercent.ToString("N1", Culture)} por cento";
+        AutomationName = $"{DisplayName}, {StateText}";
+        AutomationHelp = disconnected
+            ? ""
+            : $"latência {Math.Round(snapshot.EstimatedLatencyMs).ToString("N0", Culture)} milissegundos, perda {snapshot.LossPercent.ToString("N1", Culture)} por cento";
     }
 
     // Linear para 0 a 1 pela escala de decibéis do Core. NaN e infinito não quebram o desenho.

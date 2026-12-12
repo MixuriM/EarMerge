@@ -4,6 +4,7 @@
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              xmlns:ctl="clr-namespace:EarMerge.App.Controls"
              xmlns:vm="clr-namespace:EarMerge.App.ViewModels"
+             xmlns:views="clr-namespace:EarMerge.App.Views"
              xmlns:svc="clr-namespace:EarMerge.App.Services"
              xmlns:core="clr-namespace:EarMerge.Core;assembly=EarMerge.Core"
              x:Name="Page">
@@ -39,7 +40,7 @@
             <ctl:NoticeBanner Severity="Error" Title="{Binding ErrorText}" Message="{Binding ErrorHelp}" LiveSetting="Assertive"
                               Visibility="{Binding ErrorText, Converter={StaticResource NullToCollapsed}}">
                 <ctl:NoticeBanner.Actions>
-                    <ui:Button Style="{StaticResource AppButton}" Content="Trocar a porta" Command="{Binding OpenSettingsCommand, ElementName=Page}" />
+                    <ui:Button Style="{StaticResource AppButton}" Content="Trocar a porta" Command="{Binding OpenSettingsCommand, RelativeSource={RelativeSource AncestorType=views:ReceivePage}}" />
                 </ctl:NoticeBanner.Actions>
             </ctl:NoticeBanner>
 
@@ -103,7 +104,7 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                    <TextBlock Style="{StaticResource Text.Caption}" Margin="0,8,0,0" Text="{Binding Announcement}" AutomationProperties.LiveSetting="Polite"
+                    <TextBlock Style="{StaticResource Text.Caption}" Margin="0,8,0,0" Text="{Binding Announcement}" ctl:Live.Setting="Polite"
                                Visibility="{Binding Announcement, Converter={StaticResource NullToCollapsed}}" />
                 </StackPanel>
             </Border>
@@ -137,11 +138,12 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
-                                <TextBlock Style="{StaticResource Text.Caption}" Text="{Binding MicrophoneStatusText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                                <TextBlock Style="{StaticResource Text.Caption}" Text="{Binding MicrophoneStatusText}" TextWrapping="Wrap" ctl:Live.Setting="Polite" />
                                 <ProgressBar Margin="0,6,0,0" Height="8" Style="{StaticResource LevelMeter}" Value="{Binding MicrophoneLevelUnit, Mode=OneWay}" ctl:Meter.Peak="{Binding MicrophonePeakUnit, Mode=OneWay}"
                                              AutomationProperties.Name="Nível do microfone" />
                             </StackPanel>
-                            <ToggleButton Grid.Column="1" Style="{StaticResource MuteToggle}" IsChecked="{Binding MicrophoneMuted, Mode=TwoWay}" AutomationProperties.Name="Silenciar microfone" />
+                            <ToggleButton Grid.Column="1" Style="{StaticResource MuteToggle}" IsChecked="{Binding MicrophoneMuted, Mode=TwoWay}"
+                                          AutomationProperties.Name="{Binding Content, RelativeSource={RelativeSource Self}}" />
                         </Grid>
                     </StackPanel>
                 </Border>
@@ -153,7 +155,7 @@
             <Border Style="{StaticResource BlockCard}" Padding="24" Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisible}}">
                 <StackPanel HorizontalAlignment="Center">
                     <ui:SymbolIcon Symbol="Laptop24" FontSize="48" HorizontalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,0,0,8" />
-                    <TextBlock Style="{StaticResource Text.Subtitle}" Text="{Binding EmptyTitle}" HorizontalAlignment="Center" TextAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+                    <TextBlock Style="{StaticResource Text.Subtitle}" Text="{Binding EmptyTitle}" HorizontalAlignment="Center" TextAlignment="Center" ctl:Live.Setting="Polite" />
                     <TextBlock Style="{StaticResource Text.Body}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{Binding EmptyText}" HorizontalAlignment="Center"
                                TextAlignment="Center" TextWrapping="Wrap" Margin="0,4,0,0" />
                 </StackPanel>

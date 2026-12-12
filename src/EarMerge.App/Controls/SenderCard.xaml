@@ -9,7 +9,7 @@
     <!-- Cartão de emissor (Etapa 6, parte 2b, D2): a linha compacta é o cabeçalho de um CardExpander e os detalhes aparecem ao expandir. DataContext: SenderCardViewModel.
          Colunas com SharedSizeGroup para alinhar com a linha de títulos e com os outros cartões (o escopo está na lista). No modo estreito somem Perda e RTT, o Nível encolhe para 60 e o selo vira "Transmitindo". -->
     <ui:CardExpander IsExpanded="{Binding IsExpanded, Mode=TwoWay}" Margin="0,0,0,8"
-                     AutomationProperties.Name="{Binding AutomationName}">
+                     AutomationProperties.Name="{Binding AutomationName}" AutomationProperties.HelpText="{Binding AutomationHelp}">
         <ui:CardExpander.Resources>
             <Style x:Key="ColumnText" TargetType="TextBlock" BasedOn="{StaticResource Text.Body}">
                 <Setter Property="VerticalAlignment" Value="Center" />
@@ -172,7 +172,7 @@
                 <!-- Estado: ícone, cor e texto (cor nunca é a única pista). Região viva educada: o leitor anuncia a mudança. -->
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,16,0">
                     <ui:SymbolIcon x:Name="StateIcon" FontSize="16" Margin="0,0,6,0" VerticalAlignment="Center" Style="{StaticResource StateIconStyle}" />
-                    <TextBlock x:Name="StateLabel" Style="{StaticResource StateLabelStyle}" Text="{Binding StateText}" AutomationProperties.LiveSetting="Polite" />
+                    <TextBlock x:Name="StateLabel" Style="{StaticResource StateLabelStyle}" Text="{Binding StateText}" ctl:Live.Setting="Polite" />
                 </StackPanel>
 
                 <!-- Nível: nome acessível diz de quem é. Sem região viva (o medidor nunca anuncia). -->
@@ -184,12 +184,12 @@
                 <TextBlock Grid.Column="4" x:Name="LossColumn" Style="{StaticResource NarrowHiddenText}" Width="52" Text="{Binding LossText}" />
                 <TextBlock Grid.Column="5" x:Name="RttColumn" Style="{StaticResource NarrowHiddenText}" Width="52" Text="{Binding RttText}" />
 
-                <!-- Microfone: selo (texto e ícone) e a chave "Microfone para este emissor". A chave trata o próprio clique (D3, ver SenderCard.xaml.cs). -->
+                <!-- Microfone: selo (texto e ícone) e a chave "Microfone para este emissor". A chave trata o próprio clique (D3): o ToggleSwitch de dentro marca o MouseDown como tratado, então o cabeçalho não expande (teste em ReceivePageAutomationTests). -->
                 <StackPanel Grid.Column="6" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                     <Border x:Name="Badge" Style="{StaticResource BadgeStyle}" Padding="10,4" Margin="0,0,10,0" CornerRadius="{StaticResource Radius4}" BorderThickness="1">
                         <StackPanel Orientation="Horizontal">
                             <ui:SymbolIcon x:Name="BadgeIcon" FontSize="16" Margin="0,0,6,0" VerticalAlignment="Center" Style="{StaticResource BadgeIconStyle}" />
-                            <TextBlock x:Name="BadgeLabel" Style="{StaticResource BadgeLabelStyle}" AutomationProperties.LiveSetting="Polite" />
+                            <TextBlock x:Name="BadgeLabel" Style="{StaticResource BadgeLabelStyle}" ctl:Live.Setting="Polite" />
                         </StackPanel>
                     </Border>
                     <ui:SymbolIcon x:Name="MicIcon" Symbol="Mic24" FontSize="16" Margin="0,0,8,0" VerticalAlignment="Center" Style="{StaticResource MicIconStyle}" />

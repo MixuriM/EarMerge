@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              xmlns:local="clr-namespace:EarMerge.App.Controls"
+             xmlns:ctl="clr-namespace:EarMerge.App.Controls"
              x:Name="Root" Focusable="False" IsTabStop="False">
     <!-- Faixa de aviso (Etapa 6, parte 2b): contorno e ícone na cor do estado, título e mensagem, e os botões de ação no slot Actions. Cor nunca é a única pista: todo aviso tem ícone e texto. -->
     <Border Padding="16,12" Margin="0,0,0,12" CornerRadius="{StaticResource Radius4}" BorderThickness="1" Background="{DynamicResource CardBackground}">
@@ -45,7 +46,7 @@
             </ui:SymbolIcon>
             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                 <TextBlock Style="{StaticResource Text.BodyStrong}" Text="{Binding Title, ElementName=Root}" TextWrapping="Wrap"
-                           AutomationProperties.LiveSetting="{Binding LiveSetting, ElementName=Root}" />
+                           ctl:Live.Setting="{Binding LiveSetting, ElementName=Root}" />
                 <TextBlock Style="{StaticResource Text.Body}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{Binding Message, ElementName=Root}" TextWrapping="Wrap" />
             </StackPanel>
             <ContentPresenter Grid.Column="2" Margin="16,0,0,0" VerticalAlignment="Center" Content="{Binding Actions, ElementName=Root}" />
