@@ -37,6 +37,8 @@ public sealed partial class ReceiveViewModel : ObservableObject
     private int _addressesDirty = 1, _devicesDirty = 1;
     private bool _applying;
     private bool _wasEmpty = true;
+    private long _announcedAt;
+    private readonly LevelSmoother _microphoneSmoother = new();
 
     public ReceiveViewModel(ReceiverSession session, SettingsService settings, LocalAddressProvider addresses, DeviceCatalog devices, Action<string> copy, Func<long>? clock = null, Action<string>? openUri = null)
     {
@@ -53,6 +55,9 @@ public sealed partial class ReceiveViewModel : ObservableObject
         settings.Changed += () => Volatile.Write(ref _devicesDirty, 1);
         Refresh();
     }
+
+    /// <summary>"Reduzir movimento" do Windows ligado: os medidores mostram cada leitura sem suavizar. A janela escreve aqui.</summary>
+    public bool ReduceMotion { get; set; }
 
     public ObservableCollection<LocalAddress> Addresses { get; } = [];
 
@@ -227,6 +232,7 @@ public sealed partial class ReceiveViewModel : ObservableObject
         _copy(text);
         Announcement = null;
         Announcement = "Endereço copiado";
+        _announcedAt = _clock();
     }
 
     /// <summary>Abre a página de privacidade do microfone do Windows (aviso "Sem acesso ao microfone").</summary>
@@ -242,6 +248,7 @@ public sealed partial class ReceiveViewModel : ObservableObject
         if (Interlocked.Exchange(ref _addressesDirty, 0) == 1) RebuildAddresses();
         SyncMicrophone();
         SyncTexts();
+        if (Announcement is not null && (_clock() - _announcedAt) / (double)Stopwatch.Frequency > 3) Announcement = null; // o aviso some da tela depois de 3 s
     }
 
     private void RebuildAddresses()
@@ -336,7 +343,8 @@ public sealed partial class ReceiveViewModel : ObservableObject
             return;
         }
 
-        var statuses = registry.GetSnapshots(_clock(), _session.Output?.LatencyMilliseconds ?? 0);
+        var now = _clock();
+        var statuses = registry.GetSnapshots(now, _session.Output?.LatencyMilliseconds ?? 0);
 
         // Sai quem expirou, pela chave. Quem está na frente da lista pode sair sem mexer nos outros cartões.
         for (var i = Senders.Count - 1; i >= 0; i--)
@@ -356,7 +364,7 @@ public sealed partial class ReceiveViewModel : ObservableObject
                 Senders.Add(card);
             }
 
-            card.Update(status, registry.IsMicrophoneEnabled(status.Key));
+            card.Update(status, registry.IsMicrophoneEnabled(status.Key), now, ReduceMotion);
         }
     }
 
@@ -386,8 +394,7 @@ public sealed partial class ReceiveViewModel : ObservableObject
         var level = _session.MicrophoneReturn?.Level ?? default;
         MicrophoneLevelPeak = level.Peak;
         MicrophoneLevelRms = level.Rms;
-        MicrophoneLevelUnit = ToUnit(level.Rms);
-        MicrophonePeakUnit = ToUnit(level.Peak);
+        (MicrophoneLevelUnit, MicrophonePeakUnit) = _microphoneSmoother.Update(ToUnit(level.Rms), ToUnit(level.Peak), _clock(), ReduceMotion);
 
         var failure = MicrophoneFailure;
         MicrophoneStatusText = failure switch
