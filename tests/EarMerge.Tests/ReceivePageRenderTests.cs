@@ -62,6 +62,7 @@ public class ReceivePageRenderTests
         return s;
     }
 
+    // O Core tira o emissor da lista quando ele chega em Desconectado (10 s), então o cartão desconectado quase nunca aparece na tela real. Aqui um instantâneo é forçado direto no cartão, só para conferir o desenho.
     private static ReceiveScreen Desconectado()
     {
         var s = new ReceiveScreen();
@@ -72,8 +73,12 @@ public class ReceivePageRenderTests
         s.Feed(b, 300, 0.3);
         s.Name(a, "Desktop-Sala");
         s.Name(b, "Notebook-Trabalho");
-        s.Silence(8000); // passa de 2 s e de 5 s, ainda dentro dos 10 s do registro
         s.Refresh();
+        s.AfterAttach = () =>
+        {
+            var status = s.Session.Registry!.GetSnapshots(s.Now, 5).Single(x => x.Key == a);
+            s.Vm.Senders.Single(c => c.Key == a).Update(status with { Snapshot = status.Snapshot with { State = SenderState.Disconnected } }, false);
+        };
         return s;
     }
 
@@ -152,7 +157,7 @@ public class ReceivePageRenderTests
             foreach (var largura in Widths)
             {
                 var arquivo = OutDir is null ? null : Path.Combine(OutDir, $"receber-{nome}-{(escuro ? "escuro" : "claro")}-{largura}.png");
-                Ui.Run(() => ReceiveScreen.Render(screen.Vm, largura, arquivo));
+                Ui.Run(() => ReceiveScreen.Render(screen, largura, arquivo));
                 if (arquivo is not null) Assert.True(new FileInfo(arquivo).Length > 2000, $"{arquivo} saiu vazio");
             }
         }
