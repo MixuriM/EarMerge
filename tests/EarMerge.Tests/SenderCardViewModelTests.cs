@@ -75,7 +75,8 @@ public class SenderCardViewModelTests
     {
         var card = Cartao(Snapshot(loss: 1.26, latency: 38.4));
 
-        Assert.Equal("Notebook-Marcos, Ativo, latência 38 milissegundos, perda 1,3 por cento", card.AutomationName);
+        Assert.Equal("Notebook-Marcos, Ativo", card.AutomationName);
+        Assert.Equal("latência 38 milissegundos, perda 1,3 por cento", card.AutomationHelp);
     }
 
     [Theory]

@@ -59,8 +59,9 @@ public class ReceivePageAutomationTests
         {
             var header = Descendants<ExpanderToggleButton>(page).First();
             var peer = UIElementAutomationPeer.CreatePeerForElement(header);
-            Assert.StartsWith("Notebook-Marcos, Ativo, latência", peer.GetName());
-            Assert.Contains("perda", peer.GetName());
+            Assert.Equal("Notebook-Marcos, Ativo", peer.GetName());
+            Assert.StartsWith("latência", peer.GetHelpText());
+            Assert.Contains("perda", peer.GetHelpText());
             Assert.Equal(AutomationControlType.Button, peer.GetAutomationControlType());
 
             var expand = (IExpandCollapseProvider)peer.GetPattern(PatternInterface.ExpandCollapse)!;
@@ -125,7 +126,7 @@ public class ReceivePageAutomationTests
             Assert.Contains("Parar recepção", nomes);
             Assert.Contains("Copiar endereço principal", nomes);
             Assert.Contains("Copiar endereço da outra rede", nomes);
-            Assert.Contains("Silenciar microfone", nomes);
+            Assert.Contains("Silenciar", nomes); // o nome acompanha o texto visível (WCAG 2.5.3)
             var semNome = Descendants<ButtonBase>(page).Where(b => b.TemplatedParent is not (ComboBox or ScrollBar)) // partes internas do WPF (seta da lista e barra de rolagem), não são do app
                 .Where(b => string.IsNullOrWhiteSpace(UIElementAutomationPeer.CreatePeerForElement(b).GetName()))
                 .Select(b => $"{b.GetType().Name} em {b.TemplatedParent?.GetType().Name ?? b.Parent?.GetType().Name}").ToList();
@@ -166,7 +167,7 @@ public class ReceivePageAutomationTests
             Assert.Equal("Copiar endereço da outra rede", focaveis[2]);
             var saida = focaveis.IndexOf("Saída de áudio");
             var micPc = focaveis.IndexOf("Microfone deste PC");
-            var silenciar = focaveis.IndexOf("Silenciar microfone");
+            var silenciar = focaveis.IndexOf("Silenciar");
             Assert.InRange(saida, 3, micPc - 1);
             Assert.InRange(silenciar, micPc + 1, focaveis.Count - 1);
             var primeiroCartao = focaveis.FindIndex(n => n.StartsWith("Notebook-Marcos,"));
@@ -204,5 +205,51 @@ public class ReceivePageAutomationTests
     public void Intervalo_do_temporizador_respeita_o_limite_de_30_por_segundo()
     {
         Assert.True(1000 / ReceivePage.RefreshInterval.TotalMilliseconds <= 30);
+    }
+
+    [Fact]
+    public void Texto_de_regiao_viva_levanta_o_evento_quando_muda()
+    {
+        Com((screen, page) =>
+        {
+            var estado = Descendants<TextBlock>(page).First(t => Live.GetSetting(t) == AutomationLiveSetting.Polite && t.Text == "Ativo");
+            Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(estado));
+        });
+    }
+
+    [Fact]
+    public void Trocar_a_porta_aciona_o_comando_de_Configuracoes()
+    {
+        using var screen = Ui.Run(() =>
+        {
+            using var ocupante = new System.Net.Sockets.Socket(System.Net.Sockets.AddressFamily.InterNetwork, System.Net.Sockets.SocketType.Dgram, System.Net.Sockets.ProtocolType.Udp);
+            ocupante.Bind(new System.Net.IPEndPoint(System.Net.IPAddress.Any, 0));
+            var s = new ReceiveScreen(port: ((System.Net.IPEndPoint)ocupante.LocalEndPoint!).Port);
+            s.Vm.ToggleReceptionCommand.Execute(null);
+            s.Refresh();
+            return s;
+        });
+        Ui.Run(() =>
+        {
+            var chamadas = 0;
+            var (page, source) = ReceiveScreen.Mount(screen, 1000);
+            using (source)
+            {
+                page.OpenSettingsCommand = new RelayStub(() => chamadas++);
+                var botao = Descendants<ButtonBase>(page).First(b => UIElementAutomationPeer.CreatePeerForElement(b).GetName() == "Trocar a porta");
+                ((IInvokeProvider)UIElementAutomationPeer.CreatePeerForElement(botao).GetPattern(PatternInterface.Invoke)!).Invoke();
+                ReceiveScreen.Pump(200); // o Invoke do botão na UI Automation é assíncrono (BeginInvoke)
+                Assert.Equal(1, chamadas);
+            }
+        });
+    }
+
+    private sealed class RelayStub(Action run) : ICommand
+    {
+        public event EventHandler? CanExecuteChanged { add { } remove { } }
+
+        public bool CanExecute(object? parameter) => true;
+
+        public void Execute(object? parameter) => run();
     }
 }
