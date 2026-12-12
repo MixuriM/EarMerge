@@ -200,7 +200,7 @@ Antes de começar: `dotnet build EarMerge.sln -c Release` nas duas máquinas e a
 |---|---|---|---|---|---|
 | N1a | `SenderTest` real com `--sem-mudo` | Linha do emissor com o nome do notebook entre aspas | **Passou**: `"NOTEBOOK-MARCOS"` na linha do emissor, já na primeira linha em que ele aparece | 11/12/2026 | 99 recebidos, 0 perdidos; `SenderTest` terminou com 0 erros de envio |
 | N1b | `FakeSender` sem `--nome` | Linha só com IP e porta | **Passou**: só `192.168.0.137:53924`, sem nome | 11/12/2026 | 2000 recebidos, 0 perdidos |
-| N1c | `FakeSender` com `--nome "Meu Notebook Sala"` | Linha com o nome entre aspas | **Passou** com `"Meu Notebook Sala"`. A repetição com acento (`"Cozinha ção"`) **não verificado**: não está no documento | 11/12/2026 | 2000 recebidos, 0 perdidos |
+| N1c | `FakeSender` com `--nome "Meu Notebook Sala"` | Linha com o nome entre aspas | **Passou** com `"Meu Notebook Sala"` e, em nova rodada às 22:44, com acento: `"Cozinha ção"` chegou igual ao digitado (2000 recebidos, 0 perdidos, `FakeSender` com 0 erros de envio) | 11/12/2026 | 2000 recebidos, 0 perdidos |
 | N1d | `FakeSender` com nome de 44 letras A | 32 letras A entre aspas e o `FakeSender` termina sem erro | **Passou**: 32 letras A entre aspas, e o `FakeSender` terminou (2013 enviados, 0 erros no print) | 11/12/2026 | 2000 recebidos, 0 perdidos |
 
 O passo a passo detalhado (com a tabela de anotações de cada teste) está no cofre, em `05 - Testes/Como Fazer os Testes`, seção 6F.
@@ -213,7 +213,8 @@ Quem fez: o Marcos, com prints e saídas dos consoles em `Testes_etapa6_pt2a.doc
 
 - **N1a a N1d passaram** (tabela acima). O nome chegou do `SenderTest` real e do `FakeSender`, o `FakeSender` sem `--nome` aparece só com IP e porta, e o nome de 44 letras A chegou cortado em 32. É a primeira vez que o nome foi visto em rede real, e o N1d confirma em rede real a correção do buffer do `ControlPinger`.
 - No N1a o receptor recebeu 99 pacotes de áudio e depois o emissor ficou Idle com o ping mantendo ele vivo (RTT de 0,47 ms). O documento não diz o que tocava no notebook, então a causa do Idle não foi registrada. Também apareceu um esvaziamento na linha do t=18 s que não consta no resumo final (0 esvaziamentos): não investigado.
-- **Não verificado:** o passo 5 do N1a (emissor sair da lista 12 s depois de parar), porque o receptor foi parado logo depois do emissor (resumo com `expirados 0`; a expiração já foi medida nos R3a, R3b e R9 da Etapa 3); nome com acento (`"Cozinha ção"`) em rede real; nome de um emissor com caracteres exóticos; o app com a tela Receber (ainda não existe, é a parte 2b).
+- Nova rodada do N1c com acento (11/12/2026, 22:43 no notebook e 22:44 no PC, mesmas máquinas): `192.168.0.137:57579 "Cozinha ção"`, Active em 3 s, 2000 recebidos, 0 perdidos. Nessa rodada o atraso do buffer subiu a 37,4 ms (deriva -0/+271) e houve 1 esvaziamento no fim do envio (t=13 s); o resumo final mostra 0. Não investigado.
+- **Não verificado:** o passo 5 do N1a (emissor sair da lista 12 s depois de parar), porque o receptor foi parado logo depois do emissor (resumo com `expirados 0`; a expiração já foi medida nos R3a, R3b e R9 da Etapa 3); nome de um emissor com caracteres exóticos; o app com a tela Receber (ainda não existe, é a parte 2b).
 
 N2 (navegação, no app real): o documento traz só a tabela de anotações, sem print e sem data, hora ou máquina (a data do arquivo é 11/12/2026, 22:33).
 
