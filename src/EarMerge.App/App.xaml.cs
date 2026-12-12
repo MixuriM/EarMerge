@@ -53,7 +53,8 @@ public partial class App : Application
                 sp.GetRequiredService<SettingsService>(),
                 sp.GetRequiredService<LocalAddressProvider>(),
                 sp.GetRequiredService<DeviceCatalog>(),
-                CopyToClipboard))
+                CopyToClipboard,
+                openUri: OpenUri))
             .AddSingleton<ThemeService>()
             .AddSingleton(sp => new ShellViewModel(sp.GetRequiredService<AppSettings>().Role, notices))
             .AddSingleton<MainWindow>()
@@ -73,6 +74,18 @@ public partial class App : Application
             Clipboard.SetText(text);
         }
         catch (COMException)
+        {
+        }
+    }
+
+    // Só abre o endereço (hoje, a página de privacidade do microfone do Windows). Se o sistema não souber abrir, não há o que fazer: a tela já diz onde ir.
+    private static void OpenUri(string uri)
+    {
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(uri) { UseShellExecute = true });
+        }
+        catch (System.ComponentModel.Win32Exception)
         {
         }
     }
