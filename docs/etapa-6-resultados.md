@@ -198,11 +198,30 @@ Antes de começar: `dotnet build EarMerge.sln -c Release` nas duas máquinas e a
 
 | Teste | O que fazer | Esperado | Resultado | Data | Observação |
 |---|---|---|---|---|---|
-| N1a | `SenderTest` real com `--sem-mudo` | Linha do emissor com o nome do notebook entre aspas | não verificado | | |
-| N1b | `FakeSender` sem `--nome` | Linha só com IP e porta | não verificado | | |
-| N1c | `FakeSender` com `--nome "PC-TESTE"` | Linha com `"PC-TESTE"` | não verificado | | |
-| N1d | `FakeSender` com nome de 44 letras A | 32 letras A entre aspas e o `FakeSender` termina sem erro | não verificado | | |
+| N1a | `SenderTest` real com `--sem-mudo` | Linha do emissor com o nome do notebook entre aspas | **Passou**: `"NOTEBOOK-MARCOS"` na linha do emissor, já na primeira linha em que ele aparece | 11/12/2026 | 99 recebidos, 0 perdidos; `SenderTest` terminou com 0 erros de envio |
+| N1b | `FakeSender` sem `--nome` | Linha só com IP e porta | **Passou**: só `192.168.0.137:53924`, sem nome | 11/12/2026 | 2000 recebidos, 0 perdidos |
+| N1c | `FakeSender` com `--nome "Meu Notebook Sala"` | Linha com o nome entre aspas | **Passou** com `"Meu Notebook Sala"`. A repetição com acento (`"Cozinha ção"`) **não verificado**: não está no documento | 11/12/2026 | 2000 recebidos, 0 perdidos |
+| N1d | `FakeSender` com nome de 44 letras A | 32 letras A entre aspas e o `FakeSender` termina sem erro | **Passou**: 32 letras A entre aspas, e o `FakeSender` terminou (2013 enviados, 0 erros no print) | 11/12/2026 | 2000 recebidos, 0 perdidos |
 
 O passo a passo detalhado (com a tabela de anotações de cada teste) está no cofre, em `05 - Testes/Como Fazer os Testes`, seção 6F.
 
 Depois do teste: fechar os consoles com Ctrl+C. Registrar os resultados nesta tabela, com data, máquina, Windows e driver de áudio.
+
+### Resultados do N1 e do N2 (11/12/2026)
+
+Quem fez: o Marcos, com prints e saídas dos consoles em `Testes_etapa6_pt2a.docx`. N1: receptor `ReceiverTest` com `--sem-audio` no `PC-MARCOS` (Windows 10.0.26300.0, relógio do PC das 22:19 às 22:30), emissor no `NOTEBOOK-MARCOS` (192.168.0.137) enviando a 192.168.0.107:45555. Nenhuma saída nem microfone foi aberto, então driver de áudio não se aplica. Os relógios das duas máquinas não batem entre si.
+
+- **N1a a N1d passaram** (tabela acima). O nome chegou do `SenderTest` real e do `FakeSender`, o `FakeSender` sem `--nome` aparece só com IP e porta, e o nome de 44 letras A chegou cortado em 32. É a primeira vez que o nome foi visto em rede real, e o N1d confirma em rede real a correção do buffer do `ControlPinger`.
+- No N1a o receptor recebeu 99 pacotes de áudio e depois o emissor ficou Idle com o ping mantendo ele vivo (RTT de 0,47 ms). O documento não diz o que tocava no notebook, então a causa do Idle não foi registrada. Também apareceu um esvaziamento na linha do t=18 s que não consta no resumo final (0 esvaziamentos): não investigado.
+- **Não verificado:** o passo 5 do N1a (emissor sair da lista 12 s depois de parar), porque o receptor foi parado logo depois do emissor (resumo com `expirados 0`; a expiração já foi medida nos R3a, R3b e R9 da Etapa 3); nome com acento (`"Cozinha ção"`) em rede real; nome de um emissor com caracteres exóticos; o app com a tela Receber (ainda não existe, é a parte 2b).
+
+N2 (navegação, no app real): o documento traz só a tabela de anotações, sem print e sem data, hora ou máquina (a data do arquivo é 11/12/2026, 22:33).
+
+| Item | Anotação do Marcos |
+|---|---|
+| Algum texto misturado ao trocar de página? | sem texto misturado |
+| Engrenagem repetida mantém Configurações? | sim |
+| Voltar volta para a página certa (Emissor e Receptor)? | "volta para a pagina que estava antes de clicar na engrenagem" |
+| Botão Voltar: posição, ícone e anel de foco estão bons? | sim |
+
+**N2 passou.** Não verificado: tema claro e o Voltar em outras escalas de tela; o Voltar não está no mockup da Etapa 5 e o Marcos aprovou o visual atual ("sim").
