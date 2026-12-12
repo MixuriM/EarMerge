@@ -226,3 +226,110 @@ N2 (navegação, no app real): o documento traz só a tabela de anotações, sem
 | Botão Voltar: posição, ícone e anel de foco estão bons? | sim |
 
 **N2 passou.** Não verificado: tema claro e o Voltar em outras escalas de tela; o Voltar não está no mockup da Etapa 5 e o Marcos aprovou o visual atual ("sim").
+
+## Parte 2b: tela Receber
+
+- Data: 11 e 12/12/2026.
+- Máquina: Notebook-Marcos, Windows 11 Pro 10.0.26300.
+- Driver de áudio: não se aplica. Nenhum teste nem o smoke abriu microfone ou saída de áudio, e o botão "Iniciar recepção" nunca foi acionado no app real (D12 do prompt).
+- Ramo: `feature/etapa-6-parte-2b-tela-receber`.
+- O que entrou: a `ReceivePage` inteira, ligada ao `ReceiveViewModel` e ao `SenderCardViewModel` da 2a. Sem pacote novo e sem mudança no Core (a ETAPA 1 não achou lacuna: o `SenderSnapshot` já traz tudo o que o cartão expandido do mockup mostra).
+
+### Decisões e como ficaram
+
+- Cartão (D2, D3): modelo próprio (`SenderCardExpander` em `Resources/Controls.xaml`, aplicado ao `ui:CardExpander`). Motivo: o `CardExpander` do WPF-UI 4.3.0 (conferido no código-fonte da tag 4.3.0) tem tempos de animação fixos e não respeita "reduzir movimento". O cabeçalho é um `ExpanderToggleButton` (`ToggleButton` que também responde ao padrão ExpandCollapse da UI Automation, para o leitor dizer "expandido" ou "recolhido"). A chave do microfone fica dentro do cabeçalho e não expande o cartão: o `ToggleSwitch` de dentro marca o clique como tratado (teste automático) e, pela UI Automation, ligar a chave não muda o estado do cartão.
+- Medidor (D4): `ProgressBar` de 0 a 1 com modelo em `Resources/Controls.xaml` (`LevelMeter`), nunca em dB; a marca de pico é uma propriedade anexada (`Meter.Peak`). Suavização no `LevelSmoother` (App, testável com tempo injetado): sobe na hora, desce em 150 ms, o pico segura 1 s e cai em 500 ms; com "reduzir movimento" mostra cada leitura como veio. Os 150, 1000 e 500 ms são escolha do projeto, sem fonte.
+- Temporizador (D5): um `DispatcherTimer` por página (não por cartão), intervalo de 34 ms (29,4 por segundo, abaixo do limite de 30), roda só com a página carregada e visível (para ao trocar de página, de papel ou ir a Configurações, e ao descarregar) e chama `ReceiveViewModel.Refresh()`. A página chama `Refresh()` uma vez ao ficar visível.
+- Faixa de erro (D6): `NoticeBanner` com o texto do mockup e o botão "Trocar a porta", que abre Configurações pelo `OpenSettingsCommand` do `ShellViewModel` (a janela liga a propriedade `OpenSettingsCommand` da página). O erro de iniciar anuncia como assertivo; os outros avisos como educados.
+- Modo estreito (D7): a página escreve `Layout.IsNarrow` por largura (menor que 900): Saída e Microfone empilham, o cartão perde Perda e RTT, o medidor do cabeçalho encolhe para 60 e o selo vira "Transmitindo". Escolha minha, sem fonte: o selo curto também vale abaixo de 1000 (`Layout.IsCompact`), porque a 900 a linha com o selo longo cortava o nome do emissor.
+- Movimento (D8): `Motion.IsReduced` (propriedade anexada herdada) e `MotionWatcher`, que lê `UISettings.AnimationsEnabled` e `AnimationsEnabledChanged` (Microsoft Learn, "Tailoring effects"; o evento vale a partir do build 19041). Tabela usada: chevron 167 ms (0,55, 0,55, 0, 1), expandir 250 ms (0, 0, 0, 1), recolher 167 ms (1, 0, 1, 1); com "reduzir movimento" o cartão abre e fecha na hora e o chevron troca sem girar.
+- Acessibilidade (D9): nome do cartão "{nome}, {estado}, latência {n} milissegundos, perda {n} por cento"; chave "Microfone de {nome}, ligado ou desligado"; medidores "Nível do áudio de {nome}" e "Nível do microfone" sem região viva; botões "Copiar endereço principal", "Copiar endereço da outra rede" e "Silenciar microfone"; listas "Saída de áudio" e "Microfone deste PC"; cabeçalhos (nível 1 "Receber", nível 2 "Saída de áudio", "Microfone deste PC" e "Emissores (n)"); regiões vivas educadas no estado do emissor, no selo do microfone, no estado do microfone, no estado vazio e em "Endereço copiado" (que some em 3 s); alto contraste troca o preenchimento do medidor por `SystemColors.HighlightBrushKey`; foco visível em todos os controles novos (`FocusRing`).
+- Estilos (D10): tudo em `Resources/` (`Controls.xaml`, `StateColors.*.xaml`, `AppResources.xaml` para os conversores), sem cor, fonte nem raio literais nas páginas. Os únicos tamanhos literais são o `FontSize` dos ícones (16, 20 e 48).
+- Textos (D11): conferidos com os PNGs de `docs/design/telas/`. O mockup vence em conflito.
+- D12: nenhum teste abre áudio nem grava no `%APPDATA%` real; o smoke do app real não acionou o botão de iniciar.
+
+### Mapa estado para propriedade
+
+| O que a tela mostra | Propriedade |
+|---|---|
+| Botão Iniciar ou Parar recepção | `ButtonText`, `IsRunning`, `ToggleReceptionCommand` |
+| Faixa de erro de porta | `ErrorText`, `ErrorHelp` (botão "Trocar a porta": `OpenSettingsCommand` do `ShellViewModel`) |
+| Aviso de configuração não gravada | `SettingsWarning` |
+| Aviso de silêncio ou sem sinal | `Notice`, `NoticeTitle`, `NoticeText` |
+| Endereço principal, rótulo e Copiar | `AddressLine`, `AddressLabel`, `CopyAddressCommand`; aviso "Endereço copiado": `Announcement` |
+| Outras redes | `OtherAddresses`, `CopyOtherAddressCommand` |
+| Saída de áudio | `Outputs`, `SelectedOutput`, `OutputStatusText`; aviso de saída: `OutputNoticeTitle`, `OutputNoticeText` |
+| Microfone deste PC | `Microphones`, `SelectedMicrophone`, `MicrophoneStatusText`, `MicrophoneLevelUnit`, `MicrophonePeakUnit`, `MicrophoneMuted`; aviso: `MicrophoneNoticeTitle`, `MicrophoneNoticeText`, `OpenMicrophonePrivacySettingsCommand` |
+| Título da lista e estado vazio | `SendersTitle`, `IsEmpty`, `EmptyTitle`, `EmptyText` |
+| Cartão: nome, endereço, estado | `DisplayName`, `SecondaryName`, `State`, `StateText` |
+| Cartão: nível | `LevelRmsUnit`, `LevelPeakUnit` |
+| Cartão: latência, perda, RTT e detalhes | `LatencyText`, `LossText`, `RttText`, `LatencyDetail`, `LossDetail` |
+| Cartão: chave e selo do microfone | `MicrophoneEnabled`, `MicrophoneBadge`, `MicrophoneBadgeText`, `MicrophoneBadgeShortText`, `MicrophoneSwitchName` |
+| Cartão aberto ou fechado | `IsExpanded` |
+
+### Escolhas minhas sem fonte (o Marcos confirma)
+
+- Estados 5 e 6 do microfone da galeria da Etapa 5 (retorno recusado por laço e sem VB-Cable) não aparecem no Receptor: a decisão é do lado Emissor e o PC não tem essa informação. A tela mostra os 4 selos que o PC conhece (transmitindo, mudo, sem acesso, desconectado) mais "Falha no microfone".
+- O estado "carregando" do mockup não existe no Core (`ReceiverState` só tem parado, rodando e erro, e o início é síncrono): não há indicador de carregamento.
+- Textos sem fonte: a ajuda do erro de porta negada e de "outro erro", "Abrindo o microfone", "Mudo: nenhum áudio sai", "Não consegui abrir o microfone", "Reativar" (o mockup só tem "Silenciar") e "Escolher outra saída".
+- Título "Saída de áudio desconectada" no lugar de "Fone desconectado" do mockup, porque a saída nem sempre é um fone.
+- Linha "Tocando em {saída}" sob o seletor (D1 pede, o mockup não mostra).
+- Botão "Abrir configurações de privacidade" usa o endereço `ms-settings:privacy-microphone` (não verificado numa página da Microsoft nesta sessão).
+- Os tempos do medidor (150 ms, 1 s e 500 ms) e o limite de 1000 para o selo curto.
+- O nome da chave segue a parte 3 da Etapa 5 ("Microfone de {nome}, ligado") e não o da 2a ("Microfone para {nome}").
+- O texto "Toque em Iniciar recepção" foi mantido (D11), embora no desktop seja um clique.
+
+### Conflitos e divergências
+
+- O mockup traz "Abrir Configurações" na faixa de erro de porta; o prompt (D6) pede "Trocar a porta". Ficou "Trocar a porta"; o "Tentar de novo" do mockup não foi criado (iniciar de novo é o próprio botão do topo).
+- O prompt chama o roteiro de R1, mas os testes R1 a R11 já existem na Etapa 3. Os itens daqui são R1a a R1p e a seção do cofre é a 6G; o prefixo repete o da Etapa 3 e o Marcos pode pedir outro.
+- A lista de tarefas pedida (TaskCreate e TaskUpdate) não estava disponível nesta sessão e não foi criada.
+- O Core tira o emissor da lista ao chegar em Desconectado (10 s), então o cartão desconectado do mockup quase nunca aparece na tela real; o render dele foi forçado no teste.
+
+### Achados durante o trabalho
+
+- Smoke do app real (UI Automation): o nome de cada item de "Outra rede" saía como o texto de depuração do record (`OtherAddress { Address = ..., Text = ... }`), que o Narrador leria. Corrigido com `ToString()` no record e um teste.
+- O teste `MixerTests.Zero_alocacao_com_oito_emissores_depois_do_aquecimento` falhou uma vez numa rodada completa e passou nas seguintes (sensível a carga, anterior a esta parte, não investigado).
+- O `ToggleSwitch` do WPF-UI tem área de clique menor que 24 px; o estilo `AccessibleToggleSwitch` garante 44 por 24.
+
+### Verificação (11 e 12/12/2026)
+
+- `dotnet build EarMerge.sln -c Release`: 0 avisos e 0 erros.
+- `dotnet test EarMerge.sln -c Release`: 635 aprovados (linha base da parte 2b: 572). Novos: textos do cartão e do `ReceiveViewModel`, `LevelSmoother`, render dos 11 estados em 720, 900 e 1000 nos temas escuro e claro (66 PNGs, só se `EARMERGE_RENDER_DIR` estiver definida, fora do git), UI Automation (nome, papel e estado expandido do cartão, chave que não expande o cartão, nomes e regiões vivas, cabeçalhos, ordem de tabulação, temporizador só com a página visível).
+- Os testes de tela criam um `Application` só com os recursos (nunca o `App.OnStartup`), então não abrem janela real, áudio, instância única nem o `%APPDATA%`.
+- Smoke do app real (sem áudio, `EarMerge.App.exe` da Release): Emissor mostra só "Enviar", Receptor só "Receber" sem texto misturado, engrenagem abre "Configurações" com Voltar, Receptor volta a "Receber"; a segunda execução encerrou com a primeira viva; fechei a primeira pela UI Automation e a contagem de processos `EarMerge.App` ficou em 0. Trocar o papel foi feito com a tecla Espaço no botão (o botão usa `Command`, que a UI Automation sozinha não aciona).
+- Imagens de conferência em `%TEMP%\EarMerge-conferencia\` (fora do git). Comparadas a olho com `docs/design/telas/`, não por pixel: vistas ativo (escuro 720 e 1000, claro 900), erro (escuro 900), ocioso (escuro 1000), desconectado (escuro 720 e 1000), sem acesso ao microfone (escuro 1000), oito emissores (claro 720) e falha no microfone (claro 720). Os demais PNGs foram gerados e não olhados um a um.
+
+### Não verificado
+
+- Tudo que depende de dispositivo real: recepção com emissor real, saída e microfone abertos pela tela, troca de saída e de microfone com a recepção rodando, medidor com sinal real.
+- Visual pixel a pixel contra o mockup, o Windows 10 (fundo sólido), o reteste F3 em 1920 por 1080 (coluna de até 1280, navegação a 24 px do topo e 32 px da lateral), escalas 125% e 150%, alto contraste.
+- Se o leitor de tela (Narrador) anuncia as regiões vivas: no .NET 10 não confirmei se um `TextBlock` com `LiveSetting` dispara `LiveRegionChanged` sozinho. O Narrador também não foi usado.
+- A decisão de qual fonte vale para "reduzir movimento": usei `UISettings.AnimationsEnabled`, sem comparar com `SystemParameters.ClientAreaAnimation` em execução. Se a configuração mudar com um cartão já aberto, as animações de entrada não são refeitas.
+- A chave do microfone dentro do cabeçalho tratando o próprio clique foi verificada por evento em teste, não por clique de mouse real.
+- O `ms-settings:privacy-microphone` abrindo a página certa.
+
+## Roteiro do Marcos (parte 2b, R1)
+
+Quem faz: o Marcos. Aqui o app abre microfone e saída de áudio de verdade (só quando você aperta Iniciar recepção e liga a chave de um emissor). Nunca rodar o receptor e o emissor com áudio na mesma máquina. O passo a passo detalhado, com tabela de anotações de cada teste, está no cofre, em `05 - Testes/Como Fazer os Testes`, seção 6G.
+
+Antes de começar: `git pull` na `develop`, `dotnet build EarMerge.sln -c Release` (0 avisos e 0 erros), abrir `src\EarMerge.App\bin\Release\net10.0-windows10.0.19041.0\EarMerge.App.exe` no PC. Emissores: o `SenderTest` do notebook com `--sem-mudo` e, para o segundo, o `FakeSender`.
+
+| Teste | O que fazer | Esperado | Resultado | Data | Máquina | Windows | Driver de áudio | Observação |
+|---|---|---|---|---|---|---|---|---|
+| R1a | Abrir o app, papel Receptor, sem iniciar, nos temas escuro e claro | Tela "parado" como no mockup, "Recepção parada", endereço do PC | | | | | | |
+| R1b | Iniciar recepção com 1 emissor real (`SenderTest --sem-mudo`) | Cartão com nome da máquina, Ativo, nível se mexendo, latência | | | | | | |
+| R1c | Segundo emissor (`FakeSender`) | Dois cartões com colunas alinhadas | | | | | | |
+| R1d | Expandir e recolher o cartão com mouse e teclado; clicar na chave do microfone | Detalhes aparecem; a chave não abre nem fecha o cartão | | | | | | |
+| R1e | Ligar a chave do microfone de um emissor com o outro presente | Selo laranja só no emissor certo; só ele recebe o microfone | | | | | | |
+| R1f | Silenciar e Reativar | Selo "Microfone mudo" e nenhum áudio sai; ao reativar volta | | | | | | |
+| R1g | Parar e iniciar de novo | Lista zera ao parar; ao iniciar a porta é liberada | | | | | | |
+| R1h | Trocar a saída e o microfone com a recepção rodando | O áudio passa a sair no novo dispositivo, sem travar | | | | | | |
+| R1i | Abrir o `ReceiverTest` na 45555 antes e apertar Iniciar | Faixa "A porta 45555 está em uso" e "Trocar a porta" abre Configurações | | | | | | |
+| R1j | Diminuir a janela abaixo de 900 e até 720 | Saída e Microfone empilham; cartão sem Perda e RTT | | | | | | |
+| R1k | Escalas de tela 100%, 125% e 150% | Nada cortado nem sobreposto | | | | | | |
+| R1l | Tema escuro, claro e automático | Cores certas, nada ilegível | | | | | | |
+| R1m | Alto contraste ligado | Nada some; medidor e foco visíveis | | | | | | |
+| R1n | Narrador ligado: Tab pela tela | Nomes e estados certos, cartão "expandido" ou "recolhido" | | | | | | |
+| R1o | Efeitos de animação do Windows desligados | Cartão abre e fecha na hora | | | | | | |
+| R1p | Tela cheia em 1920 por 1080 | Conteúdo em coluna de até 1280, navegação a 24 px do topo e 32 px da lateral | | | | | | |

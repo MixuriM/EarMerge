@@ -2,6 +2,12 @@
 
 ## [Não lançado]
 
+Etapa 6, parte 2b (tela Receber, 11 e 12/12/2026, `docs/etapa-6-resultados.md`): a `ReceivePage` ganha o desenho inteiro, ligado ao `ReceiveViewModel` e ao `SenderCardViewModel`: botão de iniciar e parar, faixas de aviso (porta em uso com "Trocar a porta", silêncio, saída, microfone), endereço com Copiar, saída e microfone com medidor, lista de emissores com cartão que expande, estado vazio e modo estreito. Sem pacote novo e sem mudança no Core. Só smoke local, sem áudio aberto: o roteiro R1 (cofre, seção 6G) é do Marcos.
+
+### Adicionado (parte 2b)
+- App: controles `NoticeBanner`, `StartStopButton` e `SenderCard`, cabeçalho de cartão com padrão ExpandCollapse da UI Automation, medidor de 0 a 1 com marca de pico e suavização (`LevelSmoother`), "reduzir movimento" (`MotionWatcher`), modo estreito por largura, temporizador de atualização só com a página visível.
+- Testes: 572 para 635 (textos do cartão e da tela, suavização do medidor, render dos estados em PNG, acessibilidade por UI Automation).
+
 Etapa 6, parte 2a (serviço do receptor e lógica da tela Receber, 11/12/2026, `docs/etapa-6-resultados.md`): o App ganha a sessão do receptor, o serviço de configurações editáveis e os view models da tela Receber, sem desenhar a tela (é da parte 2b). Só smoke local, sem dispositivo de áudio aberto: o roteiro N1 é do Marcos.
 
 ### Adicionado (parte 2a)
