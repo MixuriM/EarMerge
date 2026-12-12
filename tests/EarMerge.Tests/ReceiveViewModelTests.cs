@@ -297,6 +297,7 @@ public class ReceiveViewModelTests : IDisposable
 
         vm.CopyOtherAddressCommand.Execute(outra);
 
+        Assert.Equal(outra.Text, outra.ToString()); // o nome do item na UI Automation
         Assert.Equal(outra.Address, _copiado.Last());
         Assert.Equal("Endereço copiado", vm.Announcement);
     }
