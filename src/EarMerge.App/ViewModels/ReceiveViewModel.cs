@@ -11,7 +11,11 @@ namespace EarMerge.App.ViewModels;
 public enum NoticeKind { None, Silence, NoSignal }
 
 /// <summary>Outra rede do PC, para a linha "Outra rede: Ethernet 192.168.0.20:45555" e o botão de copiar dela. <paramref name="Address"/> é só o IP.</summary>
-public sealed record OtherAddress(string Address, string Text);
+public sealed record OtherAddress(string Address, string Text)
+{
+    // O ItemsControl usa ToString() como nome do item na UI Automation (achado no smoke do app real: o Narrador leria "OtherAddress { Address = ... }").
+    public override string ToString() => Text;
+}
 
 /// <summary>Uma opção das listas de saída e microfone. <paramref name="Id"/> nulo é "padrão do Windows"; <paramref name="Available"/> falso é o dispositivo salvo que não está mais ativo.</summary>
 public sealed record DeviceChoice(string? Id, string Name, bool Available = true);
