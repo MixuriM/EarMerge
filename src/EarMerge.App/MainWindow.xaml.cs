@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using EarMerge.App.Controls;
 using EarMerge.App.Services;
 using EarMerge.App.ViewModels;
 using Wpf.Ui.Controls;
@@ -14,6 +15,7 @@ public partial class MainWindow : FluentWindow
 {
     private const double DefaultWidth = 1000, DefaultHeight = 720;
     private readonly ThemeService _theme;
+    private readonly MotionWatcher _motion;
 
     public MainWindow(ShellViewModel viewModel, ReceiveViewModel receive, ThemeService theme)
     {
@@ -23,9 +25,23 @@ public partial class MainWindow : FluentWindow
         DataContext = viewModel;
         InitializeComponent();
         ReceiveView.DataContext = receive;
+        ReceiveView.OpenSettingsCommand = viewModel.OpenSettingsCommand; // "Trocar a porta" abre Configurações (D6)
+
+        // "Reduzir movimento" do Windows (D8): vale sem reiniciar o app. Os modelos de controle leem Motion.IsReduced e os medidores o ReduceMotion do view model.
+        _motion = new MotionWatcher(reduced =>
+        {
+            Motion.SetIsReduced(this, reduced);
+            receive.ReduceMotion = reduced;
+        });
+        Motion.SetIsReduced(this, _motion.IsReduced);
+        receive.ReduceMotion = _motion.IsReduced;
 
         SystemParameters.StaticPropertyChanged += OnSystemParameterChanged;
-        Closed += (_, _) => SystemParameters.StaticPropertyChanged -= OnSystemParameterChanged;
+        Closed += (_, _) =>
+        {
+            SystemParameters.StaticPropertyChanged -= OnSystemParameterChanged;
+            _motion.Dispose();
+        };
     }
 
     /// <summary>Traz a janela para a frente, mesmo minimizada.</summary>

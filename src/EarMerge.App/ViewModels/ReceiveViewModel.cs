@@ -235,6 +235,17 @@ public sealed partial class ReceiveViewModel : ObservableObject
         _announcedAt = _clock();
     }
 
+    /// <summary>Copia o IP de uma das outras redes.</summary>
+    [RelayCommand]
+    private void CopyOtherAddress(OtherAddress? other)
+    {
+        if (other is null) return;
+        _copy(other.Address);
+        Announcement = null;
+        Announcement = "Endereço copiado";
+        _announcedAt = _clock();
+    }
+
     /// <summary>Abre a página de privacidade do microfone do Windows (aviso "Sem acesso ao microfone").</summary>
     [RelayCommand]
     private void OpenMicrophonePrivacySettings() => _openUri?.Invoke("ms-settings:privacy-microphone");
