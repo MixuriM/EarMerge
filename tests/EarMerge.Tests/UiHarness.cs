@@ -197,6 +197,19 @@ internal sealed class ReceiveScreen : IDisposable
         return new HwndSource(parameters) { RootVisual = host };
     }
 
+    /// <summary>Monta a página ligada a uma fonte de apresentação, já medida e com as animações assentadas. Quem chama descarta o <see cref="HwndSource"/>.</summary>
+    public static (ReceivePage Page, HwndSource Source) Mount(ReceiveScreen screen, double width)
+    {
+        var page = new ReceivePage { DataContext = screen.Vm };
+        var host = new Border { Width = width, Child = page };
+        host.SetResourceReference(Border.BackgroundProperty, "ApplicationBackgroundBrush");
+        var source = Attach(host);
+        Measure(host, width);
+        Pump(400);
+        Measure(host, width);
+        return (page, source);
+    }
+
     public static void Measure(Border host, double width)
     {
         for (var pass = 0; pass < 3; pass++)
