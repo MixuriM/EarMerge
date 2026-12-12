@@ -13,4 +13,8 @@
     <SolidColorBrush x:Key="StateDisconnectedBrush" Color="{StaticResource StateDisconnectedColor}" />
     <SolidColorBrush x:Key="StateErrorBrush" Color="{StaticResource StateErrorColor}" />
     <SolidColorBrush x:Key="StateMicrophoneBrush" Color="{StaticResource StateMicrophoneColor}" />
+    <!-- Aviso (laranja): o mesmo tom do microfone, que é a cor de atenção da tabela de contraste. Chave própria para a tela não depender do nome do estado. -->
+    <SolidColorBrush x:Key="StateWarningBrush" Color="{StaticResource StateMicrophoneColor}" />
+    <!-- Texto e ícone sobre o preenchimento laranja do selo "Microfone transmitindo" (contraste 11,03 no escuro e 5,02 no claro, docs/etapa-5-resultados.md). -->
+    <SolidColorBrush x:Key="StateMicrophoneOnBrush" Color="#000000" />
 </ResourceDictionary>
