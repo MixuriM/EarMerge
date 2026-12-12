@@ -103,6 +103,11 @@ internal sealed class ReceiveScreen : IDisposable
         }
     }
 
+    public long Now => _now;
+
+    /// <summary>Ajuste feito já com a página ligada e atualizada, logo antes do desenho (a página chama <c>Refresh</c> ao ficar visível e a cada 34 ms, e refaria o que foi escrito antes).</summary>
+    public Action? AfterAttach { get; set; }
+
     public SettingsService Settings { get; }
     public ReceiverSession Session { get; }
     public ReceiveViewModel Vm { get; }
@@ -202,15 +207,16 @@ internal sealed class ReceiveScreen : IDisposable
         }
     }
 
-    public static void Render(ReceiveViewModel vm, double width, string? path, Action<ReceivePage>? tweak = null)
+    public static void Render(ReceiveScreen screen, double width, string? path, Action<ReceivePage>? tweak = null)
     {
-        var page = new ReceivePage { DataContext = vm };
+        var page = new ReceivePage { DataContext = screen.Vm };
         tweak?.Invoke(page);
         var host = new Border { Width = width, Child = page };
         host.SetResourceReference(Border.BackgroundProperty, "ApplicationBackgroundBrush");
         using var source = Attach(host);
         Measure(host, width);
         Pump(500); // deixa as animações de abrir o cartão e da chave terminarem antes de desenhar
+        screen.AfterAttach?.Invoke(); // depois do Pump: o temporizador da página roda durante ele e refaria o que fosse escrito antes
         Measure(host, width);
         if (path is null) return;
 
