@@ -120,8 +120,11 @@ public class ReceiveViewModelTests : IDisposable
 
         Assert.Equal(ReceiverState.Error, vm.State);
         Assert.Equal(ReceiverError.PortInUse, vm.Error);
-        Assert.Equal($"A porta {_rig.Settings.Current.Port} já está em uso por outro programa.", vm.ErrorText);
+        Assert.Equal($"A porta {_rig.Settings.Current.Port} está em uso", vm.ErrorText);
+        Assert.Equal("Outro programa já usa esta porta. Feche esse programa ou escolha outra porta em Configurações.", vm.ErrorHelp);
         Assert.Equal(vm.ErrorText, vm.StatusText);
+        Assert.Equal("A recepção está parada", vm.EmptyTitle);
+        Assert.Equal("Resolva o aviso acima e inicie a recepção de novo.", vm.EmptyText);
         Assert.Equal("Iniciar recepção", vm.ButtonText);
         Assert.Empty(vm.Senders);
     }
@@ -443,5 +446,207 @@ public class ReceiveViewModelTests : IDisposable
         for (var i = 0; i < 100; i++) vm.Refresh();
 
         Assert.Equal(0, avisos);
+    }
+
+    [Fact]
+    public void Endereco_principal_leva_a_porta_e_o_nome_da_rede_no_rotulo()
+    {
+        _rede.Clear();
+        _rede.Add(new("Wi-Fi", true, true, [IPAddress.Parse("192.168.0.14")]));
+        _rede.Add(new("Ethernet", true, false, [IPAddress.Parse("192.168.0.20")]));
+        var vm = Novo();
+        var porta = _rig.Settings.Current.Port;
+
+        Assert.Equal($"192.168.0.14:{porta}", vm.AddressLine);
+        Assert.Equal("Endereço deste PC na rede Wi-Fi, para digitar no emissor", vm.AddressLabel);
+        var outra = Assert.Single(vm.OtherAddresses);
+        Assert.Equal($"Outra rede: Ethernet 192.168.0.20:{porta}", outra.Text);
+        Assert.Equal("192.168.0.20", outra.Address);
+    }
+
+    [Fact]
+    public void Sem_rede_nao_ha_linha_de_endereco_e_o_rotulo_explica()
+    {
+        _rede.Clear();
+        var vm = Novo();
+
+        Assert.Null(vm.AddressLine);
+        Assert.Equal("Este PC não tem endereço de rede no momento.", vm.AddressLabel);
+        Assert.Empty(vm.OtherAddresses);
+    }
+
+    [Fact]
+    public void Linha_das_outras_redes_acompanha_a_porta_da_sessao()
+    {
+        _rede.Add(new("Ethernet", true, false, [IPAddress.Parse("192.168.0.20")]));
+        var vm = Novo();
+        _rig.Settings.Update(c => c with { Port = 45000 });
+        vm.Refresh();
+        Assert.Equal("192.168.0.10:45000", vm.AddressLine);
+        Assert.Equal("Outra rede: Ethernet 192.168.0.20:45000", vm.OtherAddresses.Single().Text);
+    }
+
+    [Fact]
+    public void Titulo_da_lista_e_o_estado_vazio_acompanham_a_recepcao()
+    {
+        var vm = Novo();
+        var porta = _rig.Settings.Current.Port;
+        Assert.Equal("Emissores (0)", vm.SendersTitle);
+        Assert.True(vm.IsEmpty);
+        Assert.Equal("Recepção parada", vm.EmptyTitle);
+        Assert.Equal($"Toque em Iniciar recepção. O PC passa a escutar os emissores na porta {porta}.", vm.EmptyText);
+
+        vm.ToggleReceptionCommand.Execute(null);
+        Assert.Equal("Nenhum emissor conectado", vm.EmptyTitle);
+        Assert.Equal($"No outro PC, abra o EarMerge, escolha Emissor e digite 192.168.0.10 com a porta {porta}.", vm.EmptyText);
+
+        Ping(Chave(1, 1), _agora);
+        vm.Refresh();
+        Assert.False(vm.IsEmpty);
+        Assert.Equal("Emissores (1)", vm.SendersTitle);
+    }
+
+    [Fact]
+    public void Estado_vazio_sem_rede_pede_o_endereco_do_PC()
+    {
+        _rede.Clear();
+        var vm = Novo();
+        vm.ToggleReceptionCommand.Execute(null);
+
+        Assert.Equal($"No outro PC, abra o EarMerge, escolha Emissor e digite o endereço deste PC com a porta {_rig.Settings.Current.Port}.", vm.EmptyText);
+    }
+
+    [Fact]
+    public void Texto_do_microfone_diz_fechado_capturando_ou_o_motivo()
+    {
+        var vm = Novo();
+        vm.ToggleReceptionCommand.Execute(null);
+        Assert.Equal("Fechado: nenhuma chave ligada", vm.MicrophoneStatusText);
+
+        Ping(Chave(1, 1), _agora);
+        vm.Refresh();
+        vm.Senders[0].MicrophoneEnabled = true;
+        vm.Refresh();
+        Assert.Equal("Abrindo o microfone", vm.MicrophoneStatusText);
+
+        var microfone = _rig.Microphones.Single();
+        microfone.IsOpen = true;
+        vm.Refresh();
+        Assert.Equal("Capturando (chave de algum emissor ligada)", vm.MicrophoneStatusText);
+
+        vm.MicrophoneMuted = true;
+        vm.Refresh();
+        Assert.Equal("Mudo: nenhum áudio sai", vm.MicrophoneStatusText);
+
+        microfone.IsOpen = false;
+        microfone.FailureReason = MicrophoneFailureReason.AccessDenied;
+        vm.Refresh();
+        Assert.Equal("Sem acesso ao microfone", vm.MicrophoneStatusText);
+    }
+
+    [Theory]
+    [InlineData(MicrophoneFailureReason.AccessDenied, MicrophoneBadge.NoAccess, "Sem acesso ao microfone")]
+    [InlineData(MicrophoneFailureReason.DeviceUnavailable, MicrophoneBadge.Disconnected, "Microfone desconectado")]
+    [InlineData(MicrophoneFailureReason.Other, MicrophoneBadge.Failed, "Não consegui abrir o microfone")]
+    public void Falha_do_microfone_marca_so_o_cartao_com_a_chave_ligada_e_abre_o_aviso(MicrophoneFailureReason motivo, MicrophoneBadge selo, string titulo)
+    {
+        var vm = Novo();
+        vm.ToggleReceptionCommand.Execute(null);
+        Ping(Chave(1, 1), _agora);
+        Ping(Chave(2, 2), _agora);
+        vm.Refresh();
+        var microfone = _rig.Microphones.Single();
+        microfone.FailureReason = motivo;
+        vm.Senders[0].MicrophoneEnabled = true;
+
+        vm.Refresh();
+
+        Assert.Equal(selo, vm.Senders[0].MicrophoneBadge);
+        Assert.Equal(MicrophoneBadge.None, vm.Senders[1].MicrophoneBadge);
+        Assert.Equal(titulo, vm.MicrophoneNoticeTitle);
+        Assert.NotNull(vm.MicrophoneNoticeText);
+    }
+
+    [Fact]
+    public void Selo_transmitindo_e_mudo_seguem_a_sessao_e_somem_com_a_chave_desligada()
+    {
+        var vm = Novo();
+        vm.ToggleReceptionCommand.Execute(null);
+        Ping(Chave(1, 1), _agora);
+        vm.Refresh();
+        _rig.Microphones.Single().IsOpen = true;
+        vm.Senders[0].MicrophoneEnabled = true;
+        vm.Refresh();
+        Assert.Equal(MicrophoneBadge.Sending, vm.Senders[0].MicrophoneBadge);
+        Assert.Null(vm.MicrophoneNoticeTitle);
+
+        vm.MicrophoneMuted = true;
+        vm.Refresh();
+        Assert.Equal(MicrophoneBadge.Muted, vm.Senders[0].MicrophoneBadge);
+
+        vm.Senders[0].MicrophoneEnabled = false;
+        vm.Refresh();
+        Assert.Equal(MicrophoneBadge.None, vm.Senders[0].MicrophoneBadge);
+    }
+
+    [Theory]
+    [InlineData(new[] { SenderState.Idle, SenderState.Idle }, NoticeKind.Silence)]
+    [InlineData(new[] { SenderState.Disconnected, SenderState.Disconnected }, NoticeKind.NoSignal)]
+    [InlineData(new[] { SenderState.Idle, SenderState.Active }, NoticeKind.None)]
+    [InlineData(new[] { SenderState.Disconnected, SenderState.Idle }, NoticeKind.None)]
+    [InlineData(new SenderState[0], NoticeKind.None)]
+    public void Aviso_de_silencio_ou_sem_sinal_so_quando_todos_os_emissores_estao_no_mesmo_estado(SenderState[] estados, NoticeKind esperado) =>
+        Assert.Equal(esperado, ReceiveViewModel.NoticeFor(estados));
+
+    [Fact]
+    public void Emissores_em_silencio_mostram_o_aviso_do_mockup()
+    {
+        var vm = Novo();
+        vm.ToggleReceptionCommand.Execute(null);
+        Ping(Chave(1, 1), _agora); // só ping: a entrada nasce Idle
+        vm.Refresh();
+
+        Assert.Equal(NoticeKind.Silence, vm.Notice);
+        Assert.Equal("Emissores em silêncio", vm.NoticeTitle);
+        Assert.Equal("É normal quando o outro PC não está tocando nada. O áudio volta sozinho assim que algo tocar.", vm.NoticeText);
+    }
+
+    [Fact]
+    public void Saida_sem_dispositivo_avisa_e_diz_onde_toca_quando_toca()
+    {
+        var vm = Novo();
+        Assert.Null(vm.OutputStatusText);
+
+        vm.ToggleReceptionCommand.Execute(null);
+        _rig.Outputs.Single().State = OutputState.NoOutput;
+        _rig.Outputs.Single().DeviceName = null;
+        vm.Refresh();
+        Assert.Equal("Saída de áudio desconectada", vm.OutputNoticeTitle);
+        Assert.Equal("O EarMerge volta a tocar assim que ela for reconectada. Para usar outra saída, escolha-a na lista de saída de áudio.", vm.OutputNoticeText);
+        Assert.Equal("Sem saída aberta", vm.OutputStatusText);
+
+        _rig.Outputs.Single().State = OutputState.Playing;
+        _rig.Outputs.Single().DeviceName = "Fone";
+        vm.Refresh();
+        Assert.Null(vm.OutputNoticeTitle);
+        Assert.Equal("Tocando em Fone", vm.OutputStatusText);
+    }
+
+    [Fact]
+    public void Medidor_do_microfone_vai_de_0_a_1()
+    {
+        var vm = Novo();
+        Assert.Equal(0, vm.MicrophoneLevelUnit);
+        Assert.Equal(0, vm.MicrophonePeakUnit);
+    }
+
+    [Fact]
+    public void Copiar_avisa_o_leitor_de_tela_sem_mudar_a_area_de_transferencia_alem_do_IP()
+    {
+        var vm = Novo();
+        vm.CopyAddressCommand.Execute(null);
+
+        Assert.Equal(["192.168.0.10"], _copiado);
+        Assert.Equal("Endereço copiado", vm.Announcement);
     }
 }
