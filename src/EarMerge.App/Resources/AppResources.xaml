@@ -1,0 +1,11 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:local="clr-namespace:EarMerge.App">
+    <!-- Conversores do projeto. Vão depois de Tokens.xaml e Controls.xaml, que ficam lado a lado no mesmo nível (o App.xaml e os testes de tela montam o mesmo conjunto). -->
+    <local:EnumEqualsConverter x:Key="EnumEquals" />
+    <local:NullToCollapsedConverter x:Key="NullToCollapsed" />
+    <local:BoolToVisibilityConverter x:Key="BoolToVisible" />
+    <local:BoolToVisibilityConverter x:Key="BoolToCollapsed" Invert="True" />
+    <local:NoticeKindToSeverityConverter x:Key="NoticeSeverityOf" />
+    <local:MuteIconConverter x:Key="MuteIcon" />
+</ResourceDictionary>

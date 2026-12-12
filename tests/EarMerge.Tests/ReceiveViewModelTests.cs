@@ -288,6 +288,20 @@ public class ReceiveViewModelTests : IDisposable
     }
 
     [Fact]
+    public void Copiar_outra_rede_copia_so_o_ip_dela_e_anuncia()
+    {
+        _rede.Add(new LocalInterface("VirtualBox", true, false, [IPAddress.Parse("192.168.56.1")]));
+        var vm = Novo();
+        vm.Refresh();
+        var outra = vm.OtherAddresses.First();
+
+        vm.CopyOtherAddressCommand.Execute(outra);
+
+        Assert.Equal(outra.Address, _copiado.Last());
+        Assert.Equal("Endereço copiado", vm.Announcement);
+    }
+
+    [Fact]
     public void Cartao_segue_o_emissor_pela_chave_quando_o_da_frente_expira()
     {
         var vm = Novo();
