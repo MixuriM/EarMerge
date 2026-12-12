@@ -1,0 +1,29 @@
+<UserControl x:Class="EarMerge.App.Controls.StartStopButton"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             x:Name="Root" IsTabStop="False" Focusable="False">
+    <!-- Botão "Iniciar ... / Parar ..." (Etapa 6, parte 2b): primário e com ícone de play para iniciar, secundário e com ícone de parar enquanto roda. O nome acessível é o texto visível. -->
+    <ui:Button MinWidth="135" MinHeight="36" Command="{Binding Command, ElementName=Root}" Content="{Binding Text, ElementName=Root}">
+        <ui:Button.Style>
+            <Style TargetType="ui:Button" BasedOn="{StaticResource AppButton}">
+                <Setter Property="Appearance" Value="Primary" />
+                <Setter Property="Icon">
+                    <Setter.Value>
+                        <ui:SymbolIcon Symbol="Play24" />
+                    </Setter.Value>
+                </Setter>
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsRunning, ElementName=Root}" Value="True">
+                        <Setter Property="Appearance" Value="Secondary" />
+                        <Setter Property="Icon">
+                            <Setter.Value>
+                                <ui:SymbolIcon Symbol="Stop24" />
+                            </Setter.Value>
+                        </Setter>
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+        </ui:Button.Style>
+    </ui:Button>
+</UserControl>

@@ -1,0 +1,230 @@
+<UserControl x:Class="EarMerge.App.Controls.SenderCard"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:vm="clr-namespace:EarMerge.App.ViewModels"
+             xmlns:ctl="clr-namespace:EarMerge.App.Controls"
+             xmlns:core="clr-namespace:EarMerge.Core;assembly=EarMerge.Core"
+             IsTabStop="False" Focusable="False">
+    <!-- Cartão de emissor (Etapa 6, parte 2b, D2): a linha compacta é o cabeçalho de um CardExpander e os detalhes aparecem ao expandir. DataContext: SenderCardViewModel.
+         Colunas com SharedSizeGroup para alinhar com a linha de títulos e com os outros cartões (o escopo está na lista). No modo estreito somem Perda e RTT, o Nível encolhe para 60 e o selo vira "Transmitindo". -->
+    <ui:CardExpander IsExpanded="{Binding IsExpanded, Mode=TwoWay}" Margin="0,0,0,8"
+                     AutomationProperties.Name="{Binding AutomationName}">
+        <ui:CardExpander.Resources>
+            <Style x:Key="ColumnText" TargetType="TextBlock" BasedOn="{StaticResource Text.Body}">
+                <Setter Property="VerticalAlignment" Value="Center" />
+                <Setter Property="Margin" Value="0,0,16,0" />
+            </Style>
+            <Style x:Key="NarrowHiddenText" TargetType="TextBlock" BasedOn="{StaticResource ColumnText}">
+                <Style.Triggers>
+                    <Trigger Property="ctl:Layout.IsNarrow" Value="True">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
+            <Style x:Key="HeaderMeterStyle" TargetType="ProgressBar" BasedOn="{StaticResource LevelMeter}">
+                <Setter Property="Width" Value="100" />
+                <Style.Triggers>
+                    <Trigger Property="ctl:Layout.IsNarrow" Value="True">
+                        <Setter Property="Width" Value="60" />
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
+            <!-- Estado do emissor: ícone e cor por estado (tabela de cores da Etapa 5, parte 1). -->
+            <Style x:Key="StateIconStyle" TargetType="ui:SymbolIcon">
+                <Setter Property="Symbol" Value="CheckmarkCircle24" />
+                <Setter Property="Foreground" Value="{DynamicResource StateActiveBrush}" />
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding State}" Value="{x:Static core:SenderState.Connecting}">
+                        <Setter Property="Symbol" Value="ArrowSync24" />
+                        <Setter Property="Foreground" Value="{DynamicResource StateConnectingBrush}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding State}" Value="{x:Static core:SenderState.Idle}">
+                        <Setter Property="Symbol" Value="WeatherMoon24" />
+                        <Setter Property="Foreground" Value="{DynamicResource StateIdleBrush}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding State}" Value="{x:Static core:SenderState.Disconnected}">
+                        <Setter Property="Symbol" Value="PlugDisconnected24" />
+                        <Setter Property="Foreground" Value="{DynamicResource StateDisconnectedBrush}" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+            <Style x:Key="StateLabelStyle" TargetType="TextBlock" BasedOn="{StaticResource Text.Body}">
+                <Setter Property="Foreground" Value="{DynamicResource StateActiveBrush}" />
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding State}" Value="{x:Static core:SenderState.Connecting}">
+                        <Setter Property="Foreground" Value="{DynamicResource StateConnectingBrush}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding State}" Value="{x:Static core:SenderState.Idle}">
+                        <Setter Property="Foreground" Value="{DynamicResource StateIdleBrush}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding State}" Value="{x:Static core:SenderState.Disconnected}">
+                        <Setter Property="Foreground" Value="{DynamicResource StateDisconnectedBrush}" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+            <!-- Selo do microfone (galeria dos estados da Etapa 5, parte 2a): ícone e texto em todos; laranja cheio só em "transmitindo". -->
+            <Style x:Key="BadgeStyle" TargetType="Border">
+                <Setter Property="BorderBrush" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding MicrophoneBadge}" Value="{x:Static vm:MicrophoneBadge.None}">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding MicrophoneBadge}" Value="{x:Static vm:MicrophoneBadge.Sending}">
+                        <Setter Property="Background" Value="{DynamicResource StateMicrophoneBrush}" />
+                        <Setter Property="BorderBrush" Value="{DynamicResource StateMicrophoneBrush}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding MicrophoneBadge}" Value="{x:Static vm:MicrophoneBadge.NoAccess}">
+                        <Setter Property="BorderBrush" Value="{DynamicResource StateErrorBrush}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding MicrophoneBadge}" Value="{x:Static vm:MicrophoneBadge.Failed}">
+                        <Setter Property="BorderBrush" Value="{DynamicResource StateErrorBrush}" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+            <Style x:Key="BadgeIconStyle" TargetType="ui:SymbolIcon">
+                <Setter Property="Symbol" Value="MicOff24" />
+                <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding MicrophoneBadge}" Value="{x:Static vm:MicrophoneBadge.Sending}">
+                        <Setter Property="Symbol" Value="Mic24" />
+                        <Setter Property="Foreground" Value="{DynamicResource StateMicrophoneOnBrush}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding MicrophoneBadge}" Value="{x:Static vm:MicrophoneBadge.NoAccess}">
+                        <Setter Property="Symbol" Value="ErrorCircle24" />
+                        <Setter Property="Foreground" Value="{DynamicResource StateErrorBrush}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding MicrophoneBadge}" Value="{x:Static vm:MicrophoneBadge.Failed}">
+                        <Setter Property="Symbol" Value="ErrorCircle24" />
+                        <Setter Property="Foreground" Value="{DynamicResource StateErrorBrush}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding MicrophoneBadge}" Value="{x:Static vm:MicrophoneBadge.Disconnected}">
+                        <Setter Property="Symbol" Value="PlugDisconnected24" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+            <Style x:Key="BadgeLabelStyle" TargetType="TextBlock" BasedOn="{StaticResource Text.BodyStrong}">
+                <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                <Setter Property="Text" Value="{Binding MicrophoneBadgeText}" />
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding MicrophoneBadge}" Value="{x:Static vm:MicrophoneBadge.Sending}">
+                        <Setter Property="Foreground" Value="{DynamicResource StateMicrophoneOnBrush}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding MicrophoneBadge}" Value="{x:Static vm:MicrophoneBadge.NoAccess}">
+                        <Setter Property="Foreground" Value="{DynamicResource StateErrorBrush}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding MicrophoneBadge}" Value="{x:Static vm:MicrophoneBadge.Failed}">
+                        <Setter Property="Foreground" Value="{DynamicResource StateErrorBrush}" />
+                    </DataTrigger>
+                    <Trigger Property="ctl:Layout.IsNarrow" Value="True">
+                        <Setter Property="Text" Value="{Binding MicrophoneBadgeShortText}" />
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
+            <Style x:Key="MicIconStyle" TargetType="ui:SymbolIcon">
+                <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                <Setter Property="Visibility" Value="Collapsed" />
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding MicrophoneBadge}" Value="{x:Static vm:MicrophoneBadge.None}">
+                        <Setter Property="Visibility" Value="Visible" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+            <Style x:Key="SenderSwitchStyle" TargetType="ui:ToggleSwitch" BasedOn="{StaticResource AccessibleToggleSwitch}">
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding State}" Value="{x:Static core:SenderState.Disconnected}">
+                        <Setter Property="IsEnabled" Value="False" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+        </ui:CardExpander.Resources>
+        <ui:CardExpander.Style>
+            <Style TargetType="ui:CardExpander" BasedOn="{StaticResource SenderCardExpander}">
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding MicrophoneBadge}" Value="{x:Static vm:MicrophoneBadge.Sending}">
+                        <Setter Property="BorderBrush" Value="{DynamicResource StateMicrophoneBrush}" />
+                        <Setter Property="BorderThickness" Value="2" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+        </ui:CardExpander.Style>
+
+        <ui:CardExpander.Header>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" MinWidth="96" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="State" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="Level" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="Latency" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="Loss" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="Rtt" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="Mic" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
+                    <TextBlock Style="{StaticResource Text.BodyStrong}" Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" ToolTip="{Binding DisplayName}" />
+                    <TextBlock Style="{StaticResource Text.Caption}" Text="{Binding SecondaryName}" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+
+                <!-- Estado: ícone, cor e texto (cor nunca é a única pista). Região viva educada: o leitor anuncia a mudança. -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,16,0">
+                    <ui:SymbolIcon x:Name="StateIcon" FontSize="16" Margin="0,0,6,0" VerticalAlignment="Center" Style="{StaticResource StateIconStyle}" />
+                    <TextBlock x:Name="StateLabel" Style="{StaticResource StateLabelStyle}" Text="{Binding StateText}" AutomationProperties.LiveSetting="Polite" />
+                </StackPanel>
+
+                <!-- Nível: nome acessível diz de quem é. Sem região viva (o medidor nunca anuncia). -->
+                <ProgressBar Grid.Column="2" x:Name="HeaderMeter" VerticalAlignment="Center" Margin="0,0,16,0" Style="{StaticResource HeaderMeterStyle}"
+                             Value="{Binding LevelRmsUnit, Mode=OneWay}" ctl:Meter.Peak="{Binding LevelPeakUnit, Mode=OneWay}"
+                             AutomationProperties.Name="{Binding DisplayName, StringFormat='Nível do áudio de {0}'}" />
+
+                <TextBlock Grid.Column="3" Style="{StaticResource ColumnText}" Width="60" Text="{Binding LatencyText}" />
+                <TextBlock Grid.Column="4" x:Name="LossColumn" Style="{StaticResource NarrowHiddenText}" Width="52" Text="{Binding LossText}" />
+                <TextBlock Grid.Column="5" x:Name="RttColumn" Style="{StaticResource NarrowHiddenText}" Width="52" Text="{Binding RttText}" />
+
+                <!-- Microfone: selo (texto e ícone) e a chave "Microfone para este emissor". A chave trata o próprio clique (D3, ver SenderCard.xaml.cs). -->
+                <StackPanel Grid.Column="6" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <Border x:Name="Badge" Style="{StaticResource BadgeStyle}" Padding="10,4" Margin="0,0,10,0" CornerRadius="{StaticResource Radius4}" BorderThickness="1">
+                        <StackPanel Orientation="Horizontal">
+                            <ui:SymbolIcon x:Name="BadgeIcon" FontSize="16" Margin="0,0,6,0" VerticalAlignment="Center" Style="{StaticResource BadgeIconStyle}" />
+                            <TextBlock x:Name="BadgeLabel" Style="{StaticResource BadgeLabelStyle}" AutomationProperties.LiveSetting="Polite" />
+                        </StackPanel>
+                    </Border>
+                    <ui:SymbolIcon x:Name="MicIcon" Symbol="Mic24" FontSize="16" Margin="0,0,8,0" VerticalAlignment="Center" Style="{StaticResource MicIconStyle}" />
+                    <Border x:Name="SwitchHost" Background="Transparent">
+                        <ui:ToggleSwitch x:Name="MicrophoneSwitch" Style="{StaticResource SenderSwitchStyle}" IsChecked="{Binding MicrophoneEnabled, Mode=TwoWay}"
+                                         AutomationProperties.Name="{Binding MicrophoneSwitchName, Mode=OneWay}" />
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </ui:CardExpander.Header>
+
+        <!-- Detalhes: medidor maior, latência por parcela, perda com contadores e RTT. Tudo vem do SenderSnapshot (nada inventado). -->
+        <StackPanel>
+            <TextBlock Style="{StaticResource Text.Caption}" Text="Nível do áudio" Margin="0,0,0,6" />
+            <ProgressBar Height="12" Style="{StaticResource LevelMeter}" Value="{Binding LevelRmsUnit, Mode=OneWay}" ctl:Meter.Peak="{Binding LevelPeakUnit, Mode=OneWay}"
+                         AutomationProperties.Name="{Binding DisplayName, StringFormat='Nível do áudio de {0}, detalhe'}" />
+            <Grid Margin="0,16,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                    <TextBlock Style="{StaticResource Text.Caption}" Text="Latência estimada" />
+                    <TextBlock Style="{StaticResource Text.Subtitle}" Text="{Binding LatencyText}" />
+                    <TextBlock Style="{StaticResource Text.Caption}" Text="{Binding LatencyDetail}" TextWrapping="Wrap" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Margin="0,0,16,0">
+                    <TextBlock Style="{StaticResource Text.Caption}" Text="Perda" />
+                    <TextBlock Style="{StaticResource Text.Subtitle}" Text="{Binding LossText}" />
+                    <TextBlock Style="{StaticResource Text.Caption}" Text="{Binding LossDetail}" TextWrapping="Wrap" />
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                    <TextBlock Style="{StaticResource Text.Caption}" Text="RTT" />
+                    <TextBlock Style="{StaticResource Text.Subtitle}" Text="{Binding RttText}" />
+                    <TextBlock Style="{StaticResource Text.Caption}" Text="ida e volta até o emissor" TextWrapping="Wrap" />
+                </StackPanel>
+            </Grid>
+        </StackPanel>
+    </ui:CardExpander>
+</UserControl>
