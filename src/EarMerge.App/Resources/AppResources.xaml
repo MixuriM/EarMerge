@@ -8,4 +8,5 @@
     <local:BoolToVisibilityConverter x:Key="BoolToCollapsed" Invert="True" />
     <local:NoticeKindToSeverityConverter x:Key="NoticeSeverityOf" />
     <local:MuteIconConverter x:Key="MuteIcon" />
+    <local:MuteLabelConverter x:Key="MuteLabel" />
 </ResourceDictionary>

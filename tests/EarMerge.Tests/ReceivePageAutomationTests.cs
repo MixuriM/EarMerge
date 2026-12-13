@@ -100,6 +100,23 @@ public class ReceivePageAutomationTests
     }
 
     [Fact]
+    public void Mudo_e_combos_mostram_o_icone_do_mockup()
+    {
+        Com((_, page) =>
+        {
+            var mudo = Descendants<ToggleButton>(page).Single(b => AutomationProperties.GetName(b) == "Silenciar");
+            Assert.Single(Descendants<Wpf.Ui.Controls.SymbolIcon>(mudo));
+
+            // Cada combo mostra o ícone do dispositivo (fone na saída, microfone no microfone) e o item tem o nome do dispositivo para a UI Automation.
+            foreach (var combo in Descendants<ComboBox>(page))
+            {
+                Assert.NotEmpty(Descendants<Wpf.Ui.Controls.SymbolIcon>(combo));
+                Assert.NotEmpty(combo.Items);
+            }
+        });
+    }
+
+    [Fact]
     public void Medidores_tem_nome_e_nenhuma_regiao_viva()
     {
         Com((_, page) =>

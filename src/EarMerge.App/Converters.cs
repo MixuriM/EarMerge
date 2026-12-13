@@ -36,6 +36,13 @@ public sealed class NoticeKindToSeverityConverter : IValueConverter
 }
 
 /// <summary>Ícone do botão de mudo: microfone cortado quando o botão oferece "Silenciar", microfone normal quando oferece "Reativar".</summary>
+public sealed class MuteLabelConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value is true ? "Reativar" : "Silenciar";
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => Binding.DoNothing;
+}
+
 public sealed class MuteIconConverter : IValueConverter
 {
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
