@@ -49,6 +49,10 @@ public sealed partial class ReceiveViewModel : ObservableObject
     private bool _applying;
     private bool _wasEmpty = true;
     private long _announcedAt;
+    private long _outputDownSince;
+
+    /// <summary>Segundos que a saída pode ficar sem tocar, com a recepção rodando, antes de aparecer o aviso de saída desconectada (escolha minha: a abertura leva cerca de meio segundo, e a de um fone Bluetooth pode levar mais).</summary>
+    public const double OutputGraceSeconds = 2;
     private readonly LevelSmoother _microphoneSmoother = new();
 
     public ReceiveViewModel(ReceiverSession session, SettingsService settings, LocalAddressProvider addresses, DeviceCatalog devices, Action<string> copy, Func<long>? clock = null, Action<string>? openUri = null)
@@ -506,8 +510,16 @@ public sealed partial class ReceiveViewModel : ObservableObject
         };
 
         var running = State == ReceiverState.Running && _session.Output is not null;
-        OutputStatusText = !running ? null : OutputPlaying ? (OutputDeviceName is null ? "Tocando" : $"Tocando em {OutputDeviceName}") : "Sem saída aberta";
-        (OutputNoticeTitle, OutputNoticeText) = running && !OutputPlaying
+
+        // A saída abre em outra thread (AudioOutput.Start só acorda a thread de abertura), então logo depois de Iniciar o estado ainda é "sem saída" por cerca de meio segundo. Mostrar o
+        // aviso vermelho nesse intervalo era a piscada relatada ao clicar em Iniciar recepção (13/12/2026): o aviso só aparece depois de OutputGrace sem tocar.
+        if (!running || OutputPlaying) _outputDownSince = 0;
+        else if (_outputDownSince == 0) _outputDownSince = _clock();
+        var opening = running && !OutputPlaying && (_clock() - _outputDownSince) / (double)Stopwatch.Frequency < OutputGraceSeconds;
+        var disconnected = running && !OutputPlaying && !opening;
+
+        OutputStatusText = !running ? null : OutputPlaying ? (OutputDeviceName is null ? "Tocando" : $"Tocando em {OutputDeviceName}") : opening ? "Abrindo a saída" : "Sem saída aberta";
+        (OutputNoticeTitle, OutputNoticeText) = disconnected
             ? ("Saída de áudio desconectada", "O EarMerge volta a tocar assim que ela for reconectada. Para usar outra saída, escolha-a na lista de saída de áudio.")
             : ((string?)null, (string?)null);
     }
