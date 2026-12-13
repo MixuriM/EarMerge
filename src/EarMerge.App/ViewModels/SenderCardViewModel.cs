@@ -146,7 +146,7 @@ public sealed partial class SenderCardViewModel : ObservableObject
         (LevelRmsUnit, LevelPeakUnit) = _smoother.Update(ToUnit(snapshot.Level.Rms), ToUnit(snapshot.Level.Peak), ticks, reduceMotion);
     }
 
-    private static readonly CultureInfo Culture = CreateCulture();
+    internal static readonly CultureInfo Culture = CreateCulture();
 
     // Milhar com espaço, como no mockup ("15 300"); decimal com vírgula.
     private static CultureInfo CreateCulture()
