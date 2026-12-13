@@ -85,6 +85,12 @@ Prints do Marcos no PC (Headset L80PRO, LG TV, Alto-falantes Realtek) depois do 
 - **"Outras redes".** Pergunta do Marcos: por que existe e a porta é de quê. Existe porque o PC pode estar em mais de uma rede e o emissor precisa do IP da rede em que ele está (ordem em `LocalAddresses.Order`, gateway primeiro, decisão da parte 2a). Neste PC as duas outras são adaptadores virtuais (VirtualBox "Ethernet 2" e Hyper-V "vEthernet (Default Switch)"), inúteis para um notebook. Não alterei a lista: esconder adaptador sem gateway esconderia também uma ligação direta por cabo entre os dois PCs. Decisão do Marcos em 13/12/2026: deixar como está.
 - **Alto contraste com as 4 paletas reais (R1m).** Prints de Aquáticos, Céu noturno, Deserto e Entardecer: aba "Receptor" com texto escuro legível sobre o destaque claro (Aquáticos, Céu noturno, Entardecer) e texto branco sobre marrom (Deserto), fundo e texto da janela de acordo com cada tema. Leitura minha a olho nos prints, não é resultado de um teste do roteiro R1m (itens do roteiro ainda sem registro). Nada alterado.
 
+### Cartão do emissor e leitura dos ícones no PC (13/12/2026, 01:45)
+
+- **IP e porta do emissor separados.** O cabeçalho do cartão mostrava "192.168.0.14:51715". Agora, com nome, a segunda e a terceira linha mostram "IP" e "Porta UDP" rotulados, como o endereço do PC. Duas linhas e não uma com traço porque a coluna do nome é estreita (as outras colunas têm largura fixa) e a porta saía cortada. Sem nome o título continua "IP:porta" e a segunda linha "Nome não informado". Conferido só nos PNGs de 720 e 1000 de largura.
+- **Microfone.** A lista de microfones usa a mesma regra dos ícones da saída (`IconPath` e, se não reconhecer, o formato físico). Vale o mesmo limite: o `IconPath` do microfone do L80PRO no PC não foi lido.
+- **Leitura do `IconPath` no PC.** O Marcos relatou que os ícones continuaram como antes. Não sei se o app do PC foi recompilado depois do PR #94. Para ver o que o Windows informa de cada dispositivo ativo (só leitura do registro, não grava nada) existe `scripts/ler-icones-audio.ps1`: `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\ler-icones-audio.ps1`. Testado neste notebook (NOTEBOOK-MARCOS). Não verificado no PC.
+
 ### Não verificado
 
 Lista de antes dos testes do Marcos. O que ele verificou em 11/12/2026 está no roteiro e nos achados, no fim deste arquivo.

@@ -2,6 +2,8 @@
 
 ## [Não lançado]
 
+Cartão do emissor com IP e Porta UDP rotulados em linhas separadas (13/12/2026) e `scripts/ler-icones-audio.ps1` para ler o `IconPath` dos dispositivos de áudio.
+
 Segundo reteste visual da parte 2b (13/12/2026): o ícone do dispositivo vem do `IconPath` que o Windows usa na janela Som (com o formato físico de reserva) e "Porta" virou "Porta UDP". Não verificado no L80PRO e na LG TV do PC.
 
 Reteste visual da parte 2b (13/12/2026, `docs/etapa-6-resultados.md`): botão Reativar legível, endereço do PC com IP e porta separados, ícone de cada dispositivo pelo tipo que o Windows informa (fone com microfone, fones, alto-falante, tela, microfone) e alto contraste com as cores do Windows em vez dos dicionários HC do WPF UI (testado só com paletas inventadas). Testes: 638 para 651.
