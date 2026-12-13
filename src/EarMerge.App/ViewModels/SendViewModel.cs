@@ -68,6 +68,7 @@ public sealed partial class SendViewModel : ObservableObject
     // Campos ----------------------------------------------------------------------------------------------------------
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowHowTo))]
     public partial string AddressText { get; set; } = "";
 
     [ObservableProperty]
@@ -117,7 +118,11 @@ public sealed partial class SendViewModel : ObservableObject
     // Botão ------------------------------------------------------------------------------------------------------------
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowHowTo))]
     public partial SenderSessionState State { get; private set; }
+
+    /// <summary>Cartão "Como conectar": só no estado vazio do mockup (envio parado, sem IP digitado).</summary>
+    public bool ShowHowTo => State is SenderSessionState.Stopped && AddressText.Trim().Length == 0;
 
     /// <summary>Enviando ou ainda abrindo a captura: o botão vira "Parar envio".</summary>
     public bool IsRunning => State is SenderSessionState.Running or SenderSessionState.Starting;
@@ -270,6 +275,14 @@ public sealed partial class SendViewModel : ObservableObject
 
     [ObservableProperty]
     public partial string? MicrophoneNoticeText { get; private set; }
+
+    /// <summary>A faixa do microfone oferece "Abrir configurações de som" (laço ou saída do cabo parada).</summary>
+    [ObservableProperty]
+    public partial bool NoticeOffersSound { get; private set; }
+
+    /// <summary>A faixa do microfone oferece "Abrir página da VB-Audio" (cabo ausente).</summary>
+    [ObservableProperty]
+    public partial bool NoticeOffersCablePage { get; private set; }
 
     [ObservableProperty]
     public partial bool CableInstalled { get; private set; }
@@ -488,6 +501,8 @@ public sealed partial class SendViewModel : ObservableObject
             _ when _cableMissingShown && !_cableFound => ("VB-Cable não instalado", "O retorno do microfone fica desligado até a instalação. O resto do app funciona normalmente."),
             _ => ((string?)null, (string?)null),
         };
+        NoticeOffersSound = state is SendMicrophoneState.Refused or SendMicrophoneState.OutputFailed;
+        NoticeOffersCablePage = MicrophoneNoticeTitle is not null && !NoticeOffersSound;
     }
 
     private void SyncNotices()
