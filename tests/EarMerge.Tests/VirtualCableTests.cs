@@ -163,4 +163,18 @@ public class VirtualCableTests
     [InlineData(99u, EndpointKind.Unknown)]
     public void Formato_fisico_do_Windows_vira_o_tipo_do_icone(uint formFactor, EndpointKind esperado) =>
         Assert.Equal(esperado, EndpointKinds.FromFormFactor(formFactor));
+
+    [Theory]
+    [InlineData("%windir%\\system32\\mmres.dll,-3010", EndpointKind.Speakers)]
+    [InlineData("%windir%\\system32\\mmres.dll,-3011", EndpointKind.Headphones)]
+    [InlineData("%windir%\\system32\\mmres.dll,-3015", EndpointKind.Headset)]
+    [InlineData("%windir%\\system32\\MMRES.DLL,-3014", EndpointKind.Microphone)]
+    [InlineData("%windir%\\system32\\mmres.dll,-3017", EndpointKind.Display)]
+    [InlineData("%windir%\\system32\\mmres.dll,-3012", EndpointKind.Unknown)] // não conferido: o chamador cai no formato físico
+    [InlineData("%windir%\\System32\\DriverStore\\x\\vbaudio_cable64_win10.sys,-100", EndpointKind.Unknown)]
+    [InlineData("mmres.dll,abc", EndpointKind.Unknown)]
+    [InlineData("", EndpointKind.Unknown)]
+    [InlineData(null, EndpointKind.Unknown)]
+    public void Icone_do_Windows_vira_o_tipo_do_icone(string? caminho, EndpointKind esperado) =>
+        Assert.Equal(esperado, EndpointKinds.FromIconPath(caminho));
 }
