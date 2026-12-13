@@ -6,6 +6,7 @@ namespace EarMerge.Tests;
 // Conferência visual da tela Receber (Etapa 6, parte 2b, ETAPA 6): monta cada estado do mockup com o ReceiveViewModel e os falsos da 2a e desenha a página em 720, 900 e 1000 de largura, nos temas
 // escuro e claro. Os PNG só são gravados se EARMERGE_RENDER_DIR estiver definida (fora do repositório, nunca no git); sem a variável o teste só confere que o layout monta sem exceção.
 // Nenhum áudio, nenhuma janela real e nenhum %APPDATA%.
+[Collection("Interface")] // um Application só e o tema é global: as classes de tela não rodam em paralelo
 public class ReceivePageRenderTests
 {
     private static readonly int[] Widths = [720, 900, 1000];
@@ -20,7 +21,7 @@ public class ReceivePageRenderTests
         return s;
     }
 
-    private static ReceiveScreen Ativo()
+    internal static ReceiveScreen Ativo()
     {
         var s = new ReceiveScreen();
         s.Start();

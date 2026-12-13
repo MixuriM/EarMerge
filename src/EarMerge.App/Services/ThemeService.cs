@@ -22,6 +22,7 @@ public sealed class ThemeService
     private Window? _watched;
     private AppTheme _choice = AppTheme.Dark;
     private Window? _window;
+    private readonly List<string> _highContrastKeys = [];
 
     public ThemeService() => ApplicationThemeManager.Changed += (theme, _) => ApplyAccentAndStateColors(theme);
 
@@ -42,15 +43,17 @@ public sealed class ThemeService
         if (_watched is not null) SystemThemeWatcher.UnWatch(_watched);
         _watched = null;
 
-        // Alto contraste: o Windows manda nas cores, qualquer que seja a escolha (R1m: com "Escuro" o app ficava com a paleta normal).
-        if (choice == AppTheme.Auto || SystemParameters.HighContrast)
+        if (SystemParameters.HighContrast)
+        {
+            // Alto contraste (R1m): o Windows manda nas cores, qualquer que seja a escolha. A base é o Claro ou o Escuro conforme a cor da janela do sistema, e as cores base
+            // são escritas por cima em ApplyAccentAndStateColors (ver HighContrastColors); os dicionários HC do WPF UI não são usados.
+            ApplicationThemeManager.Apply(SystemPalette.Current.IsDark ? ApplicationTheme.Dark : ApplicationTheme.Light, Backdrop, updateAccent: false);
+        }
+        else if (choice == AppTheme.Auto)
         {
             ApplicationThemeManager.ApplySystemTheme(updateAccent: false);
-            if (choice == AppTheme.Auto)
-            {
-                SystemThemeWatcher.Watch(window, Backdrop, updateAccents: false);
-                _watched = window;
-            }
+            SystemThemeWatcher.Watch(window, Backdrop, updateAccents: false);
+            _watched = window;
         }
         else
         {
@@ -62,11 +65,22 @@ public sealed class ThemeService
 
     private void ApplyAccentAndStateColors(ApplicationTheme theme)
     {
-        // Em alto contraste o Windows manda nas cores: não sobrescrever o destaque.
-        if (theme != ApplicationTheme.HighContrast)
-            ApplicationAccentColorManager.Apply(theme == ApplicationTheme.Light ? LightAccent : DarkAccent, theme);
+        var resources = Application.Current.Resources;
+        foreach (var key in _highContrastKeys) resources.Remove(key);
+        _highContrastKeys.Clear();
 
-        var merged = Application.Current.Resources.MergedDictionaries;
+        if (SystemParameters.HighContrast)
+        {
+            var palette = SystemPalette.Current;
+            ApplicationAccentColorManager.Apply(palette.Highlight, theme);
+            _highContrastKeys.AddRange(HighContrastColors.Apply(resources, palette));
+        }
+        else
+        {
+            ApplicationAccentColorManager.Apply(theme == ApplicationTheme.Light ? LightAccent : DarkAccent, theme);
+        }
+
+        var merged = resources.MergedDictionaries;
         if (_stateColors is not null) merged.Remove(_stateColors);
         var nome = theme == ApplicationTheme.Light ? "Light" : "Dark";
         _stateColors = new ResourceDictionary { Source = new Uri($"pack://application:,,,/EarMerge.App;component/Resources/StateColors.{nome}.xaml") };
