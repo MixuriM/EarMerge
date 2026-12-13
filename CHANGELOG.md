@@ -2,6 +2,8 @@
 
 ## [Não lançado]
 
+Ícone do dispositivo entende o `IconPath` por posição no `mmres.dll` (L80PRO do PC) e cartão do emissor em uma linha "IP | Porta" (13/12/2026).
+
 Cartão do emissor com IP e Porta UDP rotulados em linhas separadas (13/12/2026) e `scripts/ler-icones-audio.ps1` para ler o `IconPath` dos dispositivos de áudio.
 
 Segundo reteste visual da parte 2b (13/12/2026): o ícone do dispositivo vem do `IconPath` que o Windows usa na janela Som (com o formato físico de reserva) e "Porta" virou "Porta UDP". Não verificado no L80PRO e na LG TV do PC.
