@@ -150,4 +150,17 @@ public class VirtualCableTests
         Assert.EndsWith(".", VirtualCable.LoopMessage);
         Assert.DoesNotContain('\n', VirtualCable.LoopMessage);
     }
+
+    [Theory]
+    [InlineData(0u, EndpointKind.Unknown)] // rede
+    [InlineData(1u, EndpointKind.Speakers)]
+    [InlineData(2u, EndpointKind.Speakers)] // entrada de linha
+    [InlineData(3u, EndpointKind.Headphones)]
+    [InlineData(4u, EndpointKind.Microphone)]
+    [InlineData(5u, EndpointKind.Headset)]
+    [InlineData(9u, EndpointKind.Display)]
+    [InlineData(10u, EndpointKind.Unknown)]
+    [InlineData(99u, EndpointKind.Unknown)]
+    public void Formato_fisico_do_Windows_vira_o_tipo_do_icone(uint formFactor, EndpointKind esperado) =>
+        Assert.Equal(esperado, EndpointKinds.FromFormFactor(formFactor));
 }

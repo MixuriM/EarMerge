@@ -7,18 +7,43 @@ namespace EarMerge.Audio;
 /// <summary>Enumeração de dispositivos para a lógica do Core (VB-Cable, anti-laço). Só leitura: não muda dispositivo padrão, volume nem mudo.</summary>
 public static class AudioEndpoints
 {
-    /// <summary>Dispositivos ativos do fluxo (saídas ou entradas), com identificador e nome amigável.</summary>
+    /// <summary>Dispositivos ativos do fluxo (saídas ou entradas), com identificador, nome amigável, tipo e se é o padrão (saída: Multimedia; entrada: Console, como o app abre cada um).</summary>
     public static IReadOnlyList<AudioEndpoint> ListActive(DataFlow flow)
     {
+        string? defaultId;
+        try
+        {
+            defaultId = DefaultId(flow, flow == DataFlow.Render ? Role.Multimedia : Role.Console);
+        }
+        catch (COMException)
+        {
+            defaultId = null; // só o ícone do "padrão" fica genérico
+        }
+
         using var enumerator = new MMDeviceEnumerator();
         var list = new List<AudioEndpoint>();
         foreach (var device in enumerator.EnumerateAudioEndPoints(flow, DeviceState.Active))
         {
-            list.Add(new AudioEndpoint(device.ID, device.FriendlyName));
+            list.Add(new AudioEndpoint(device.ID, device.FriendlyName, KindOf(device), string.Equals(device.ID, defaultId, StringComparison.OrdinalIgnoreCase)));
             device.Dispose();
         }
 
         return list;
+    }
+
+    // O tipo só escolhe o ícone: qualquer falha de leitura vira Unknown, nunca derruba a lista.
+    private static EndpointKind KindOf(MMDevice device)
+    {
+        try
+        {
+            return device.Properties.Contains(PropertyKeys.PKEY_AudioEndpoint_FormFactor) && device.Properties[PropertyKeys.PKEY_AudioEndpoint_FormFactor].Value is uint formFactor
+                ? EndpointKinds.FromFormFactor(formFactor)
+                : EndpointKind.Unknown;
+        }
+        catch (COMException)
+        {
+            return EndpointKind.Unknown;
+        }
     }
 
     /// <summary>Identificador do dispositivo padrão do fluxo e do papel, ou nulo se o Windows não tem nenhum (elemento não encontrado). Outro erro sobe.</summary>

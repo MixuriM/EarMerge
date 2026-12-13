@@ -90,7 +90,7 @@ internal sealed class ReceiveScreen : IDisposable
         List<LocalInterface> network = [new("Wi-Fi", true, true, [IPAddress.Parse("192.168.0.14")])];
         if (twoNetworks) network.Add(new("Ethernet", true, false, [IPAddress.Parse("192.168.0.20")]));
         _addresses = new LocalAddressProvider(() => network, _ => new Nada());
-        _devices = new DeviceCatalog(() => [new("saida-1", "Headset (L80PRO)"), new("saida-2", "Alto-falantes (Realtek)")], () => [new("mic-1", "Microfone (L80PRO)")], _ => new Nada());
+        _devices = new DeviceCatalog(() => [new("saida-1", "Headset (L80PRO)", EndpointKind.Headset, true), new("saida-2", "Alto-falantes (Realtek)", EndpointKind.Speakers), new("saida-3", "LG TV (HDMI)", EndpointKind.Display)], () => [new("mic-1", "Microfone (L80PRO)", EndpointKind.Headset, true), new("mic-2", "Microfone (Realtek)", EndpointKind.Microphone)], _ => new Nada());
         Settings.Update(s => s with { OutputDeviceId = "saida-1", MicrophoneId = "mic-1" });
         Copied = [];
         Vm = new ReceiveViewModel(Session, Settings, _addresses, _devices, Copied.Add, () => _now);

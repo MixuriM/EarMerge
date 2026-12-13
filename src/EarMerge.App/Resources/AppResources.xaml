@@ -9,4 +9,5 @@
     <local:NoticeKindToSeverityConverter x:Key="NoticeSeverityOf" />
     <local:MuteIconConverter x:Key="MuteIcon" />
     <local:MuteLabelConverter x:Key="MuteLabel" />
+    <local:DeviceIconConverter x:Key="DeviceIcon" />
 </ResourceDictionary>
