@@ -489,7 +489,8 @@ public sealed partial class SendViewModel : ObservableObject
         {
             SendMicrophoneState.Disabled => "Microfone desativado",
             SendMicrophoneState.Transmitting => "Microfone transmitindo",
-            _ => "Aguardando o PC enviar o microfone",
+            SendMicrophoneState.Waiting => "Aguardando o PC enviar o microfone",
+            _ => "Retorno do microfone parado", // recusado, sem cabo ou saída parada: o motivo está na faixa logo abaixo (texto sem fonte no mockup)
         };
 
         (MicrophoneNoticeTitle, MicrophoneNoticeText) = state switch
