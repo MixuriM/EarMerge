@@ -1,0 +1,58 @@
+<UserControl x:Class="EarMerge.App.Controls.StatusLine"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:ctl="clr-namespace:EarMerge.App.Controls"
+             xmlns:vm="clr-namespace:EarMerge.App.ViewModels"
+             x:Name="Root" Focusable="False" IsTabStop="False">
+    <!-- Linha de estado (Etapa 6, parte 3a): ícone e texto na cor do estado. Cor nunca é a única pista (Etapa 5, parte 1). O texto é região viva educada. -->
+    <StackPanel Orientation="Horizontal">
+        <ui:SymbolIcon FontSize="18" VerticalAlignment="Center" Margin="0,0,8,0">
+            <ui:SymbolIcon.Style>
+                <Style TargetType="ui:SymbolIcon">
+                    <Setter Property="Symbol" Value="PlugDisconnected24" />
+                    <Setter Property="Foreground" Value="{DynamicResource StateDisconnectedBrush}" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Kind, ElementName=Root}" Value="{x:Static vm:StatusKind.Connecting}">
+                            <Setter Property="Symbol" Value="ArrowSync24" />
+                            <Setter Property="Foreground" Value="{DynamicResource StateConnectingBrush}" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Kind, ElementName=Root}" Value="{x:Static vm:StatusKind.Active}">
+                            <Setter Property="Symbol" Value="CheckmarkCircle24" />
+                            <Setter Property="Foreground" Value="{DynamicResource StateActiveBrush}" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Kind, ElementName=Root}" Value="{x:Static vm:StatusKind.Error}">
+                            <Setter Property="Symbol" Value="ErrorCircle24" />
+                            <Setter Property="Foreground" Value="{DynamicResource StateErrorBrush}" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Kind, ElementName=Root}" Value="{x:Static vm:StatusKind.Warning}">
+                            <Setter Property="Symbol" Value="Warning24" />
+                            <Setter Property="Foreground" Value="{DynamicResource StateWarningBrush}" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </ui:SymbolIcon.Style>
+        </ui:SymbolIcon>
+        <TextBlock VerticalAlignment="Center" Text="{Binding Text, ElementName=Root}" ctl:Live.Setting="Polite">
+            <TextBlock.Style>
+                <Style TargetType="TextBlock" BasedOn="{StaticResource Text.BodyStrong}">
+                    <Setter Property="Foreground" Value="{DynamicResource StateDisconnectedBrush}" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Kind, ElementName=Root}" Value="{x:Static vm:StatusKind.Connecting}">
+                            <Setter Property="Foreground" Value="{DynamicResource StateConnectingBrush}" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Kind, ElementName=Root}" Value="{x:Static vm:StatusKind.Active}">
+                            <Setter Property="Foreground" Value="{DynamicResource StateActiveBrush}" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Kind, ElementName=Root}" Value="{x:Static vm:StatusKind.Error}">
+                            <Setter Property="Foreground" Value="{DynamicResource StateErrorBrush}" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Kind, ElementName=Root}" Value="{x:Static vm:StatusKind.Warning}">
+                            <Setter Property="Foreground" Value="{DynamicResource StateWarningBrush}" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </TextBlock.Style>
+        </TextBlock>
+    </StackPanel>
+</UserControl>

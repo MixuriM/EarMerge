@@ -13,6 +13,7 @@ public partial class App : Application
 {
     private SingleInstance? _instance;
     private ServiceProvider? _services;
+    private SenderSession? _sender;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -34,7 +35,7 @@ public partial class App : Application
         if (!WindowsVersionCheck.IsSupported(windows))
             notices.Add($"Este Windows ({windows}) é mais antigo que o mínimo do EarMerge: Windows 10 build {WindowsVersionCheck.MinWindows10Build} ou superior, ou Windows 11. O app tenta abrir mesmo assim, sem garantia.");
 
-        // Parte 2a: o receptor (sessão, configurações, endereços, dispositivos e o ReceiveViewModel). O lado Emissor entra na parte 3.
+        // Parte 2a: o receptor (sessão, configurações, endereços, dispositivos e o ReceiveViewModel). Parte 3a: o emissor (SenderSession e SendViewModel).
         _services = new ServiceCollection()
             .AddSingleton<ISettingsStore>(store)
             .AddSingleton(loaded.Settings)
@@ -55,16 +56,38 @@ public partial class App : Application
                 sp.GetRequiredService<DeviceCatalog>(),
                 CopyToClipboard,
                 openUri: OpenUri))
+            .AddSingleton(_ => new SenderSession(SenderAdapters.Real()))
+            .AddSingleton(sp => new SendViewModel(
+                sp.GetRequiredService<SenderSession>(),
+                sp.GetRequiredService<SettingsService>(),
+                sp.GetRequiredService<DeviceCatalog>(),
+                OpenUri,
+                AskInstallCable))
             .AddSingleton<ThemeService>()
             .AddSingleton(sp => new ShellViewModel(sp.GetRequiredService<AppSettings>().Role, notices))
             .AddSingleton<MainWindow>()
             .BuildServiceProvider();
+
+        // D2 da parte 3a: o mudo que um app morto à força deixou volta antes de qualquer coisa, e as saídas do app (exceção, fim de sessão, saída do processo) o devolvem também.
+        _sender = _services.GetRequiredService<SenderSession>();
+        var unrestored = _sender.RestorePendingOnStartup();
+        if (unrestored > 0)
+            notices.Add("O som deste notebook pode continuar mudo: um envio anterior não terminou direito e o EarMerge não conseguiu devolver o som. Tire o mudo da saída na janela Som do Windows.");
+        DispatcherUnhandledException += (_, _) => _sender.EmergencyRestore();
+        AppDomain.CurrentDomain.UnhandledException += (_, _) => _sender.EmergencyRestore();
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => _sender.EmergencyRestore();
+        SessionEnding += (_, _) => _sender.EmergencyRestore();
 
         var window = _services.GetRequiredService<MainWindow>();
         _services.GetRequiredService<ThemeService>().Apply(loaded.Settings.Theme, window);
         _instance.WhenAnotherStarts(() => Dispatcher.BeginInvoke(window.BringToFront));
         window.Show();
     }
+
+    // Diálogo do VB-Cable (D9): só a página oficial é aberta, e só se o usuário pedir. "Agora não" é o botão seguro (foco inicial, Enter e Esc).
+    private static Task<bool> AskInstallCable() => Task.FromResult(Views.ConfirmDialog.ShowChoice(Current.MainWindow, "Instalar o VB-Cable?",
+        "O retorno do microfone precisa do VB-Cable, um driver gratuito da VB-Audio. O EarMerge só abre a página oficial: a instalação é sua e pede administrador.",
+        "Abrir página da VB-Audio", "Agora não"));
 
     // A área de transferência pode estar presa por outro programa (CLIPBRD_E_CANT_OPEN): copiar falha em silêncio, o endereço continua na tela.
     private static void CopyToClipboard(string text)
@@ -92,6 +115,7 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        _sender?.EmergencyRestore(); // primeiro: o som volta mesmo que o descarte seguinte demore
         _services?.Dispose();
         _instance?.Dispose();
         base.OnExit(e);

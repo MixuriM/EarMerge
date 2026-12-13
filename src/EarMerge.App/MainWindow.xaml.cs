@@ -17,17 +17,23 @@ public partial class MainWindow : FluentWindow
     private readonly ThemeService _theme;
     private readonly MotionWatcher _motion;
     private readonly ReceiveViewModel _receive;
+    private readonly SendViewModel _send;
+    private readonly SenderSession _sender;
+    private bool _exitConfirmed;
 
-    public MainWindow(ShellViewModel viewModel, ReceiveViewModel receive, ThemeService theme)
+    public MainWindow(ShellViewModel viewModel, ReceiveViewModel receive, SendViewModel send, SenderSession sender, ThemeService theme)
     {
         _theme = theme;
         _receive = receive;
+        _send = send;
+        _sender = sender;
         WindowBackdropType = theme.Backdrop;
 
         DataContext = viewModel;
         InitializeComponent();
         ReceiveView.DataContext = receive;
         ReceiveView.OpenSettingsCommand = viewModel.OpenSettingsCommand; // "Trocar a porta" abre Configurações (D6)
+        SendView.DataContext = send;
 
         // "Reduzir movimento" do Windows (D8): vale sem reiniciar o app. Os modelos de controle leem Motion.IsReduced e os medidores o ReduceMotion do view model.
         _motion = new MotionWatcher(ApplyMotion);
@@ -43,6 +49,24 @@ public partial class MainWindow : FluentWindow
             Microsoft.Win32.SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
             _motion.Dispose();
         };
+    }
+
+    // Fechar com o envio ativo (D9 da parte 3a): pergunta antes. "Continuar enviando" (foco inicial, Enter e Esc) não muda nada; "Sair e devolver o som" para o envio, devolve o mudo e fecha.
+    // Logoff e desligamento não passam por aqui (o WPF não levanta Closing): o App devolve o mudo em SessionEnding.
+    protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+    {
+        base.OnClosing(e);
+        if (_exitConfirmed || _sender.State is not (SenderSessionState.Running or SenderSessionState.Starting)) return;
+
+        e.Cancel = true;
+        var leave = Views.ConfirmDialog.ShowChoice(this, "Sair do EarMerge?",
+            "O envio está ativo. Ao sair, o EarMerge para de enviar e devolve o som deste notebook (tira o mudo).",
+            "Sair e devolver o som", "Continuar enviando");
+        if (!leave) return;
+
+        _sender.Stop();
+        _exitConfirmed = true;
+        Dispatcher.BeginInvoke(Close);
     }
 
     /// <summary>Traz a janela para a frente, mesmo minimizada.</summary>
@@ -76,6 +100,7 @@ public partial class MainWindow : FluentWindow
     {
         Motion.SetIsReduced(this, reduced);
         _receive.ReduceMotion = reduced;
+        _send.ReduceMotion = reduced;
     }
 
     // Trocar de tema de contraste (Aquáticos para Deserto, por exemplo) não muda o HighContrast, mas muda as cores do sistema: refaz as cores. O evento vem de outra thread.
