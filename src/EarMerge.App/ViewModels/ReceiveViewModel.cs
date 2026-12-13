@@ -306,12 +306,20 @@ public sealed partial class ReceiveViewModel : ObservableObject
 
     private static void Fill(ObservableCollection<DeviceChoice> target, IReadOnlyList<AudioEndpoint> found, string? savedId, Action<DeviceChoice> select)
     {
-        target.Clear();
-        target.Add(new DeviceChoice(null, DefaultDeviceName, Kind: found.FirstOrDefault(d => d.IsDefault).Kind));
-        foreach (var device in found) target.Add(new DeviceChoice(device.Id, device.Name, Kind: device.Kind));
+        var wanted = new List<DeviceChoice> { new(null, DefaultDeviceName, Kind: found.FirstOrDefault(d => d.IsDefault).Kind) };
+        foreach (var device in found) wanted.Add(new DeviceChoice(device.Id, device.Name, Kind: device.Kind));
 
         // Dispositivo salvo que não está mais ativo: a escolha continua visível, marcada, em vez de parecer "padrão" enquanto a sessão tenta o dispositivo antigo.
-        if (savedId is not null && target.All(c => c.Id != savedId)) target.Add(new DeviceChoice(savedId, UnavailableDeviceName, Available: false));
+        if (savedId is not null && wanted.All(c => c.Id != savedId)) wanted.Add(new DeviceChoice(savedId, UnavailableDeviceName, Available: false));
+
+        // Lista igual à que já está na tela: não mexe. Abrir a saída e o microfone ao iniciar a recepção faz o Windows avisar de dispositivos, e refazer a lista (Clear) esvazia
+        // a caixa por um quadro, que aparece como uma piscada.
+        if (!target.SequenceEqual(wanted))
+        {
+            target.Clear();
+            foreach (var choice in wanted) target.Add(choice);
+        }
+
         select(target.First(c => c.Id == savedId));
     }
 

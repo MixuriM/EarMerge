@@ -236,6 +236,23 @@ public class ReceiveViewModelTests : IDisposable
     }
 
     [Fact]
+    public void Aviso_de_dispositivo_sem_mudanca_nao_refaz_as_listas()
+    {
+        // Ao iniciar a recepção o Windows avisa de dispositivos; refazer a lista esvazia a caixa por um quadro (a piscada relatada pelo Marcos em 13/12/2026).
+        var vm = Novo();
+        var mudancas = 0;
+        vm.Outputs.CollectionChanged += (_, _) => mudancas++;
+        vm.Microphones.CollectionChanged += (_, _) => mudancas++;
+        var escolhida = vm.SelectedOutput;
+
+        _avisoDispositivos!();
+        vm.Refresh();
+
+        Assert.Equal(0, mudancas);
+        Assert.Same(escolhida, vm.SelectedOutput);
+    }
+
+    [Fact]
     public void Dispositivo_salvo_que_sumiu_continua_selecionado_e_marcado_como_indisponivel()
     {
         _rig.Settings.Update(s => s with { OutputDeviceId = "saida-2" });
