@@ -36,9 +36,11 @@ public partial class MainWindow : FluentWindow
         Activated += (_, _) => ApplyMotion(_motion.IsReduced);
 
         SystemParameters.StaticPropertyChanged += OnSystemParameterChanged;
+        Microsoft.Win32.SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
         Closed += (_, _) =>
         {
             SystemParameters.StaticPropertyChanged -= OnSystemParameterChanged;
+            Microsoft.Win32.SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
             _motion.Dispose();
         };
     }
@@ -74,6 +76,16 @@ public partial class MainWindow : FluentWindow
     {
         Motion.SetIsReduced(this, reduced);
         _receive.ReduceMotion = reduced;
+    }
+
+    // Trocar de tema de contraste (Aquáticos para Deserto, por exemplo) não muda o HighContrast, mas muda as cores do sistema: refaz as cores. O evento vem de outra thread.
+    private void OnUserPreferenceChanged(object? sender, Microsoft.Win32.UserPreferenceChangedEventArgs e)
+    {
+        if (e.Category is Microsoft.Win32.UserPreferenceCategory.Color or Microsoft.Win32.UserPreferenceCategory.General)
+            Dispatcher.BeginInvoke(() =>
+            {
+                if (SystemParameters.HighContrast) _theme.Reapply();
+            });
     }
 
     // Alto contraste ligado ou desligado com o app aberto: refaz o tema e o fundo (e o quadro da janela) sem Mica.
