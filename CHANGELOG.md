@@ -2,6 +2,8 @@
 
 ## [Não lançado]
 
+Correções dos testes reais R1 da parte 2b (13/12/2026, `docs/etapa-6-resultados.md`): ícones de fone, microfone e microfone cortado nos combos e no botão Silenciar, como no mockup (A1); tema do sistema em alto contraste mesmo com o tema Escuro ou Claro escolhido (A5, não verificado); a opção de animações do Windows é relida ao voltar o foco e na mudança do parâmetro (A3, não verificado). Testes: 637 para 638.
+
 Etapa 6, parte 2b (tela Receber, 11 e 12/12/2026, `docs/etapa-6-resultados.md`): a `ReceivePage` ganha o desenho inteiro, ligado ao `ReceiveViewModel` e ao `SenderCardViewModel`: botão de iniciar e parar, faixas de aviso (porta em uso com "Trocar a porta", silêncio, saída, microfone), endereço com Copiar, saída e microfone com medidor, lista de emissores com cartão que expande, estado vazio e modo estreito. Sem pacote novo e sem mudança no Core. Só smoke local, sem áudio aberto: o roteiro R1 (cofre, seção 6G) é do Marcos.
 
 ### Adicionado (parte 2b)
