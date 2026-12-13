@@ -56,7 +56,7 @@ public partial class App : Application
                 sp.GetRequiredService<DeviceCatalog>(),
                 CopyToClipboard,
                 openUri: OpenUri))
-            .AddSingleton(_ => new SenderSession(SenderAdapters.Real()))
+            .AddSingleton(_ => new SenderSession(SenderAdapters.Real(), action => Dispatcher.BeginInvoke(action)))
             .AddSingleton(sp => new SendViewModel(
                 sp.GetRequiredService<SenderSession>(),
                 sp.GetRequiredService<SettingsService>(),
@@ -76,7 +76,7 @@ public partial class App : Application
         DispatcherUnhandledException += (_, _) => _sender.EmergencyRestore();
         AppDomain.CurrentDomain.UnhandledException += (_, _) => _sender.EmergencyRestore();
         AppDomain.CurrentDomain.ProcessExit += (_, _) => _sender.EmergencyRestore();
-        SessionEnding += (_, _) => _sender.EmergencyRestore();
+        SessionEnding += (_, _) => _sender.Stop(); // na thread da interface: para tudo e devolve o mudo, e a sessão não fica 'rodando' sem guarda se o fim de sessão for cancelado
 
         var window = _services.GetRequiredService<MainWindow>();
         _services.GetRequiredService<ThemeService>().Apply(loaded.Settings.Theme, window);

@@ -111,6 +111,9 @@ internal sealed class SenderRig : IDisposable
     public TaskCompletionSource? CaptureGate { get; set; }
     public SenderSession Session { get; }
 
+    /// <summary>Ações que a sessão pediu para rodar na thread da interface (a captura que cai); os testes as rodam quando querem.</summary>
+    public List<Action> Posted { get; } = [];
+
     public SenderRig()
     {
         Devices = new FakeMuteDevices(Log);
@@ -136,7 +139,7 @@ internal sealed class SenderRig : IDisposable
                 var playback = new FakePlayback(Log) { FailStart = FailPlaybackStart };
                 Playbacks.Add(playback);
                 return playback;
-            }));
+            }), Posted.Add);
     }
 
     public static IPAddress Loopback { get; } = IPAddress.Loopback;

@@ -234,6 +234,20 @@ public class SenderSessionTests
     }
 
     [Fact]
+    public async Task Captura_que_cai_pede_o_Poll_na_interface_para_o_mudo_voltar_com_a_tela_fora_de_vista()
+    {
+        using var rig = await Running();
+
+        rig.Captures[0].Fail(new InvalidOperationException("fone saiu (falso)"));
+        var pedido = Assert.Single(rig.Posted); // sem a página Enviar visível ninguém mais chamaria o Poll
+        pedido();
+
+        Assert.Equal(SenderSessionState.Error, rig.Session.State);
+        Assert.False(rig.Devices.Muted["fone"]);
+        Assert.Contains(rig.Session.Log, l => l.Contains("CaptureStopped"));
+    }
+
+    [Fact]
     public async Task Parar_a_pedido_nao_parece_captura_que_caiu()
     {
         using var rig = await Running();

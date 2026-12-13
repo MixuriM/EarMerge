@@ -441,7 +441,7 @@ Continua não verificado: chegada da voz do microfone no notebook (A2); alto con
 
 - Core: `SenderConnection` (função pura: conectado, tentando, sem resposta, pela regra de 5 pings sem eco da Etapa 3).
 - App: `SenderSession` (espelha o `SenderTest`), `SenderPipeline` (captura para pacote, nível e silêncio), adaptadores reais (`SenderAdapters`), `SendViewModel`, `SendPage`, `StatusLine`, `ConfirmDialog`, `NoticeBanner` com o modo estreito e a ligação em `App` e `MainWindow`.
-- Testes: 668 para 769 (sessão com falsos, conexão, view model, acessibilidade, render dos estados).
+- Testes: 668 para 772 (sessão com falsos, conexão, view model, acessibilidade, render dos estados).
 
 ### Como o mudo é restaurado em cada caminho
 
@@ -493,10 +493,16 @@ Continua não verificado: chegada da voz do microfone no notebook (A2); alto con
 ### Verificação (13/12/2026)
 
 - `dotnet build EarMerge.sln -c Release`: 0 avisos, 0 erros.
-- `dotnet test EarMerge.sln -c Release`: 769 testes, 0 falhas.
+- `dotnet test EarMerge.sln -c Release`: 772 testes, 0 falhas.
 - Imagens renderizadas dos 11 estados, em escuro e claro, em 720, 900 e 1000 (fora do repositório, em `%TEMP%\earmerge-render`), comparadas a olho com os PNG da Etapa 5. Diferenças: faixas do modo estreito ajustadas (texto na largura toda e botões embaixo); medidor sem dBFS; Windows 10 não renderizado.
 - Smoke do app real sem áudio, por UI Automation: no Emissor aparecem "Iniciar envio" (desabilitado sem IP), IP, Porta e "Ativar microfone" (desabilitado); no Receptor e em Configurações o texto da Enviar não aparece; a segunda execução encerra com a primeira viva; nenhum processo meu ficou vivo.
 - Revisão de acessibilidade (nomes, regiões vivas, foco do diálogo, ordem de tabulação, cor com ícone e texto): sem defeito novo; o que depende de leitor de tela real fica no S1l.
+
+### Revisão (13/12/2026) e o que mudou por ela
+
+- Corrigido: a captura que cai com a tela Enviar fora de vista (minimizada, outro papel, Configurações) só seria percebida ao voltar à tela, deixando o mudo preso; a sessão agora agenda o `Poll` na thread da interface (`post`). Fim de sessão do Windows agora chama `Stop()` (não só devolve o mudo), para a sessão não ficar "rodando" sem guarda se o fim for cancelado.
+- Corrigido: "Parar envio" ficava desabilitado enquanto a captura abria (comando assíncrono sem concorrência); falha ao ativar o retorno do microfone não mostrava nada; `MuteEngaged` falso é falha da guarda (saída já muda conta como verdadeiro) e agora vira faixa "Não consegui silenciar a saída deste notebook"; erro e falha de descarte vão para o `Log`; o IP lembrado só é gravado se for o destino dos campos.
+- Risco que fica, sem correção: trocar para o papel Receptor com o envio ativo esconde a tela mas o envio e o mudo continuam (o mockup não define; mudar pede decisão do Marcos); falha do observador da saída padrão ao silenciar o novo dispositivo só vai para o `Log` (`OutputMuteGuard.OnDefaultChanged` não devolve resultado); fechar com mudo não devolvido só avisa na abertura seguinte.
 
 ### Não verificado
 
