@@ -88,11 +88,13 @@
         </Grid>
 
         <Grid Grid.Row="2">
-            <!-- O Visibility fica no Grid e não na página: a página tem DataContext próprio (ReceiveViewModel) e o binding de Page procuraria nele. -->
+            <!-- O Visibility fica no Grid e não na página: a página tem DataContext próprio (ReceiveViewModel ou SendViewModel) e o binding de Page procuraria nele. -->
             <Grid Visibility="{Binding Page, Converter={StaticResource EnumEquals}, ConverterParameter=Receive}">
                 <views:ReceivePage x:Name="ReceiveView" />
             </Grid>
-            <views:SendPage x:Name="SendView" Visibility="{Binding Page, Converter={StaticResource EnumEquals}, ConverterParameter=Send}" />
+            <Grid Visibility="{Binding Page, Converter={StaticResource EnumEquals}, ConverterParameter=Send}">
+                <views:SendPage x:Name="SendView" />
+            </Grid>
             <views:SettingsPage Visibility="{Binding Page, Converter={StaticResource EnumEquals}, ConverterParameter=Settings}" />
         </Grid>
         </Grid>
