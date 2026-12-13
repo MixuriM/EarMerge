@@ -30,8 +30,17 @@ public sealed partial class SenderCardViewModel : ObservableObject
 
     public string DisplayName => Name ?? Address;
 
+    /// <summary>Só o IP de origem (sem a porta), para mostrar IP e porta separados na segunda linha do cabeçalho.</summary>
+    public string Ip => Address[..Address.LastIndexOf(':')];
+
+    /// <summary>Porta UDP de origem do emissor.</summary>
+    public int Port => Key.Port;
+
+    /// <summary>Com nome, a segunda linha mostra IP e porta; sem nome, o título já é o endereço e a segunda linha avisa que falta o nome.</summary>
+    public bool HasName => Name is not null;
+
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(DisplayName), nameof(SecondaryName), nameof(MicrophoneSwitchName))]
+    [NotifyPropertyChangedFor(nameof(DisplayName), nameof(SecondaryName), nameof(HasName), nameof(MicrophoneSwitchName))]
     public partial string? Name { get; private set; }
 
     [ObservableProperty]

@@ -166,7 +166,19 @@
 
                 <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
                     <TextBlock Style="{StaticResource Text.BodyStrong}" Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" ToolTip="{Binding DisplayName}" />
-                    <TextBlock Style="{StaticResource Text.Caption}" Text="{Binding SecondaryName}" TextTrimming="CharacterEllipsis" />
+                    <!-- Como o endereço do PC, com IP e porta separados e rotulados. A coluna do nome é estreita (as outras são fixas), então são duas linhas em vez de uma com traço. Sem nome o título já é "IP:porta". -->
+                    <TextBlock Style="{StaticResource Text.Caption}" Text="Nome não informado" TextTrimming="CharacterEllipsis"
+                               Visibility="{Binding HasName, Converter={StaticResource BoolToCollapsed}}" />
+                    <StackPanel Visibility="{Binding HasName, Converter={StaticResource BoolToVisible}}" AutomationProperties.Name="{Binding SecondaryName}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Text.Caption}" Text="IP" Width="64" />
+                            <TextBlock Style="{StaticResource Text.Caption}" Text="{Binding Ip}" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Text.Caption}" Text="Porta UDP" Width="64" />
+                            <TextBlock Style="{StaticResource Text.Caption}" Text="{Binding Port}" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                        </StackPanel>
+                    </StackPanel>
                 </StackPanel>
 
                 <!-- Estado: ícone, cor e texto (cor nunca é a única pista). Região viva educada: o leitor anuncia a mudança. -->

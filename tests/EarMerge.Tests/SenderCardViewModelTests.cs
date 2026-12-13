@@ -55,6 +55,9 @@ public class SenderCardViewModelTests
         var card = Cartao(Snapshot());
 
         Assert.Equal("192.168.0.14:50412", card.SecondaryName);
+        Assert.True(card.HasName);
+        Assert.Equal("192.168.0.14", card.Ip);
+        Assert.Equal(50412, card.Port);
     }
 
     [Fact]
