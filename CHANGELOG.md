@@ -2,6 +2,8 @@
 
 ## [Não lançado]
 
+Aviso de saída desconectada só depois de 2 s sem tocar (era a piscada ao iniciar a recepção) e teste de estresse do jitter buffer sem exigir tempo (13/12/2026).
+
 Diagnóstico opcional `EARMERGE_DIAG=1` da tremida ao iniciar a recepção (`UiTrace`), 13/12/2026.
 
 Listas de saída e microfone não são refeitas quando o aviso de dispositivo não muda nada (hipótese para a piscada ao iniciar a recepção, não verificada), 13/12/2026.
