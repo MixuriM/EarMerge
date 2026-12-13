@@ -58,6 +58,7 @@ public class SenderCardViewModelTests
         Assert.True(card.HasName);
         Assert.Equal("192.168.0.14", card.Ip);
         Assert.Equal(50412, card.Port);
+        Assert.Equal("IP 192.168.0.14, Porta UDP 50412", card.AddressDescription);
     }
 
     [Fact]

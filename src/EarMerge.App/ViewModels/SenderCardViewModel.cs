@@ -33,6 +33,9 @@ public sealed partial class SenderCardViewModel : ObservableObject
     /// <summary>Só o IP de origem (sem a porta), para mostrar IP e porta separados na segunda linha do cabeçalho.</summary>
     public string Ip => Address[..Address.LastIndexOf(':')];
 
+    /// <summary>Texto completo para a dica e o leitor de tela (a linha do cartão leva só "Porta" por falta de espaço).</summary>
+    public string AddressDescription => $"IP {Ip}, Porta UDP {Port}";
+
     /// <summary>Porta UDP de origem do emissor.</summary>
     public int Port => Key.Port;
 
