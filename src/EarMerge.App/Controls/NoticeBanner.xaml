@@ -26,6 +26,10 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
             <ui:SymbolIcon Grid.Column="0" FontSize="20" VerticalAlignment="Top" Margin="0,0,12,0">
                 <ui:SymbolIcon.Style>
                     <Style TargetType="ui:SymbolIcon">
@@ -49,7 +53,25 @@
                            ctl:Live.Setting="{Binding LiveSetting, ElementName=Root}" />
                 <TextBlock Style="{StaticResource Text.Body}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{Binding Message, ElementName=Root}" TextWrapping="Wrap" />
             </StackPanel>
-            <ContentPresenter Grid.Column="2" Margin="16,0,0,0" VerticalAlignment="Center" Content="{Binding Actions, ElementName=Root}" />
+            <!-- Modo estreito (abaixo de 900): o texto ocupa a largura toda e os botões vão para baixo dele, lado a lado (mockup 720). -->
+            <ContentPresenter Content="{Binding Actions, ElementName=Root}">
+                <ContentPresenter.Style>
+                    <Style TargetType="ContentPresenter">
+                        <!-- Valores no estilo e não locais: um valor local ganharia do gatilho do modo estreito. -->
+                        <Setter Property="Grid.Column" Value="2" />
+                        <Setter Property="Margin" Value="16,0,0,0" />
+                        <Setter Property="VerticalAlignment" Value="Center" />
+                        <Style.Triggers>
+                            <Trigger Property="ctl:Layout.IsNarrow" Value="True">
+                                <Setter Property="Grid.Row" Value="1" />
+                                <Setter Property="Grid.Column" Value="1" />
+                                <Setter Property="Margin" Value="0,12,0,0" />
+                                <Setter Property="HorizontalAlignment" Value="Left" />
+                            </Trigger>
+                        </Style.Triggers>
+                    </Style>
+                </ContentPresenter.Style>
+            </ContentPresenter>
         </Grid>
     </Border>
 </UserControl>

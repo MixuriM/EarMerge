@@ -32,6 +32,12 @@ public partial class SendPage : UserControl
             _timer.Stop();
         };
         IsVisibleChanged += (_, _) => UpdateTimer();
+        SizeChanged += (_, e) =>
+        {
+            // Mesmos limites da tela Receber: abaixo de 900 as faixas empilham o texto e os botões.
+            Controls.Layout.SetIsCompact(this, e.NewSize.Width < Controls.Layout.CompactBelow);
+            Controls.Layout.SetIsNarrow(this, e.NewSize.Width < Controls.Layout.NarrowBelow);
+        };
     }
 
     /// <summary>O temporizador está rodando (para os testes).</summary>

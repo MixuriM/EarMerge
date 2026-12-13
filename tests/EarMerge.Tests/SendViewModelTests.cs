@@ -456,6 +456,7 @@ public class SendViewModelTests
         s.Vm.Refresh();
 
         Assert.Equal(SendMicrophoneState.Refused, s.Vm.Microphone);
+        Assert.Equal("Retorno do microfone parado", s.Vm.MicrophoneStatusText);
         Assert.Equal("Retorno do microfone recusado", s.Vm.MicrophoneNoticeTitle);
         Assert.Contains("padrão de comunicação", s.Vm.MicrophoneNoticeText);
         Assert.Contains("ative o microfone de novo", s.Vm.MicrophoneNoticeText);
