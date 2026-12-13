@@ -33,7 +33,7 @@ internal static class Ui
             dispatcher = Dispatcher.CurrentDispatcher;
             // Não usa o EarMerge.App.App: o Application posta o OnStartup dele no Dispatcher, e isso abriria a janela real, leria o settings.json e montaria o áudio.
             // Em vez disso, um Application vazio com os mesmos recursos do App.xaml (Tokens, Controls e AppResources, na mesma ordem do App.xaml).
-            var app = new Application();
+            var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown }; // fechar a última janela de um teste (diálogo) não pode encerrar o Application dos outros
             app.Resources.MergedDictionaries.Add(new ThemesDictionary { Theme = ApplicationTheme.Dark });
             app.Resources.MergedDictionaries.Add(new ControlsDictionary());
             foreach (var nome in new[] { "Tokens", "Controls", "AppResources" })
