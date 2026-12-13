@@ -76,6 +76,15 @@ Prints do Marcos de 13/12/2026 (00:57 a 00:59 e a janela com "Reativar"), depois
 - Os testes de tela (`HighContrastTests`, `ReceivePageAutomationTests` e `ReceivePageRenderTests`) entraram na coleção xUnit "Interface": um deles falhou uma vez porque outro mudava o tema global no meio, já que usam um `Application` só.
 - Testes: 638 para 651.
 
+### Segundo reteste visual (13/12/2026, 01:25 a 01:30)
+
+Prints do Marcos no PC (Headset L80PRO, LG TV, Alto-falantes Realtek) depois do PR #93.
+
+- **Ícones ainda diferentes.** Na lista de saídas o Headset (L80PRO) saiu com ícone de alto-falante, e a janela Som do Windows mostra fone com microfone. Causa: o formato físico (`PKEY_AudioEndpoint_FormFactor`) que o driver informa não é o que o Windows desenha. O Windows desenha o ícone da propriedade `IconPath` do dispositivo (`%windir%\system32\mmres.dll,-NNNN`). Agora `AudioEndpoints` lê primeiro o `IconPath` (`EndpointKinds.FromIconPath`) e, se não reconhecer, o formato físico. Números do `mmres.dll` conferidos a olho nos ícones extraídos neste notebook (NOTEBOOK-MARCOS): 3010, 3019 e 3030 alto-falante, 3011 fones, 3014 e 3021 microfone, 3015 fone com microfone, 3017 tela. Os outros (3012 RCA, 3013 digital, 3016 monofone, 3018 placa, 3020 grupo de microfones) não entram: caem no formato físico. Neste notebook a leitura crua do `IconPath` foi conferida (Realtek 3010, grupo de microfones 3020, CABLE com ícone do próprio driver). **Não verificado:** o `IconPath` real do L80PRO e da LG TV, que só existem no PC. Se o L80PRO usar um ícone do driver dele e não o 3015, ele continua como alto-falante; nesse caso o Marcos precisa me passar o valor da propriedade `{259abffc-50a7-47ce-af08-68c9a7d73366},12` do dispositivo (chave `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\MMDevices\Audio\Render\<id>\Properties`, só leitura). Trocar o ícone nas Configurações foi anotado no cofre (Etapa 6, tarefa 6.4), não implementado.
+- **"Porta" virou "Porta UDP"**, no endereço principal e nas outras redes (pedido do Marcos).
+- **"Outras redes".** Pergunta do Marcos: por que existe e a porta é de quê. Existe porque o PC pode estar em mais de uma rede e o emissor precisa do IP da rede em que ele está (ordem em `LocalAddresses.Order`, gateway primeiro, decisão da parte 2a). Neste PC as duas outras são adaptadores virtuais (VirtualBox "Ethernet 2" e Hyper-V "vEthernet (Default Switch)"), inúteis para um notebook. Não alterei a lista: esconder adaptador sem gateway esconderia também uma ligação direta por cabo entre os dois PCs. Decisão do Marcos pendente.
+- **Alto contraste com as 4 paletas reais (R1m).** Prints de Aquáticos, Céu noturno, Deserto e Entardecer: aba "Receptor" com texto escuro legível sobre o destaque claro (Aquáticos, Céu noturno, Entardecer) e texto branco sobre marrom (Deserto), fundo e texto da janela de acordo com cada tema. Leitura minha a olho nos prints, não é resultado de um teste do roteiro R1m (itens do roteiro ainda sem registro). Nada alterado.
+
 ### Não verificado
 
 Lista de antes dos testes do Marcos. O que ele verificou em 11/12/2026 está no roteiro e nos achados, no fim deste arquivo.
