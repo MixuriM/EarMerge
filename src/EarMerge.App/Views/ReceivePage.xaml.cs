@@ -32,7 +32,6 @@ public partial class ReceivePage : UserControl
             _window = Window.GetWindow(this);
             if (_window is not null) _window.StateChanged += OnWindowStateChanged;
             UpdateTimer();
-            AttachTrace();
         };
         Unloaded += (_, _) =>
         {
@@ -53,34 +52,6 @@ public partial class ReceivePage : UserControl
 
     /// <summary>O temporizador está rodando (para os testes).</summary>
     public bool IsRefreshing => _timer.IsEnabled;
-
-    // Diagnóstico da tremida (UiTrace, só com EARMERGE_DIAG=1): tamanho e posição da janela, rolagem, largura da página e travadas da interface.
-    private DispatcherTimer? _stallTimer;
-    private long _lastStallTick;
-
-    private void AttachTrace()
-    {
-        if (Environment.GetEnvironmentVariable("EARMERGE_DIAG") != "1" || _stallTimer is not null) return;
-        if (_window is not null)
-        {
-            _window.SizeChanged += (_, e) => Services.UiTrace.Write($"janela tamanho {e.NewSize.Width:F0}x{e.NewSize.Height:F0}");
-            _window.LocationChanged += (_, _) => Services.UiTrace.Write($"janela posição {_window.Left:F0},{_window.Top:F0}");
-        }
-
-        SizeChanged += (_, e) => Services.UiTrace.Write($"página tamanho {e.NewSize.Width:F1}x{e.NewSize.Height:F1}");
-        if (Content is ScrollViewer scroll)
-            scroll.ScrollChanged += (_, e) => Services.UiTrace.Write($"rolagem extensão {e.ExtentHeight:F0} (variou {e.ExtentHeightChange:F0}) viewport {e.ViewportHeight:F0}x{e.ViewportWidth:F0} (variou {e.ViewportHeightChange:F0}x{e.ViewportWidthChange:F0}) deslocamento {e.VerticalOffset:F0}");
-
-        _lastStallTick = System.Diagnostics.Stopwatch.GetTimestamp();
-        _stallTimer = new DispatcherTimer(DispatcherPriority.Normal) { Interval = TimeSpan.FromMilliseconds(10) };
-        _stallTimer.Tick += (_, _) =>
-        {
-            var gap = System.Diagnostics.Stopwatch.GetElapsedTime(_lastStallTick).TotalMilliseconds;
-            _lastStallTick = System.Diagnostics.Stopwatch.GetTimestamp();
-            if (gap > 40) Services.UiTrace.Write($"interface parada por {gap:F0} ms");
-        };
-        _stallTimer.Start();
-    }
 
     // Janela minimizada continua com IsVisible verdadeiro no WPF: sem olhar o estado, o temporizador rodaria 29 vezes por segundo sem ninguém ver.
     private void OnWindowStateChanged(object? sender, EventArgs e) => UpdateTimer();
