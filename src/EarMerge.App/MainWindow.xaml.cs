@@ -16,10 +16,12 @@ public partial class MainWindow : FluentWindow
     private const double DefaultWidth = 1000, DefaultHeight = 720;
     private readonly ThemeService _theme;
     private readonly MotionWatcher _motion;
+    private readonly ReceiveViewModel _receive;
 
     public MainWindow(ShellViewModel viewModel, ReceiveViewModel receive, ThemeService theme)
     {
         _theme = theme;
+        _receive = receive;
         WindowBackdropType = theme.Backdrop;
 
         DataContext = viewModel;
@@ -28,13 +30,10 @@ public partial class MainWindow : FluentWindow
         ReceiveView.OpenSettingsCommand = viewModel.OpenSettingsCommand; // "Trocar a porta" abre Configurações (D6)
 
         // "Reduzir movimento" do Windows (D8): vale sem reiniciar o app. Os modelos de controle leem Motion.IsReduced e os medidores o ReduceMotion do view model.
-        _motion = new MotionWatcher(reduced =>
-        {
-            Motion.SetIsReduced(this, reduced);
-            receive.ReduceMotion = reduced;
-        });
-        Motion.SetIsReduced(this, _motion.IsReduced);
-        receive.ReduceMotion = _motion.IsReduced;
+        _motion = new MotionWatcher(ApplyMotion);
+        ApplyMotion(_motion.IsReduced);
+        // O aviso do UISettings não chegou ao religar os efeitos com o app aberto (R1o): relê também ao voltar o foco e na mudança do parâmetro.
+        Activated += (_, _) => ApplyMotion(_motion.IsReduced);
 
         SystemParameters.StaticPropertyChanged += OnSystemParameterChanged;
         Closed += (_, _) =>
@@ -71,11 +70,24 @@ public partial class MainWindow : FluentWindow
         Top = (work.Top + ((work.Bottom - work.Top) - height * scale) / 2) / scale;
     }
 
-    // Alto contraste ligado ou desligado com o app aberto: refaz o fundo (e o quadro da janela) sem Mica.
+    private void ApplyMotion(bool reduced)
+    {
+        Motion.SetIsReduced(this, reduced);
+        _receive.ReduceMotion = reduced;
+    }
+
+    // Alto contraste ligado ou desligado com o app aberto: refaz o tema e o fundo (e o quadro da janela) sem Mica.
+    // Animações do Windows ligadas ou desligadas: relê a opção.
     private void OnSystemParameterChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(SystemParameters.HighContrast))
-            Dispatcher.BeginInvoke(() => WindowBackdropType = _theme.Backdrop);
+            Dispatcher.BeginInvoke(() =>
+            {
+                _theme.Reapply();
+                WindowBackdropType = _theme.Backdrop;
+            });
+        else if (e.PropertyName == nameof(SystemParameters.ClientAreaAnimation))
+            Dispatcher.BeginInvoke(() => ApplyMotion(_motion.IsReduced));
     }
 
     // As setas só moviam o foco: a página mudava depois de Espaço ou Enter (P2, F2). Item que recebe o foco por seta
