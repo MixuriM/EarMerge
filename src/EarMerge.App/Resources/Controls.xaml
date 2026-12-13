@@ -257,23 +257,11 @@
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
         <Setter Property="MinHeight" Value="32" />
         <Setter Property="Padding" Value="12,4" />
-        <Setter Property="ContentTemplate">
-            <Setter.Value>
-                <DataTemplate>
-                    <StackPanel Orientation="Horizontal">
-                        <ui:SymbolIcon FontSize="16" Margin="0,0,8,0" VerticalAlignment="Center"
-                                       Symbol="{Binding IsChecked, RelativeSource={RelativeSource AncestorType=ToggleButton}, Converter={StaticResource MuteIcon}}" />
-                        <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="{Binding Content, RelativeSource={RelativeSource AncestorType=ToggleButton}}" />
-                    </StackPanel>
-                </DataTemplate>
-            </Setter.Value>
-        </Setter>
-        <Setter Property="Content" Value="Silenciar" />
-        <Style.Triggers>
-            <Trigger Property="IsChecked" Value="True">
-                <Setter Property="Content" Value="Reativar" />
-            </Trigger>
-        </Style.Triggers>
+    </Style>
+
+    <!-- Item dos combos de saída e microfone: o nome para a UI Automation é o do dispositivo (sem isso sai o ToString do registro). -->
+    <Style x:Key="DeviceItem" TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
+        <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
     </Style>
 
     <Style x:Key="NarrowHiddenCaption" TargetType="TextBlock" BasedOn="{StaticResource Text.Caption}">

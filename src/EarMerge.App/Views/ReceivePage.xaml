@@ -121,7 +121,16 @@
                         <TextBlock Style="{StaticResource HeadingH2}" Text="Saída de áudio" AutomationProperties.HeadingLevel="Level2" />
                         <TextBlock Style="{StaticResource Text.Caption}" Text="Fone ou alto-falante" Margin="0,4,0,4" />
                         <ComboBox x:Name="OutputBox" Style="{StaticResource AppComboBox}" ItemsSource="{Binding Outputs}" SelectedItem="{Binding SelectedOutput, Mode=TwoWay}"
-                                  DisplayMemberPath="Name" AutomationProperties.Name="Saída de áudio" />
+                                  ItemContainerStyle="{StaticResource DeviceItem}" AutomationProperties.Name="Saída de áudio">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal">
+                                        <ui:SymbolIcon Symbol="Headphones24" FontSize="16" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
                         <TextBlock Style="{StaticResource Text.Caption}" Margin="0,8,0,0" Text="{Binding OutputStatusText}" TextWrapping="Wrap"
                                    Visibility="{Binding OutputStatusText, Converter={StaticResource NullToCollapsed}}" />
                     </StackPanel>
@@ -131,7 +140,16 @@
                         <TextBlock Style="{StaticResource HeadingH2}" Text="Microfone deste PC" AutomationProperties.HeadingLevel="Level2" />
                         <TextBlock Style="{StaticResource Text.Caption}" Text="Dispositivo" Margin="0,4,0,4" />
                         <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Microphones}" SelectedItem="{Binding SelectedMicrophone, Mode=TwoWay}"
-                                  DisplayMemberPath="Name" AutomationProperties.Name="Microfone deste PC" />
+                                  ItemContainerStyle="{StaticResource DeviceItem}" AutomationProperties.Name="Microfone deste PC">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal">
+                                        <ui:SymbolIcon Symbol="Mic24" FontSize="16" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
                         <Grid Margin="0,12,0,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -143,7 +161,13 @@
                                              AutomationProperties.Name="Nível do microfone" />
                             </StackPanel>
                             <ToggleButton Grid.Column="1" Style="{StaticResource MuteToggle}" IsChecked="{Binding MicrophoneMuted, Mode=TwoWay}"
-                                          AutomationProperties.Name="{Binding Content, RelativeSource={RelativeSource Self}}" />
+                                          AutomationProperties.Name="{Binding MicrophoneMuted, Converter={StaticResource MuteLabel}}">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon FontSize="16" Margin="0,0,8,0" VerticalAlignment="Center"
+                                                   Symbol="{Binding MicrophoneMuted, Converter={StaticResource MuteIcon}}" />
+                                    <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="{Binding MicrophoneMuted, Converter={StaticResource MuteLabel}}" />
+                                </StackPanel>
+                            </ToggleButton>
                         </Grid>
                     </StackPanel>
                 </Border>
