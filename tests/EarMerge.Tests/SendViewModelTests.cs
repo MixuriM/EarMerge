@@ -71,7 +71,7 @@ internal sealed class SendRig : IDisposable
         }
 
         var until = Stopwatch.GetTimestamp() + Stopwatch.Frequency * 2;
-        while (Rig.Session.Sender!.MicrophoneReceivedCount == 0 && Stopwatch.GetTimestamp() < until) Thread.Sleep(5);
+        while (Rig.Session.Sender!.MicrophoneReceivedCount < packets && Stopwatch.GetTimestamp() < until) Thread.Sleep(5);
     }
 
     public void ControlEcho()
