@@ -19,6 +19,15 @@ public static class EndpointKinds
         var comma = iconPath.LastIndexOf(',');
         if (comma < 0 || !iconPath[..comma].EndsWith("mmres.dll", StringComparison.OrdinalIgnoreCase)) return EndpointKind.Unknown;
         if (!int.TryParse(iconPath[(comma + 1)..].Trim(), out var id)) return EndpointKind.Unknown;
+        // Número negativo é o id do recurso; positivo é a posição do ícone no arquivo (o L80PRO e os alto-falantes do PC vêm como "mmres.dll,6" e "mmres.dll,10").
+        // A posição vale para o mmres.dll do Windows 10.0.26300 (conferido a olho no notebook): é a ordem crescente dos ids 3004, 3010 a 3021 e 3030.
+        if (id >= 0)
+        {
+            int[] idsByPosition = [3004, 3010, 3011, 3012, 3013, 3014, 3015, 3016, 3017, 3018, 3019, 3020, 3021, 3030];
+            if (id >= idsByPosition.Length) return EndpointKind.Unknown;
+            id = -idsByPosition[id];
+        }
+
         return id switch
         {
             -3010 or -3019 or -3030 => EndpointKind.Speakers,

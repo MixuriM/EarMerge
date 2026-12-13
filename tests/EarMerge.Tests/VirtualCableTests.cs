@@ -172,6 +172,12 @@ public class VirtualCableTests
     [InlineData("%windir%\\system32\\mmres.dll,-3017", EndpointKind.Display)]
     [InlineData("%windir%\\system32\\mmres.dll,-3012", EndpointKind.Unknown)] // não conferido: o chamador cai no formato físico
     [InlineData("%windir%\\System32\\DriverStore\\x\\vbaudio_cable64_win10.sys,-100", EndpointKind.Unknown)]
+    [InlineData("C:\\WINDOWS\\system32\\mmres.dll,6", EndpointKind.Headset)] // L80PRO no PC, 13/12/2026
+    [InlineData("C:\\WINDOWS\\system32\\mmres.dll,10", EndpointKind.Speakers)] // Alto-falantes do PC
+    [InlineData("C:\\WINDOWS\\system32\\mmres.dll,2", EndpointKind.Headphones)]
+    [InlineData("C:\\WINDOWS\\system32\\mmres.dll,5", EndpointKind.Microphone)]
+    [InlineData("C:\\WINDOWS\\system32\\mmres.dll,8", EndpointKind.Display)]
+    [InlineData("C:\\WINDOWS\\system32\\mmres.dll,99", EndpointKind.Unknown)]
     [InlineData("mmres.dll,abc", EndpointKind.Unknown)]
     [InlineData("", EndpointKind.Unknown)]
     [InlineData(null, EndpointKind.Unknown)]
