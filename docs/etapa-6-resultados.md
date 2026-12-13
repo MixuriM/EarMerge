@@ -318,19 +318,50 @@ Antes de começar: `git pull` na `develop`, `dotnet build EarMerge.sln -c Releas
 
 | Teste | O que fazer | Esperado | Resultado | Data | Máquina | Windows | Driver de áudio | Observação |
 |---|---|---|---|---|---|---|---|---|
-| R1a | Abrir o app, papel Receptor, sem iniciar, nos temas escuro e claro | Tela "parado" como no mockup, "Recepção parada", endereço do PC | | | | | | |
-| R1b | Iniciar recepção com 1 emissor real (`SenderTest --sem-mudo`) | Cartão com nome da máquina, Ativo, nível se mexendo, latência | | | | | | |
-| R1c | Segundo emissor (`FakeSender`) | Dois cartões com colunas alinhadas | | | | | | |
-| R1d | Expandir e recolher o cartão com mouse e teclado; clicar na chave do microfone | Detalhes aparecem; a chave não abre nem fecha o cartão | | | | | | |
-| R1e | Ligar a chave do microfone de um emissor com o outro presente | Selo laranja só no emissor certo; só ele recebe o microfone | | | | | | |
-| R1f | Silenciar e Reativar | Selo "Microfone mudo" e nenhum áudio sai; ao reativar volta | | | | | | |
-| R1g | Parar e iniciar de novo | Lista zera ao parar; ao iniciar a porta é liberada | | | | | | |
-| R1h | Trocar a saída e o microfone com a recepção rodando | O áudio passa a sair no novo dispositivo, sem travar | | | | | | |
-| R1i | Abrir o `ReceiverTest` na 45555 antes e apertar Iniciar | Faixa "A porta 45555 está em uso" e "Trocar a porta" abre Configurações | | | | | | |
-| R1j | Diminuir a janela abaixo de 900 e até 720 | Saída e Microfone empilham; cartão sem Perda e RTT | | | | | | |
-| R1k | Escalas de tela 100%, 125% e 150% | Nada cortado nem sobreposto | | | | | | |
-| R1l | Tema escuro, claro e automático | Cores certas, nada ilegível | | | | | | |
-| R1m | Alto contraste ligado | Nada some; medidor e foco visíveis | | | | | | |
-| R1n | Narrador ligado: Tab pela tela | Nomes e estados certos, cartão "expandido" ou "recolhido" | | | | | | |
-| R1o | Efeitos de animação do Windows desligados | Cartão abre e fecha na hora | | | | | | |
-| R1p | Tela cheia em 1920 por 1080 | Conteúdo em coluna de até 1280, navegação a 24 px do topo e 32 px da lateral | | | | | | |
+| R1a | Abrir o app, papel Receptor, sem iniciar, nos temas escuro e claro | Tela "parado" como no mockup, "Recepção parada", endereço do PC | Passou, com 1 divergência | 12/12/2026 21:54 a 22:01 | PC-MARCOS (app) e NOTEBOOK-MARCOS (emissor) | 10.0.26300.0 | nada aberto | Faltam os ícones de fone, microfone e microfone cortado (Silenciar) do mockup (A1). Janela abre com rolagem (A7). |
+| R1b | Iniciar recepção com 1 emissor real (`SenderTest --sem-mudo`) | Cartão com nome da máquina, Ativo, nível se mexendo, latência | Passou | 12/12/2026 22:11 | PC-MARCOS (app) e NOTEBOOK-MARCOS (emissor) | 10.0.26300.0 | Headset (L80PRO); Realtek 6.0.9700.1 de 03/12, não reconferido | Cartão em menos de 1 s, nome NOTEBOOK-MARCOS, barra acompanhou o som, latência visível, áudio no fone do PC. |
+| R1c | Segundo emissor (`FakeSender`) | Dois cartões com colunas alinhadas | Passou | 12/12/2026 22:19 | PC-MARCOS (app) e NOTEBOOK-MARCOS (emissor) | 10.0.26300.0 | Headset (L80PRO); Realtek 6.0.9700.1 de 03/12, não reconferido | Dois cartões, colunas alinhadas, "Emissor 2". |
+| R1d | Expandir e recolher o cartão com mouse e teclado; clicar na chave do microfone | Detalhes aparecem; a chave não abre nem fecha o cartão | Passou | 12/12/2026 22:25 | PC-MARCOS (app) e NOTEBOOK-MARCOS (emissor) | 10.0.26300.0 | Headset (L80PRO); Realtek 6.0.9700.1 de 03/12, não reconferido | Cartão abre e fecha, anel de foco, animação suave. A resposta "sim" a "clicar na chave mexe no cartão?" é ambígua (o esperado era "não"); os prints mostram a chave trocando com o cartão no mesmo estado (A8). |
+| R1e | Ligar a chave do microfone de um emissor com o outro presente | Selo laranja só no emissor certo; só ele recebe o microfone | Parcial | 12/12/2026 23:40 | PC-MARCOS (app) e NOTEBOOK-MARCOS (emissor) | 10.0.26300.0 | Headset (L80PRO); Realtek 6.0.9700.1 de 03/12, não reconferido | Selo e borda só no emissor certo; a voz no notebook NÃO foi verificada: o `SenderTest` rodou sem `--mic` (A2). |
+| R1f | Silenciar e Reativar | Selo "Microfone mudo" e nenhum áudio sai; ao reativar volta | Parcial | 12/12/2026 | PC-MARCOS (app) e NOTEBOOK-MARCOS (emissor) | 10.0.26300.0 | Headset (L80PRO); Realtek 6.0.9700.1 de 03/12, não reconferido | Botão e selo trocaram; nada chegar ao notebook não foi verificado (A2). Com mudo o microfone continua aberto (A6). |
+| R1g | Parar e iniciar de novo | Lista zera ao parar; ao iniciar a porta é liberada | Passou | 12/12/2026 23:44 | PC-MARCOS (app) e NOTEBOOK-MARCOS (emissor) | 10.0.26300.0 | Headset (L80PRO); Realtek 6.0.9700.1 de 03/12, não reconferido | Lista zerou, 45555 livre ("acredito que sim"), iniciar de novo sem erro. |
+| R1h | Trocar a saída e o microfone com a recepção rodando | O áudio passa a sair no novo dispositivo, sem travar | Passou | 12/12/2026 | PC-MARCOS (app) e NOTEBOOK-MARCOS (emissor) | 10.0.26300.0 | Headset (L80PRO); Realtek 6.0.9700.1 de 03/12, não reconferido | Áudio trocou na hora, sem travar, escolha lembrada ao reabrir. Só tabela, sem print; dispositivos usados não informados. |
+| R1i | Abrir o `ReceiverTest` na 45555 antes e apertar Iniciar | Faixa "A porta 45555 está em uso" e "Trocar a porta" abre Configurações | Passou | 12/12/2026 23:51 | PC-MARCOS (app) e NOTEBOOK-MARCOS (emissor) | 10.0.26300.0 | nada aberto | Faixa com o texto certo, "Trocar a porta" levou a Configurações, iniciou depois de liberar a porta. |
+| R1j | Diminuir a janela abaixo de 900 e até 720 | Saída e Microfone empilham; cartão sem Perda e RTT | Passou | 12/12/2026 23:54 a 23:56 | PC-MARCOS (app) e NOTEBOOK-MARCOS (emissor) | 10.0.26300.0 | nada aberto | Saída e Microfone empilham, nada cortado no mínimo, lista rolou na vertical. |
+| R1k | Escalas de tela 100%, 125% e 150% | Nada cortado nem sobreposto | Passou | 12/12/2026 23:58 a 13/12/2026 00:00 | PC-MARCOS (app) e NOTEBOOK-MARCOS (emissor) | 10.0.26300.0 | nada aberto | 125% e 150% sem corte, texto legível. 100% está nos prints. |
+| R1l | Tema escuro, claro e automático | Cores certas, nada ilegível | Passou | 12/12/2026 a 13/12/2026 | PC-MARCOS (app) e NOTEBOOK-MARCOS (emissor) | 10.0.26300.0 | Headset (L80PRO); Realtek 6.0.9700.1 de 03/12, não reconferido | Claro legível, selo laranja legível nos dois, automático seguiu o Windows. |
+| R1m | Alto contraste ligado | Nada some; medidor e foco visíveis | Passou pelo critério, com dúvida | 13/12/2026 00:07 a 00:09 | PC-MARCOS (app) e NOTEBOOK-MARCOS (emissor) | 10.0.26300.0 | Headset (L80PRO); Realtek 6.0.9700.1 de 03/12, não reconferido | Medidor, selo e foco visíveis, mas os prints mostram o app com a paleta normal (A5). |
+| R1n | Narrador ligado: Tab pela tela | Nomes e estados certos, cartão "expandido" ou "recolhido" | Passou | 13/12/2026 | PC-MARCOS (app) e NOTEBOOK-MARCOS (emissor) | 10.0.26300.0 | Headset (L80PRO); Realtek 6.0.9700.1 de 03/12, não reconferido | O Narrador leu nome, estado, latência e perda, "expandido" e "recolhido", ligado e desligado, a mudança de estado e "Endereço copiado". |
+| R1o | Efeitos de animação do Windows desligados | Cartão abre e fecha na hora | Falhou em parte | 13/12/2026 00:20 | PC-MARCOS (app) e NOTEBOOK-MARCOS (emissor) | 10.0.26300.0 | Headset (L80PRO); Realtek 6.0.9700.1 de 03/12, não reconferido | Efeitos desligados: abriu na hora. Efeitos religados com o app aberto: NÃO animou (A3). Ícone do app sumiu da barra de tarefas (A4). |
+| R1p | Tela cheia em 1920 por 1080 | Conteúdo em coluna de até 1280, navegação a 24 px do topo e 32 px da lateral | Passou | 13/12/2026 | PC-MARCOS (app) e NOTEBOOK-MARCOS (emissor) | 10.0.26300.0 | Headset (L80PRO); Realtek 6.0.9700.1 de 03/12, não reconferido | Coluna centralizada, "esta perfeito" (reteste F3 em 1920 por 1080 feito). |
+
+### Resultados do R1 (12 e 13/12/2026)
+
+Quem fez: o Marcos, com 91 prints e as saídas dos consoles em `Testes_Etapa6_pt2b.docx`. Relógio do PC: de 12/12/2026 21:54 a 13/12/2026 00:20. App no `PC-MARCOS` (192.168.0.107:45555, Windows 10.0.26300.0 como registrado no N1), emissores no `NOTEBOOK-MARCOS` (192.168.0.137, Windows 10.0.26300.0 pela saída do `SenderTest`): o `SenderTest --sem-mudo` real e o `FakeSender --nome "Emissor 2"`. Saída de áudio vista nos prints: `Headset (L80PRO)`. O driver Realtek 6.0.9700.1 é o registrado em 03/12/2026 e não foi reconferido nesta rodada. Primeira vez que a tela Receber abriu saída e microfone de verdade.
+
+Passaram: R1a (com a divergência A1), R1b, R1c, R1d, R1g, R1h, R1i, R1j, R1k, R1l, R1n e R1p. Parciais ou com achado: R1e, R1f, R1m e R1o.
+
+Números dos consoles (nada comparado a outra rodada):
+
+- R1b, `SenderTest` 215,23 s: 31373 blocos enviados, 0 erros de envio, 216 pings e 216 ecos, RTT médio 0,58 ms, CPU 1,05% de um núcleo.
+- R1c, `SenderTest` 110,18 s: 16757 enviados, 0 erros, 111 de 111 ecos. `FakeSender` "Emissor 2", 60 s: 12072 enviados, 0 erros, 61 de 61 ecos e 2094 pacotes do canal 2 (microfone) recebidos, 0 perdidos pela sequência. O documento não diz em qual teste a chave desse emissor foi ligada.
+- R1g, `SenderTest` com o app parado: 49,24 s, 35 ecos para 50 pings (o receptor estava parado); depois de iniciar de novo, 44,77 s com 45 de 45 ecos.
+- R1i, `ReceiverTest 45555 --sem-audio` ocupando a porta por 57,01 s: 0 emissores criados, puxador simulado com máxima de 927 us.
+- Nos prints do cartão aberto: latência 53 a 60 ms ("buffer 30 ms + saída 30 ms + rede 0 ms" no print de 60 ms), perda 0,0%, 0 esvaziamentos, RTT de 0 a 1 ms. Cartão "Ocioso" com `SenderTest` sem som tocando e "Ativo" com som, como na Etapa 3.
+
+Achados:
+
+- **A1, ícones faltando (R1a).** O mockup `docs/design/telas/receber-parado-escuro.png` tem um ícone de fone na caixa "Saída de áudio", de microfone na "Microfone deste PC" e de microfone cortado no botão "Silenciar". No app real não aparecem. Divergência do mockup, não corrigida.
+- **A2, voz no notebook não verificada (R1e e R1f).** Os dois `SenderTest` das saídas dos consoles dizem "retorno do microfone: desligado (use --mic)": o notebook não tinha onde tocar o canal 2. O roteiro do R1b ao R1f não mandava usar `--mic`, falha minha. O app abriu o microfone com a chave (ícone de microfone do Windows na bandeja nos prints de 22:25 e 23:40) e mostrou "Capturando (chave de algum emissor ligada)" e "Microfone transmitindo". Chegada da voz no "CABLE Output" e mudo cortando o áudio no notebook: não verificado.
+- **A3, animação não voltou (R1o).** Com os efeitos de animação religados e o app aberto, o cartão não animou. Causa não investigada. Hipóteses, nenhuma testada: o evento `UISettings.AnimationsEnabledChanged` não chega ao app (a fonte nunca foi conferida em execução, ver "Não verificado" da parte 2b), ou o cartão testado não existia (o print do R1o mostra "Recepção parada", sem emissor).
+- **A4, ícone na barra de tarefas (R1o).** Com as animações do Windows desligadas o botão do app ficou sem ícone na barra (print das 00:20). Provavelmente comportamento do Windows 11, não verificado se é do app.
+- **A5, alto contraste (R1m).** Nos prints das 00:07 a 00:09 o Explorer e as Configurações estão em alto contraste (tema "Aquáticos") e o app aparece com a paleta normal (fundo cinza e turquesa). Não sei se o app foi aberto depois de ligar o alto contraste (só vale ao abrir, limite conhecido) nem se o tema do app estava em Automático. Se foi, o app não segue as cores do alto contraste. Pelo critério do roteiro ("nada some") passou.
+- **A6, mudo mantém o microfone aberto (R1f).** Com "Mudo: nenhum áudio sai" o ícone de microfone do Windows continua na bandeja. É a decisão D5 da Etapa 4 (mudo não envia, a captura segue e o medidor mede). Se o Marcos preferir fechar o microfone no mudo, é mudança de decisão.
+- **A7, rolagem na abertura (R1a).** A janela abre em 1000 por 720 (D5) e, com 3 endereços na caixa (a rede e duas virtuais do PC), o "Recepção parada" fica cortado e é preciso rolar. Não é erro; o conteúdo tem 1 endereço no mockup.
+
+- **A8, resposta ambígua no R1d.** A pergunta "Clicar na chave mexe no cartão?" saiu mal escrita no roteiro (o esperado era "não") e o Marcos respondeu "sim". Os prints de 22:25 a 22:29 mostram a chave ligada com o cartão aberto (22:25 e 22:26) e com o cartão fechado (22:27 a 22:29, a chave passou de desligada a ligada sem abrir o cartão), então registrei como passou. Falta o Marcos confirmar a resposta, e a pergunta deve ser reescrita no cofre. Não foi informado se o clique foi de mouse ou de teclado.
+
+Confirmado agora: o Narrador anuncia a mudança de estado e o "Endereço copiado" (R1n), então `Controls/Live.cs` funciona; o retorno de 1920 por 1080 (F3) está bom (R1p); 125% e 150% sem corte (R1k).
+
+Continua não verificado: chegada da voz do microfone no notebook (A2); alto contraste com o app aberto depois de ligar (A5); animação com o app aberto ao religar os efeitos (A3); Windows 10; o botão "Iniciar recepção" com um microfone diferente do padrão; os temas de contraste que não foram o "Aquáticos".
+
