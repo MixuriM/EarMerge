@@ -20,6 +20,8 @@ public sealed class ThemeService
 
     private ResourceDictionary? _stateColors;
     private Window? _watched;
+    private AppTheme _choice = AppTheme.Dark;
+    private Window? _window;
 
     public ThemeService() => ApplicationThemeManager.Changed += (theme, _) => ApplyAccentAndStateColors(theme);
 
@@ -27,16 +29,28 @@ public sealed class ThemeService
     // FluentWindow monta o quadro de vidro e o Windows desenha a barra de título nativa junto com a do app (P8, F6).
     public WindowBackdropType Backdrop => _windows11 && !SystemParameters.HighContrast ? WindowBackdropType.Mica : WindowBackdropType.None;
 
+    /// <summary>Refaz o tema atual, para o alto contraste ligado ou desligado com o app aberto.</summary>
+    public void Reapply()
+    {
+        if (_window is not null) Apply(_choice, _window);
+    }
+
     public void Apply(AppTheme choice, Window window)
     {
+        _choice = choice;
+        _window = window;
         if (_watched is not null) SystemThemeWatcher.UnWatch(_watched);
         _watched = null;
 
-        if (choice == AppTheme.Auto)
+        // Alto contraste: o Windows manda nas cores, qualquer que seja a escolha (R1m: com "Escuro" o app ficava com a paleta normal).
+        if (choice == AppTheme.Auto || SystemParameters.HighContrast)
         {
             ApplicationThemeManager.ApplySystemTheme(updateAccent: false);
-            SystemThemeWatcher.Watch(window, Backdrop, updateAccents: false);
-            _watched = window;
+            if (choice == AppTheme.Auto)
+            {
+                SystemThemeWatcher.Watch(window, Backdrop, updateAccents: false);
+                _watched = window;
+            }
         }
         else
         {
