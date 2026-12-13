@@ -653,6 +653,11 @@ public class ReceiveViewModelTests : IDisposable
         _rig.Outputs.Single().State = OutputState.NoOutput;
         _rig.Outputs.Single().DeviceName = null;
         vm.Refresh();
+        Assert.Null(vm.OutputNoticeTitle); // abrindo: a saída abre em outra thread e o aviso vermelho não pode piscar ao iniciar
+        Assert.Equal("Abrindo a saída", vm.OutputStatusText);
+
+        _agora += (long)((ReceiveViewModel.OutputGraceSeconds + 0.1) * Stopwatch.Frequency);
+        vm.Refresh();
         Assert.Equal("Saída de áudio desconectada", vm.OutputNoticeTitle);
         Assert.Equal("O EarMerge volta a tocar assim que ela for reconectada. Para usar outra saída, escolha-a na lista de saída de áudio.", vm.OutputNoticeText);
         Assert.Equal("Sem saída aberta", vm.OutputStatusText);
