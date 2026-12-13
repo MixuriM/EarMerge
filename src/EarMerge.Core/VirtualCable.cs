@@ -8,6 +8,28 @@ public enum EndpointKind { Unknown, Speakers, Headphones, Headset, Microphone, D
 
 public static class EndpointKinds
 {
+    /// <summary>
+    /// Tipo pelo ícone que o Windows usa na janela Som (propriedade <c>IconPath</c> do dispositivo, "%windir%\system32\mmres.dll,-3015"). É o que o Windows realmente desenha,
+    /// e pode diferir do formato físico: o Headset L80PRO apareceu como alto-falante pelo formato físico. Só os recursos do mmres.dll conferidos a olho em 13/12/2026:
+    /// 3010, 3019 e 3030 alto-falante, 3011 fones, 3014 e 3021 microfone, 3015 fone com microfone, 3017 tela. Outro arquivo ou outro número devolve Unknown (o chamador usa o formato físico).
+    /// </summary>
+    public static EndpointKind FromIconPath(string? iconPath)
+    {
+        if (string.IsNullOrWhiteSpace(iconPath)) return EndpointKind.Unknown;
+        var comma = iconPath.LastIndexOf(',');
+        if (comma < 0 || !iconPath[..comma].EndsWith("mmres.dll", StringComparison.OrdinalIgnoreCase)) return EndpointKind.Unknown;
+        if (!int.TryParse(iconPath[(comma + 1)..].Trim(), out var id)) return EndpointKind.Unknown;
+        return id switch
+        {
+            -3010 or -3019 or -3030 => EndpointKind.Speakers,
+            -3011 => EndpointKind.Headphones,
+            -3014 or -3021 => EndpointKind.Microphone,
+            -3015 => EndpointKind.Headset,
+            -3017 => EndpointKind.Display,
+            _ => EndpointKind.Unknown,
+        };
+    }
+
     /// <summary>Converte o valor de <c>EndpointFormFactor</c>: 1 alto-falantes, 2 entrada de linha, 3 fones, 4 microfone, 5 fone com microfone, 6 monofone, 9 HDMI. O resto (rede, S/PDIF, digital, desconhecido) fica Unknown.</summary>
     public static EndpointKind FromFormFactor(uint formFactor) => formFactor switch
     {

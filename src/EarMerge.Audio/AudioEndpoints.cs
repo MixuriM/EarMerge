@@ -31,14 +31,17 @@ public static class AudioEndpoints
         return list;
     }
 
-    // O tipo só escolhe o ícone: qualquer falha de leitura vira Unknown, nunca derruba a lista.
+    // O tipo só escolhe o ícone: qualquer falha de leitura vira Unknown, nunca derruba lista. Primeiro o ícone que o Windows desenha na janela Som (IconPath), depois o formato físico.
     private static EndpointKind KindOf(MMDevice device)
     {
         try
         {
-            return device.Properties.Contains(PropertyKeys.PKEY_AudioEndpoint_FormFactor) && device.Properties[PropertyKeys.PKEY_AudioEndpoint_FormFactor].Value is uint formFactor
-                ? EndpointKinds.FromFormFactor(formFactor)
-                : EndpointKind.Unknown;
+            var kind = EndpointKind.Unknown;
+            if (device.Properties.Contains(PropertyKeys.PKEY_Device_IconPath))
+                kind = EndpointKinds.FromIconPath(device.Properties[PropertyKeys.PKEY_Device_IconPath].Value as string);
+            if (kind == EndpointKind.Unknown && device.Properties.Contains(PropertyKeys.PKEY_AudioEndpoint_FormFactor) && device.Properties[PropertyKeys.PKEY_AudioEndpoint_FormFactor].Value is uint formFactor)
+                kind = EndpointKinds.FromFormFactor(formFactor);
+            return kind;
         }
         catch (COMException)
         {
