@@ -428,3 +428,87 @@ Confirmado agora: o Narrador anuncia a mudança de estado e o "Endereço copiado
 
 Continua não verificado: chegada da voz do microfone no notebook (A2); alto contraste com o app aberto depois de ligar (A5); animação com o app aberto ao religar os efeitos (A3); Windows 10; o botão "Iniciar recepção" com um microfone diferente do padrão; os temas de contraste que não foram o "Aquáticos".
 
+
+## Parte 3a: tela Enviar
+
+- Data: 13/12/2026.
+- Máquina: Notebook-Marcos, Windows 11 Pro 10.0.26300. Driver de áudio: não se aplica. Nenhum teste nem o smoke abriu captura, saída ou microfone, e o botão "Iniciar envio" nunca foi acionado no app real. Nada foi silenciado.
+- Ramo: `feature/etapa-6-parte-3a-tela-enviar`. Sem pacote novo.
+- Lacunas (ETAPA 1): nenhuma em Core ou Audio além do estado único de conexão (D3). O caminho captura para pacote só existia em `tools/SenderTest` e virou `SenderPipeline` no App.
+- Ferramenta de tarefas: `TaskCreate` e `TaskUpdate` não existem nesta sessão (a busca não achou); o plano foi seguido sem elas.
+
+### O que entrou
+
+- Core: `SenderConnection` (função pura: conectado, tentando, sem resposta, pela regra de 5 pings sem eco da Etapa 3).
+- App: `SenderSession` (espelha o `SenderTest`), `SenderPipeline` (captura para pacote, nível e silêncio), adaptadores reais (`SenderAdapters`), `SendViewModel`, `SendPage`, `StatusLine`, `ConfirmDialog`, `NoticeBanner` com o modo estreito e a ligação em `App` e `MainWindow`.
+- Testes: 668 para 769 (sessão com falsos, conexão, view model, acessibilidade, render dos estados).
+
+### Como o mudo é restaurado em cada caminho
+
+| Caminho | Como | Teste |
+| --- | --- | --- |
+| Parar | `Stop()` chama `OutputMuteGuard.Release()` primeiro, antes de qualquer descarte | `Parar_devolve_o_mudo_descarta_tudo_e_apaga_a_pendencia`, `O_mudo_volta_antes_de_qualquer_descarte` |
+| Parar duas vezes | idempotente, não mexe no mudo de novo | `Parar_duas_vezes_nao_lanca_e_nao_mexe_no_mudo_de_novo` |
+| `Dispose` | igual ao parar, também sem execução (lê o arquivo) | `Dispose_devolve_o_mudo_e_pode_ser_chamado_duas_vezes` |
+| Falha no meio de iniciar | o que existia é descartado e o mudo devolvido | `Falha_no_meio_de_iniciar_depois_de_silenciar_restaura_o_mudo`, `Falha_ao_iniciar_a_captura_...` |
+| Parar durante a abertura da captura | descarta sem silenciar (nada foi silenciado ainda) | `Parar_enquanto_a_captura_abre_descarta_sem_silenciar` |
+| Captura que cai sozinha | `Poll()` na thread da interface devolve o mudo | `Captura_que_cai_sozinha_e_percebida_no_Poll_e_devolve_o_mudo` |
+| Fechar a janela | diálogo "Sair do EarMerge?"; "Sair e devolver o som" para o envio | `Dialogo_tem_o_foco_inicial_...` (o fechar real não tem teste automático) |
+| Sair do app | `OnExit`, exceção não tratada, `ProcessExit` e `SessionEnding` chamam `EmergencyRestore()` | `Restauracao_de_emergencia_...` (a ligação em `App` não tem teste automático) |
+| App morto à força | `RestorePendingOnStartup()` na abertura seguinte, e também no iniciar | `Pendencia_de_uma_queda_anterior_e_restaurada_na_abertura` e `..._ao_iniciar_antes_de_silenciar` |
+| Falha ao devolver | a pendência fica no arquivo, `UnrestoredMutes` conta e a tela avisa | `Restauracao_que_falha_conta_a_pendencia_e_nao_lanca` |
+
+### Mapa estado do mockup para propriedade
+
+| Estado do mockup | Propriedades |
+| --- | --- |
+| Vazio | `ShowHowTo`, `ConnectionText` "Sem destino", `AudioDetailText` "O áudio só é capturado..." |
+| Carregando | `State` Starting, `ConnectionText` "Tentando conectar", `AudioStatusText` "Iniciando a captura" |
+| Ativo | `Connection` Connected, `RttText`, `AudioStatusText` "Enviando áudio", `PacketsSent`, `SendErrors` |
+| Ocioso | `AudioIdle`, `AudioStatusText` "Silêncio no notebook", `AudioDetailText` "Sem som há N s..." |
+| Desconectado | `Connection` NoResponse, `NoResponseTitle`, `AudioDetailText` "O envio continua mesmo sem resposta do PC." |
+| Erro | `State` Error, `ErrorTitle`, `ErrorOffersSound`, `AudioStatusText` "Captura parada" |
+| Microfone | `Microphone` (Disabled, Waiting, Transmitting, Refused, NoCable, OutputFailed), `MicrophoneNoticeTitle`, `CableText` |
+
+### Escolhas minhas sem fonte (o Marcos confirma)
+
+- Estado `Starting` na sessão, além dos mínimos do pedido, porque a abertura da captura é assíncrona.
+- Ordem de parada com o mudo devolvido PRIMEIRO (o `SenderTest` devolve por último): o som volta na hora mesmo que um descarte demore ou falhe.
+- Nível do medidor: o maior pico e RMS desde a leitura anterior (o pedido dizia "último valor"), para o medidor não tremer com blocos de 5 ms contra 34 ms de atualização.
+- `flaggedSilent` não é usado (como no `SenderTest`), apesar de o pedido citar.
+- "Sem som há N s" soma 500 ms do detector ao tempo desde que a tela viu o silêncio. Carência de 2 s para "saída do cabo parada" e de 1 s sem pacote para sair de "transmitindo".
+- Diálogos em janela própria (`ConfirmDialog`), não `ContentDialog`: o Esc do `ContentDialog` do WPF UI 4.3.0 não é documentado, e com `IsCancel` e `FocusedElement` o foco e o Esc ficam garantidos e testados.
+- Textos sem fonte no mockup: "Retorno do microfone parado" (rótulo quando o retorno está recusado, sem cabo ou com a saída parada, com o motivo na faixa); "Não consegui abrir a captura de áudio", "Não consegui abrir o envio", "Não consegui iniciar o envio"; "O som deste notebook pode continuar mudo" e o aviso de mudo pendente na abertura; a nota "A saída deste notebook não foi silenciada pelo EarMerge..."; "Não consegui gravar as configurações...". O texto do laço (A2) foi reescrito para citar o dispositivo padrão de comunicação e a janela Som.
+- O "Sair do EarMerge?" vale só para o envio (o mockup não tem versão para a recepção).
+
+### Conflitos e divergências
+
+- O mockup mostra "dBFS" ao lado do medidor; o pedido manda 0 a 1, nunca dB. Segui o pedido.
+- O mockup habilita "Ativar microfone" no estado erro; aqui só vale com o envio rodando (sem emissor não há buffer de retorno).
+- O mockup diz porta "1 a 65535"; o Core exige 1024 a 65535. Segui o Core.
+- "Como liberar a porta" (mockup) foi omitido: não há detecção nem diálogo de firewall (D4); a dica é só texto.
+- O pedido dizia "Sair"; o mockup diz "Sair e devolver o som". O mockup vence.
+- Achado do smoke: com `Visibility` direto na `SendPage` (que tem DataContext próprio) o binding de `Page` não resolvia e a página aparecia sobre as outras. Corrigido com o `Grid` em volta, como na Receber.
+
+### Verificação (13/12/2026)
+
+- `dotnet build EarMerge.sln -c Release`: 0 avisos, 0 erros.
+- `dotnet test EarMerge.sln -c Release`: 769 testes, 0 falhas.
+- Imagens renderizadas dos 11 estados, em escuro e claro, em 720, 900 e 1000 (fora do repositório, em `%TEMP%\earmerge-render`), comparadas a olho com os PNG da Etapa 5. Diferenças: faixas do modo estreito ajustadas (texto na largura toda e botões embaixo); medidor sem dBFS; Windows 10 não renderizado.
+- Smoke do app real sem áudio, por UI Automation: no Emissor aparecem "Iniciar envio" (desabilitado sem IP), IP, Porta e "Ativar microfone" (desabilitado); no Receptor e em Configurações o texto da Enviar não aparece; a segunda execução encerra com a primeira viva; nenhum processo meu ficou vivo.
+- Revisão de acessibilidade (nomes, regiões vivas, foco do diálogo, ordem de tabulação, cor com ícone e texto): sem defeito novo; o que depende de leitor de tela real fica no S1l.
+
+### Não verificado
+
+- Tudo que depende de áudio real: iniciar o envio, o mudo do notebook, a devolução em cada caminho, captura que cai, troca da saída padrão, microfone de retorno, laço e VB-Cable. Roteiro S1a a S1m na seção 6H do cofre.
+- Logoff e desligamento com o envio ativo (`SessionEnding`), fechar a janela real e o diálogo no app real, e a ligação em `App` das saídas de emergência (sem teste automático).
+- Windows 10 (fundo sólido), alto contraste e escalas na tela Enviar, e o Narrador real.
+- Latência da voz de ponta a ponta e o esvaziamento do microfone de 70 em 70 s do C8 da Etapa 4.
+
+### Para a parte 3b
+
+Tela Configurações e gravação automática, detecção e aviso de firewall, bandeja e "fechar minimiza para a bandeja" (que muda o diálogo de saída), iniciar com o Windows e irmãos.
+
+## Roteiro do Marcos (parte 3a, S1)
+
+Está na seção 6H de `05 - Testes/Como Fazer os Testes` do cofre (S1a a S1m, com tabela de resultados em branco e o aviso de que "Iniciar envio" silencia a saída do notebook). Resumo: S1a tela parada e validação (sem áudio); S1b iniciar com o PC ouvindo; S1c parar devolve o som; S1d PC sem responder; S1e silêncio; S1f fechar com o envio ativo; S1g app morto à força; S1h trocar a saída padrão; S1i captura que cai; S1j microfone de retorno; S1k laço e VB-Cable ausente; S1l estreito, temas e Narrador; S1m reconfirmar o A8 (a chave mexe no cartão? esperado: não).
