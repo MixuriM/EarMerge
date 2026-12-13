@@ -1,7 +1,27 @@
 namespace EarMerge.Core;
 
-/// <summary>Dispositivo de áudio visto de fora do Windows: identificador e nome amigável.</summary>
-public readonly record struct AudioEndpoint(string Id, string Name);
+/// <summary>
+/// Tipo do dispositivo para escolher o ícone, como a janela Som do Windows faz. Vem do formato físico do Windows (<c>PKEY_AudioEndpoint_FormFactor</c>,
+/// valores de <c>EndpointFormFactor</c> da documentação da Microsoft). Só decide o desenho, nunca o comportamento.
+/// </summary>
+public enum EndpointKind { Unknown, Speakers, Headphones, Headset, Microphone, Display }
+
+public static class EndpointKinds
+{
+    /// <summary>Converte o valor de <c>EndpointFormFactor</c>: 1 alto-falantes, 2 entrada de linha, 3 fones, 4 microfone, 5 fone com microfone, 6 monofone, 9 HDMI. O resto (rede, S/PDIF, digital, desconhecido) fica Unknown.</summary>
+    public static EndpointKind FromFormFactor(uint formFactor) => formFactor switch
+    {
+        1 or 2 or 6 => EndpointKind.Speakers,
+        3 => EndpointKind.Headphones,
+        4 => EndpointKind.Microphone,
+        5 => EndpointKind.Headset,
+        9 => EndpointKind.Display,
+        _ => EndpointKind.Unknown,
+    };
+}
+
+/// <summary>Dispositivo de áudio visto de fora do Windows: identificador, nome amigável, tipo e se é o padrão do Windows (saída: papel Multimedia; entrada: papel Console).</summary>
+public readonly record struct AudioEndpoint(string Id, string Name, EndpointKind Kind = EndpointKind.Unknown, bool IsDefault = false);
 
 /// <summary>Identificadores das saídas padrão nos três papéis do Windows (nulo: nenhum padrão naquele papel).</summary>
 public readonly record struct DefaultRenderIds(string? ConsoleId, string? MultimediaId, string? CommunicationsId)

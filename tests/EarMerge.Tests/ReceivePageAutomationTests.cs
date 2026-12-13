@@ -16,6 +16,7 @@ namespace EarMerge.Tests;
 
 // Acessibilidade da tela Receber (Etapa 6, parte 2b, D9, ETAPA 5): nomes, papéis, estado expandido, ordem de tabulação e a chave que não expande o cartão (D3), pelos AutomationPeers
 // do próprio WPF (a mesma árvore que o Narrador e a UI Automation leem). Não cobre o que só o Narrador real prova: ver o roteiro R1.
+[Collection("Interface")] // um Application só e o tema é global: as classes de tela não rodam em paralelo
 public class ReceivePageAutomationTests
 {
     private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject

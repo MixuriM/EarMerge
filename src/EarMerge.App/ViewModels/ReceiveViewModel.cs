@@ -10,15 +10,21 @@ namespace EarMerge.App.ViewModels;
 /// <summary>Aviso de lista (Etapa 6, parte 2b): todos os emissores em silêncio ou todos sem sinal.</summary>
 public enum NoticeKind { None, Silence, NoSignal }
 
-/// <summary>Outra rede do PC, para a linha "Outra rede: Ethernet 192.168.0.20:45555" e o botão de copiar dela. <paramref name="Address"/> é só o IP.</summary>
-public sealed record OtherAddress(string Address, string Text)
+/// <summary>
+/// Outra rede do PC, para a linha com o nome da rede, o IP e a porta separados e o botão de copiar dela. <paramref name="Address"/> é só o IP;
+/// <paramref name="Text"/> é a linha inteira ("Outra rede: Ethernet 192.168.0.20:45555"), usada como nome para a UI Automation.
+/// </summary>
+public sealed record OtherAddress(string Address, string Text, string Interface = "", int Port = 0)
 {
     // O ItemsControl usa ToString() como nome do item na UI Automation (achado no smoke do app real: o Narrador leria "OtherAddress { Address = ... }").
     public override string ToString() => Text;
 }
 
-/// <summary>Uma opção das listas de saída e microfone. <paramref name="Id"/> nulo é "padrão do Windows"; <paramref name="Available"/> falso é o dispositivo salvo que não está mais ativo.</summary>
-public sealed record DeviceChoice(string? Id, string Name, bool Available = true);
+/// <summary>
+/// Uma opção das listas de saída e microfone. <paramref name="Id"/> nulo é "padrão do Windows"; <paramref name="Available"/> falso é o dispositivo salvo que não está mais ativo.
+/// <paramref name="Kind"/> escolhe o ícone (o "padrão do Windows" leva o tipo do dispositivo que é o padrão agora).
+/// </summary>
+public sealed record DeviceChoice(string? Id, string Name, bool Available = true, EndpointKind Kind = EndpointKind.Unknown);
 
 /// <summary>
 /// Tela Receber, só a lógica (Etapa 6, parte 2a, D10). A tela chama <see cref="Refresh"/> cerca de 30 vezes por segundo, na thread da interface (o temporizador é da parte 2b):
@@ -280,7 +286,7 @@ public sealed partial class ReceiveViewModel : ObservableObject
         AddressLine = PrimaryAddress is null ? null : $"{PrimaryAddress}:{Port}";
         AddressLabel = list.Count > 0 ? $"Endereço deste PC na rede {list[0].InterfaceName}, para digitar no emissor" : "Este PC não tem endereço de rede no momento.";
         OtherAddresses.Clear();
-        foreach (var other in list.Skip(1)) OtherAddresses.Add(new OtherAddress(other.Address, $"Outra rede: {other.InterfaceName} {other.Address}:{Port}"));
+        foreach (var other in list.Skip(1)) OtherAddresses.Add(new OtherAddress(other.Address, $"Outra rede: {other.InterfaceName} {other.Address}:{Port}", other.InterfaceName, Port));
     }
 
     private void RebuildDevices()
@@ -301,8 +307,8 @@ public sealed partial class ReceiveViewModel : ObservableObject
     private static void Fill(ObservableCollection<DeviceChoice> target, IReadOnlyList<AudioEndpoint> found, string? savedId, Action<DeviceChoice> select)
     {
         target.Clear();
-        target.Add(new DeviceChoice(null, DefaultDeviceName));
-        foreach (var device in found) target.Add(new DeviceChoice(device.Id, device.Name));
+        target.Add(new DeviceChoice(null, DefaultDeviceName, Kind: found.FirstOrDefault(d => d.IsDefault).Kind));
+        foreach (var device in found) target.Add(new DeviceChoice(device.Id, device.Name, Kind: device.Kind));
 
         // Dispositivo salvo que não está mais ativo: a escolha continua visível, marcada, em vez de parecer "padrão" enquanto a sessão tenta o dispositivo antigo.
         if (savedId is not null && target.All(c => c.Id != savedId)) target.Add(new DeviceChoice(savedId, UnavailableDeviceName, Available: false));
