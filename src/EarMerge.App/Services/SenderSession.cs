@@ -96,7 +96,15 @@ public sealed class SenderSession : IDisposable
     private long _lastSent, _lastErrors;
     private bool _disposed;
 
-    public SenderSession(SenderParts parts) => _parts = parts;
+    private readonly Action<Action>? _post;
+
+    /// <param name="parts">As peças que tocam o Windows.</param>
+    /// <param name="post">Agenda uma ação na thread da interface. A captura que cai chama <see cref="Poll"/> por aqui, então o mudo volta mesmo com a tela Enviar fora de vista (a página só atualiza visível). Sem ele, só o <see cref="Poll"/> da tela percebe a queda.</param>
+    public SenderSession(SenderParts parts, Action<Action>? post = null)
+    {
+        _parts = parts;
+        _post = post;
+    }
 
     public SenderSessionState State => (SenderSessionState)_state;
 
@@ -105,7 +113,7 @@ public sealed class SenderSession : IDisposable
     /// <summary>Mensagem técnica do erro, para diagnóstico. A tela mostra o texto pelo <see cref="Error"/>.</summary>
     public string ErrorDetail => _errorDetail;
 
-    /// <summary>A saída local foi silenciada nesta execução (falso se a guarda não conseguiu, ou se a saída já estava muda).</summary>
+    /// <summary>A saída local ficou silenciada nesta execução. Falso quer dizer que a guarda NÃO conseguiu (sem saída padrão, arquivo de pendências ou mudo do dispositivo com falha; o motivo está em <see cref="Log"/>). Saída que já estava muda conta como verdadeiro.</summary>
     public bool MuteEngaged => _running?.MuteEngaged ?? false;
 
     /// <summary>Pendências do mudo que NÃO foram devolvidas na última restauração (dispositivo ausente ou falha). Fora de zero, o som pode continuar mudo: a tela avisa.</summary>
@@ -208,6 +216,7 @@ public sealed class SenderSession : IDisposable
             {
                 run.CaptureStopDetail = e is null ? "parou sozinha, sem erro" : $"{e.GetType().Name}: {e.Message}";
                 Volatile.Write(ref run.CaptureStopped, 1);
+                _post?.Invoke(Poll);
             };
             run.Capture.DataAvailable += run.DataHandler;
             run.Capture.Stopped += run.StoppedHandler;
@@ -242,6 +251,7 @@ public sealed class SenderSession : IDisposable
     public void Stop()
     {
         _attempt++; // um Start que ainda espera a captura abrir se descarta sozinho
+        _microphoneError = null;
         var run = _running;
         _running = null;
         if (run is not null) Teardown(run);
@@ -332,6 +342,7 @@ public sealed class SenderSession : IDisposable
             catch (Exception e) when (e is not OutOfMemoryException)
             {
                 // Captura que já caiu ou nunca iniciou: o Dispose abaixo solta o que restar.
+                AddLog($"AVISO: falha ao parar a captura: {e.GetType().Name}: {e.Message}");
             }
 
             TryDispose(capture);
@@ -347,7 +358,7 @@ public sealed class SenderSession : IDisposable
         TryDispose(run.Sender);
     }
 
-    private static void TryDispose(IDisposable? item)
+    private void TryDispose(IDisposable? item)
     {
         try
         {
@@ -355,6 +366,7 @@ public sealed class SenderSession : IDisposable
         }
         catch (Exception e) when (e is not OutOfMemoryException)
         {
+            AddLog($"AVISO: falha ao descartar {item?.GetType().Name}: {e.GetType().Name}: {e.Message}");
         }
     }
 
@@ -371,6 +383,7 @@ public sealed class SenderSession : IDisposable
     {
         _error = (int)error;
         _errorDetail = detail;
+        if (state == SenderSessionState.Error) AddLog($"erro {error}: {detail}");
         _state = (int)state;
         StateChanged?.Invoke();
     }

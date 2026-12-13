@@ -140,7 +140,8 @@ public sealed partial class SendViewModel : ObservableObject
         ToggleSendingCommand.NotifyCanExecuteChanged();
     }
 
-    [RelayCommand(CanExecute = nameof(CanToggle))]
+    // Concorrente: durante "Iniciando a captura" o botão já diz "Parar envio" e tem de poder cancelar a abertura.
+    [RelayCommand(CanExecute = nameof(CanToggle), AllowConcurrentExecutions = true)]
     private async Task ToggleSending()
     {
         if (IsRunning)
@@ -167,7 +168,8 @@ public sealed partial class SendViewModel : ObservableObject
         var startTask = _session.StartAsync(address, port);
         Refresh(); // mostra "Iniciando a captura" enquanto a captura abre
         await startTask;
-        if (_session.State == SenderSessionState.Running)
+        // Parar durante "Iniciando" e iniciar de novo com outro destino faz esta chamada antiga ver a execução nova rodando: só grava se o destino dos campos é o dela.
+        if (_session.State == SenderSessionState.Running && TryParse(out var current, out var currentPort) && current.Equals(address) && currentPort == port)
         {
             // D7: grava o IP e a porta só quando o envio iniciou, nunca a cada tecla.
             var ip = address.ToString();
@@ -437,8 +439,9 @@ public sealed partial class SendViewModel : ObservableObject
                 break;
         }
 
-        MuteNoteText = State == SenderSessionState.Running && !_session.MuteEngaged
-            ? "A saída deste notebook não foi silenciada pelo EarMerge. Se ela já estava muda, continua muda."
+        var muteFailed = State == SenderSessionState.Running && !_session.MuteEngaged;
+        MuteNoteText = muteFailed
+            ? "O EarMerge não conseguiu silenciar a saída deste notebook: o som continua tocando aqui enquanto envia."
             : "A saída deste notebook fica silenciada enquanto envia e o som volta ao parar.";
     }
 
@@ -499,10 +502,12 @@ public sealed partial class SendViewModel : ObservableObject
                 "O CABLE Input está como dispositivo padrão de reprodução do Windows (de saída ou de comunicação), e o retorno formaria um laço de áudio. Na janela Som, aba Reprodução, escolha outro dispositivo como padrão e como padrão de comunicação, e ative o microfone de novo."),
             SendMicrophoneState.NoCable => ("VB-Cable não instalado", "O retorno do microfone fica desligado até a instalação. O resto do app funciona normalmente."),
             SendMicrophoneState.OutputFailed => ("O retorno do microfone está parado", "O CABLE Input não abriu ou foi removido. O EarMerge tenta de novo quando o Windows avisar de uma mudança de dispositivo."),
+            // Falha ao criar ou iniciar o retorno (texto sem fonte no mockup): sem isto o clique em "Ativar microfone" não faria nada visível.
+            _ when running && playback is null && _session.MicrophoneError is not null => ("Não consegui ativar o retorno do microfone", "O EarMerge não conseguiu abrir o retorno no CABLE Input. Confira a saída do CABLE Input na janela Som e clique em Ativar microfone de novo."),
             _ when _cableMissingShown && !_cableFound => ("VB-Cable não instalado", "O retorno do microfone fica desligado até a instalação. O resto do app funciona normalmente."),
             _ => ((string?)null, (string?)null),
         };
-        NoticeOffersSound = state is SendMicrophoneState.Refused or SendMicrophoneState.OutputFailed;
+        NoticeOffersSound = state is SendMicrophoneState.Refused or SendMicrophoneState.OutputFailed || (running && playback is null && _session.MicrophoneError is not null);
         NoticeOffersCablePage = MicrophoneNoticeTitle is not null && !NoticeOffersSound;
     }
 
@@ -522,9 +527,12 @@ public sealed partial class SendViewModel : ObservableObject
             ? ("O PC não respondeu", $"Confira o IP e a porta e se o EarMerge está em Receptor no PC. Se estiver tudo certo, libere a porta UDP {PortText.Trim()} no firewall do PC.")
             : ((string?)null, (string?)null);
 
-        (MuteWarningTitle, MuteWarningText) = !IsRunning && _session.UnrestoredMutes > 0
-            ? ("O som deste notebook pode continuar mudo", "Não consegui devolver o som. Abra o EarMerge de novo para tentar outra vez ou tire o mudo da saída no Windows.")
-            : ((string?)null, (string?)null);
+        (MuteWarningTitle, MuteWarningText) = (State, _session.UnrestoredMutes, _session.MuteEngaged) switch
+        {
+            (SenderSessionState.Running, _, false) => ("Não consegui silenciar a saída deste notebook", "O envio funciona, mas o som continua tocando aqui também. Se precisar, silencie a saída à mão na janela Som do Windows."),
+            (not (SenderSessionState.Running or SenderSessionState.Starting), > 0, _) => ("O som deste notebook pode continuar mudo", "Não consegui devolver o som. Abra o EarMerge de novo para tentar outra vez ou tire o mudo da saída no Windows."),
+            _ => ((string?)null, (string?)null),
+        };
     }
 
     private static string FormatMs(double? ms) => ms is null ? "-" : ms.Value < 1 ? "menos de 1 ms" : $"{Math.Round(ms.Value).ToString("N0", SenderCardViewModel.Culture)} ms";

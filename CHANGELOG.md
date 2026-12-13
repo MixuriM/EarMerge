@@ -2,7 +2,7 @@
 
 ## [Não lançado]
 
-Etapa 6, parte 3a (tela Enviar, 13/12/2026, `docs/etapa-6-resultados.md`): o App ganha a sessão do emissor (`SenderSession`, que silencia a saída local ao iniciar e devolve o mudo ao parar, ao fechar, ao sair, em falha e na abertura seguinte a uma queda), o `SendViewModel` e a `SendPage` inteira (destino, conexão, áudio capturado, microfone de retorno, faixas e diálogos "Sair do EarMerge?" e "Instalar o VB-Cable?"). No Core, `SenderConnection`. Só testes automáticos e smoke sem áudio: "Iniciar envio" nunca foi acionado no app real (roteiro S1a a S1m no cofre). Testes: 668 para 769.
+Etapa 6, parte 3a (tela Enviar, 13/12/2026, `docs/etapa-6-resultados.md`): o App ganha a sessão do emissor (`SenderSession`, que silencia a saída local ao iniciar e devolve o mudo ao parar, ao fechar, ao sair, em falha e na abertura seguinte a uma queda), o `SendViewModel` e a `SendPage` inteira (destino, conexão, áudio capturado, microfone de retorno, faixas e diálogos "Sair do EarMerge?" e "Instalar o VB-Cable?"). No Core, `SenderConnection`. Só testes automáticos e smoke sem áudio: "Iniciar envio" nunca foi acionado no app real (roteiro S1a a S1m no cofre). Testes: 668 para 772.
 
 Aviso de saída desconectada só depois de 2 s sem tocar (era a piscada ao iniciar a recepção) e teste de estresse do jitter buffer sem exigir tempo (13/12/2026).
 

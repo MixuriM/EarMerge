@@ -219,6 +219,25 @@ public class SendViewModelTests
     }
 
     [Fact]
+    public async Task Parar_envio_funciona_enquanto_a_captura_ainda_abre()
+    {
+        using var s = new SendRig();
+        s.Rig.CaptureGate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        s.Vm.AddressText = "127.0.0.1";
+        var start = s.Vm.ToggleSendingCommand.ExecuteAsync(null);
+        Assert.Equal(SenderSessionState.Starting, s.Vm.State);
+        Assert.True(s.Vm.ToggleSendingCommand.CanExecute(null), "o botão 'Parar envio' não pode ficar desligado enquanto a captura abre");
+
+        s.Vm.ToggleSendingCommand.Execute(null);
+        s.Rig.CaptureGate.SetResult();
+        await start;
+
+        Assert.Equal(SenderSessionState.Stopped, s.Vm.State);
+        Assert.Empty(s.Store.Saved);
+        Assert.False(s.Rig.Devices.Muted["fone"]);
+    }
+
+    [Fact]
     public async Task Sem_eco_ainda_tentando_depois_conectado_com_o_rtt()
     {
         using var s = new SendRig();
@@ -368,7 +387,8 @@ public class SendViewModelTests
         await s.StartAsync();
 
         Assert.False(s.Rig.Session.MuteEngaged);
-        Assert.Contains("não foi silenciada", s.Vm.MuteNoteText);
+        Assert.Contains("não conseguiu silenciar", s.Vm.MuteNoteText);
+        Assert.Equal("Não consegui silenciar a saída deste notebook", s.Vm.MuteWarningTitle);
     }
 
     [Fact]
@@ -427,6 +447,25 @@ public class SendViewModelTests
 
         s.Advance(SendViewModel.MicrophoneSilenceSeconds + 0.5);
         s.Vm.Refresh();
+        Assert.Equal(SendMicrophoneState.Waiting, s.Vm.Microphone);
+    }
+
+    [Fact]
+    public async Task Falha_ao_ativar_o_retorno_mostra_a_faixa_em_vez_de_nao_fazer_nada()
+    {
+        using var s = new SendRig();
+        await s.StartAsync();
+        s.Rig.FailPlaybackStart = true;
+
+        await s.Vm.ToggleMicrophoneCommand.ExecuteAsync(null);
+
+        Assert.Equal(SendMicrophoneState.Disabled, s.Vm.Microphone);
+        Assert.Equal("Não consegui ativar o retorno do microfone", s.Vm.MicrophoneNoticeTitle);
+        Assert.True(s.Vm.NoticeOffersSound);
+
+        s.Rig.FailPlaybackStart = false;
+        await s.Vm.ToggleMicrophoneCommand.ExecuteAsync(null);
+        Assert.Null(s.Vm.MicrophoneNoticeTitle);
         Assert.Equal(SendMicrophoneState.Waiting, s.Vm.Microphone);
     }
 
