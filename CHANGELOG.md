@@ -2,6 +2,8 @@
 
 ## [Não lançado]
 
+Listas de saída e microfone não são refeitas quando o aviso de dispositivo não muda nada (hipótese para a piscada ao iniciar a recepção, não verificada), 13/12/2026.
+
 Ícone do dispositivo entende o `IconPath` por posição no `mmres.dll` (L80PRO do PC) e cartão do emissor em uma linha "IP | Porta" (13/12/2026).
 
 Cartão do emissor com IP e Porta UDP rotulados em linhas separadas (13/12/2026) e `scripts/ler-icones-audio.ps1` para ler o `IconPath` dos dispositivos de áudio.
