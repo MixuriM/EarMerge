@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.ComponentModel;
 using System.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -215,16 +214,6 @@ public sealed partial class ReceiveViewModel : ObservableObject
 
     partial void OnStateChanged(ReceiverState value) => OnPropertyChanged(nameof(IsRunning));
 
-    protected override void OnPropertyChanged(PropertyChangedEventArgs e)
-    {
-        base.OnPropertyChanged(e);
-        if (UiTrace.IsOn && e.PropertyName is { } name && !name.Contains("Level", StringComparison.Ordinal))
-        {
-            var value = GetType().GetProperty(name)?.GetValue(this)?.ToString();
-            UiTrace.Write($"propriedade {name} = {(value is { Length: > 40 } ? value[..40] + "..." : value)}");
-        }
-    }
-
     partial void OnSelectedOutputChanged(DeviceChoice? value)
     {
         if (!_applying && value is not null) _settings.Update(s => s with { OutputDeviceId = value.Id });
@@ -243,12 +232,8 @@ public sealed partial class ReceiveViewModel : ObservableObject
     [RelayCommand]
     private void ToggleReception()
     {
-        var starting = _session.State != ReceiverState.Running;
-        UiTrace.Begin(starting ? "clique em Iniciar recepção" : "clique em Parar recepção");
-        var watch = Stopwatch.StartNew();
-        if (!starting) _session.Stop();
+        if (_session.State == ReceiverState.Running) _session.Stop();
         else _session.Start();
-        UiTrace.Write($"{(starting ? "Start" : "Stop")}() levou {watch.Elapsed.TotalMilliseconds:F1} ms (estado agora {_session.State})");
         Refresh();
     }
 
