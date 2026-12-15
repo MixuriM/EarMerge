@@ -75,9 +75,9 @@
                             <ColumnDefinition Width="140" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
-                            <TextBlock Style="{StaticResource Text.Caption}" Text="IP do PC receptor (aparece na tela Receber do PC)" TextWrapping="Wrap" Margin="0,0,0,4" />
+                            <TextBlock Style="{StaticResource Text.Caption}" Text="IP do receptor (aparece na tela Receber dele)" TextWrapping="Wrap" Margin="0,0,0,4" />
                             <ui:TextBox x:Name="AddressBox" PlaceholderText="Ex.: 192.168.0.14" Text="{Binding AddressText, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding FieldsEnabled}"
-                                        AutomationProperties.Name="IP do PC receptor" AutomationProperties.HelpText="{Binding AddressError}" />
+                                        AutomationProperties.Name="IP do receptor" AutomationProperties.HelpText="{Binding AddressError}" />
                             <TextBlock Style="{StaticResource FieldError}" Text="{Binding AddressError}" ctl:Live.Setting="Polite"
                                        Visibility="{Binding AddressError, Converter={StaticResource NullToCollapsed}}" />
                             <TextBlock Style="{StaticResource Text.Caption}" Margin="0,4,0,0" Text="{Binding AddressHint}" Visibility="{Binding AddressHint, Converter={StaticResource NullToCollapsed}}" />
@@ -105,7 +105,7 @@
             <Border Style="{StaticResource BlockCard}" Visibility="{Binding ShowHowTo, Converter={StaticResource BoolToVisible}}">
                 <StackPanel>
                     <TextBlock Style="{StaticResource HeadingH2}" Text="Como conectar" AutomationProperties.HeadingLevel="Level2" />
-                    <TextBlock Style="{StaticResource Text.Body}" Margin="0,8,0,0" Text="1. No PC, abra o EarMerge e escolha Receptor." />
+                    <TextBlock Style="{StaticResource Text.Body}" Margin="0,8,0,0" Text="1. No outro dispositivo, abra o EarMerge e escolha Receptor." />
                     <TextBlock Style="{StaticResource Text.Body}" Margin="0,4,0,0" Text="2. Anote o endereço mostrado na tela Receber (IP e porta)." />
                     <TextBlock Style="{StaticResource Text.Body}" Margin="0,4,0,0" Text="3. Digite aqui e toque em Iniciar envio." />
                 </StackPanel>
@@ -114,7 +114,7 @@
             <!-- Áudio capturado -->
             <Border Style="{StaticResource BlockCard}">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource HeadingH2}" Text="Áudio capturado deste notebook" AutomationProperties.HeadingLevel="Level2" />
+                    <TextBlock Style="{StaticResource HeadingH2}" Text="Áudio capturado deste dispositivo" AutomationProperties.HeadingLevel="Level2" />
                     <ProgressBar Margin="0,12,0,0" Height="8" Style="{StaticResource LevelMeter}" Value="{Binding AudioLevelUnit, Mode=OneWay}" ctl:Meter.Peak="{Binding AudioPeakUnit, Mode=OneWay}"
                                  AutomationProperties.Name="Nível do áudio capturado" />
                     <ctl:StatusLine Margin="0,12,0,0" HorizontalAlignment="Left" Kind="{Binding AudioStatusKind}" Text="{Binding AudioStatusText}"
@@ -127,12 +127,12 @@
                 </StackPanel>
             </Border>
 
-            <!-- Microfone do PC neste notebook -->
+            <!-- Microfone do receptor neste dispositivo -->
             <Border Style="{StaticResource BlockCard}">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource HeadingH2}" Text="Microfone do PC neste notebook" AutomationProperties.HeadingLevel="Level2" />
+                    <TextBlock Style="{StaticResource HeadingH2}" Text="Microfone do receptor neste dispositivo" AutomationProperties.HeadingLevel="Level2" />
                     <TextBlock Style="{StaticResource Text.Caption}" Margin="0,4,0,0" TextWrapping="Wrap"
-                               Text="Toca a voz do microfone do PC no CABLE Input. Nos apps de chamada deste notebook, escolha o CABLE Output como microfone." />
+                               Text="Toca a voz do microfone do receptor no CABLE Input. Nos apps de chamada deste dispositivo, escolha o CABLE Output como microfone." />
                     <Grid Margin="0,12,0,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
@@ -169,7 +169,7 @@
                                 <TextBlock Style="{StaticResource Text.BodyStrong}" VerticalAlignment="Center" Text="{Binding MicrophoneStatusText}" ctl:Live.Setting="Polite" />
                             </StackPanel>
                             <ProgressBar Margin="0,8,0,0" Height="8" Style="{StaticResource LevelMeter}" Value="{Binding MicrophoneLevelUnit, Mode=OneWay}" ctl:Meter.Peak="{Binding MicrophonePeakUnit, Mode=OneWay}"
-                                         AutomationProperties.Name="{Binding MicrophoneStatusText, StringFormat='Nível do microfone do PC: {0}'}" />
+                                         AutomationProperties.Name="{Binding MicrophoneStatusText, StringFormat='Nível do microfone do receptor: {0}'}" />
                         </StackPanel>
                         <ui:Button Grid.Column="1" Style="{StaticResource AppButton}" MinHeight="36" Content="{Binding MicrophoneButtonText}"
                                    IsEnabled="{Binding MicrophoneButtonEnabled}" Command="{Binding ToggleMicrophoneCommand}" />
@@ -179,7 +179,9 @@
                         <ctl:NoticeBanner.Actions>
                             <StackPanel Orientation="Horizontal">
                                 <ui:Button Style="{StaticResource AppButton}" Content="Abrir configurações de som" Command="{Binding OpenSoundSettingsCommand}"
-                                           Visibility="{Binding NoticeOffersSound, Converter={StaticResource BoolToVisible}}" />
+                                           Visibility="{Binding NoticeOffersSettingsSound, Converter={StaticResource BoolToVisible}}" />
+                                <ui:Button Style="{StaticResource AppButton}" Content="Abrir a janela Som" Command="{Binding OpenClassicSoundCommand}"
+                                           Visibility="{Binding NoticeOpensClassicSound, Converter={StaticResource BoolToVisible}}" />
                                 <ui:Button Style="{StaticResource AppButton}" Content="Abrir página da VB-Audio" Command="{Binding OpenVirtualCablePageCommand}"
                                            Visibility="{Binding NoticeOffersCablePage, Converter={StaticResource BoolToVisible}}" />
                             </StackPanel>

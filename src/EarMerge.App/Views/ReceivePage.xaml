@@ -64,12 +64,12 @@
                 </ctl:NoticeBanner.Actions>
             </ctl:NoticeBanner>
 
-            <!-- Endereço deste PC e porta. Copiar copia só o IP (o campo do emissor aceita só IPv4). -->
+            <!-- Endereço deste dispositivo e porta. Copiar copia só o IP (o campo do emissor aceita só IPv4). -->
             <Border Style="{StaticResource BlockCard}" Margin="0,0,0,16">
                 <StackPanel>
                     <TextBlock Style="{StaticResource Text.Caption}" Text="{Binding AddressLabel}" TextWrapping="Wrap" />
                     <Grid Margin="0,8,0,0" Visibility="{Binding AddressLine, Converter={StaticResource NullToCollapsed}}"
-                          AutomationProperties.Name="{Binding AddressLine, StringFormat='Endereço deste PC: {0}'}">
+                          AutomationProperties.Name="{Binding AddressLine, StringFormat='Endereço deste dispositivo: {0}'}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
@@ -154,10 +154,10 @@
                 </Border>
                 <Border Grid.Column="2" x:Name="MicrophoneCard" Style="{StaticResource BlockCard}">
                     <StackPanel>
-                        <TextBlock Style="{StaticResource HeadingH2}" Text="Microfone deste PC" AutomationProperties.HeadingLevel="Level2" />
+                        <TextBlock Style="{StaticResource HeadingH2}" Text="Microfone deste dispositivo" AutomationProperties.HeadingLevel="Level2" />
                         <TextBlock Style="{StaticResource Text.Caption}" Text="Dispositivo" Margin="0,4,0,4" />
                         <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Microphones}" SelectedItem="{Binding SelectedMicrophone, Mode=TwoWay}"
-                                  ItemContainerStyle="{StaticResource DeviceItem}" AutomationProperties.Name="Microfone deste PC">
+                                  ItemContainerStyle="{StaticResource DeviceItem}" AutomationProperties.Name="Microfone deste dispositivo">
                             <ComboBox.ItemTemplate>
                                 <DataTemplate>
                                     <StackPanel Orientation="Horizontal">

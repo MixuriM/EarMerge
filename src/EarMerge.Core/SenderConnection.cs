@@ -6,7 +6,7 @@ public enum ConnectionState { Connecting, Connected, NoResponse }
 /// <summary>
 /// Função pura que junta os números do <see cref="RttTracker"/> num estado só, com a regra que a Etapa 3 já fixou: o RTT volta a "não medido" depois de
 /// <see cref="RttTracker.MissedPingsBeforeReset"/> pings sem eco, e esse é o mesmo limite de "sem resposta". Nada aqui lê o rastreador nem o relógio:
-/// quem chama passa os números. "Sem resposta" não para o envio de áudio (decisão 4 da Etapa 5): o firewall do PC pode bloquear só a volta.
+/// quem chama passa os números. "Sem resposta" não para o envio de áudio (decisão 4 da Etapa 5): o firewall do receptor pode bloquear só a volta.
 /// </summary>
 public static class SenderConnection
 {

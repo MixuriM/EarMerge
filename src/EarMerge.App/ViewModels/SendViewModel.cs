@@ -17,7 +17,7 @@ public enum SendMicrophoneState { Disabled, Waiting, Transmitting, Refused, NoCa
 /// <summary>
 /// Tela Enviar, só a lógica (Etapa 6, parte 3a, D5 a D8). A página chama <see cref="Refresh"/> a no máximo 30 vezes por segundo, na thread da interface; a captura, o ping e o
 /// observador de dispositivos rodam em outras threads e só gravam números e bandeiras que o <see cref="Refresh"/> lê. Os textos foram conferidos com os PNG da Etapa 5 (D11): onde o
-/// mockup e este prompt diferem, o texto vem do prompt e o conflito está em <c>docs/etapa-6-resultados.md</c>. "Iniciar envio" SILENCIA a saída deste notebook (<see cref="SenderSession"/>).
+/// mockup e este prompt diferem, o texto vem do prompt e o conflito está em <c>docs/etapa-6-resultados.md</c>. "Iniciar envio" SILENCIA a saída deste dispositivo (<see cref="SenderSession"/>).
 /// </summary>
 public sealed partial class SendViewModel : ObservableObject
 {
@@ -240,7 +240,7 @@ public sealed partial class SendViewModel : ObservableObject
     public partial string AudioDetailText { get; private set; } = "O áudio só é capturado depois de iniciar o envio.";
 
     [ObservableProperty]
-    public partial string MuteNoteText { get; private set; } = "A saída deste notebook fica silenciada enquanto envia e o som volta ao parar.";
+    public partial string MuteNoteText { get; private set; } = "A saída deste dispositivo fica silenciada enquanto envia e o som volta ao parar.";
 
     [ObservableProperty]
     public partial bool AudioIdle { get; private set; }
@@ -282,6 +282,14 @@ public sealed partial class SendViewModel : ObservableObject
     [ObservableProperty]
     public partial bool NoticeOffersSound { get; private set; }
 
+    /// <summary>A faixa do laço oferece a janela Som clássica (onde está o padrão de comunicação).</summary>
+    [ObservableProperty]
+    public partial bool NoticeOpensClassicSound { get; private set; }
+
+    /// <summary>A faixa do microfone oferece as configurações de som novas (saída do cabo parada).</summary>
+    [ObservableProperty]
+    public partial bool NoticeOffersSettingsSound { get; private set; }
+
     /// <summary>A faixa do microfone oferece "Abrir página da VB-Audio" (cabo ausente).</summary>
     [ObservableProperty]
     public partial bool NoticeOffersCablePage { get; private set; }
@@ -317,6 +325,10 @@ public sealed partial class SendViewModel : ObservableObject
 
     [RelayCommand]
     private void OpenSoundSettings() => _openUri("ms-settings:sound");
+
+    /// <summary>Janela Som clássica (<c>mmsys.cpl</c>, aba Reprodução): só nela se muda o dispositivo padrão de comunicação, que o texto do laço pede (S1k, 14/12/2026).</summary>
+    [RelayCommand]
+    private void OpenClassicSound() => _openUri("mmsys.cpl");
 
     /// <summary>Abre SÓ a página oficial da VB-Audio (constante do Core), nunca um endereço lido da rede.</summary>
     [RelayCommand]
@@ -389,7 +401,7 @@ public sealed partial class SendViewModel : ObservableObject
                 (ConnectionText, ConnectionKind, RttText) = Connection switch
                 {
                     ConnectionState.Connected => ("Conectado", StatusKind.Active, $"Ida e volta (RTT): {FormatMs(rttMs)}"),
-                    ConnectionState.NoResponse => ("Sem resposta do PC", StatusKind.Idle, "Ida e volta (RTT): - (não medido)"),
+                    ConnectionState.NoResponse => ("Sem resposta do receptor", StatusKind.Idle, "Ida e volta (RTT): - (não medido)"),
                     _ => ("Tentando conectar", StatusKind.Connecting, "Ida e volta (RTT): -"),
                 };
                 return;
@@ -411,8 +423,11 @@ public sealed partial class SendViewModel : ObservableObject
 
         PacketsSent = _session.Sent;
         SendErrors = _session.SendErrors;
-        var sent = $"Enviados: {PacketsSent.ToString("N0", SenderCardViewModel.Culture)} {(PacketsSent == 1 ? "pacote" : "pacotes")}";
-        var errors = $"{SendErrors.ToString("N0", SenderCardViewModel.Culture)} {(SendErrors == 1 ? "erro" : "erros")} de envio";
+        // Contadores ocultos por padrão (Configurações os liga); erro de envio acima de zero aparece sempre, para uma falha não passar calada.
+        var show = _settings.Current.ShowSendCounters;
+        var sent = show ? $"Enviados: {PacketsSent.ToString("N0", SenderCardViewModel.Culture)} {(PacketsSent == 1 ? "pacote" : "pacotes")}" : "";
+        var errors = show || SendErrors > 0 ? $"{SendErrors.ToString("N0", SenderCardViewModel.Culture)} {(SendErrors == 1 ? "erro" : "erros")} de envio" : "";
+        var counters = string.Join(", ", new[] { sent, errors }.Where(t => t.Length > 0));
 
         if (!AudioIdle) _idleSince = 0;
         else if (_idleSince == 0) _idleSince = now;
@@ -420,19 +435,19 @@ public sealed partial class SendViewModel : ObservableObject
         switch (State)
         {
             case SenderSessionState.Starting:
-                (AudioStatusText, AudioStatusKind, AudioDetailText) = ("Iniciando a captura", StatusKind.Connecting, $"{sent}, {errors}");
+                (AudioStatusText, AudioStatusKind, AudioDetailText) = ("Iniciando a captura", StatusKind.Connecting, counters);
                 break;
             case SenderSessionState.Running when AudioIdle:
                 // O detector marca ocioso depois de 500 ms de silêncio: o tempo mostrado soma esses 500 ms ao tempo desde que a tela viu o silêncio.
                 var seconds = Math.Max(1, (int)Math.Round((now - _idleSince) / (double)Stopwatch.Frequency + 0.5));
-                (AudioStatusText, AudioStatusKind, AudioDetailText) = ("Silêncio no notebook", StatusKind.Idle, $"Sem som há {seconds} s: o envio de áudio pausa sozinho e volta quando houver som. Não é erro.");
+                (AudioStatusText, AudioStatusKind, AudioDetailText) = ("Silêncio neste dispositivo", StatusKind.Idle, $"Sem som há {seconds} s: o envio de áudio pausa sozinho e volta quando houver som. Não é erro.");
                 break;
             case SenderSessionState.Running:
                 (AudioStatusText, AudioStatusKind) = ("Enviando áudio", StatusKind.Active);
-                AudioDetailText = Connection == ConnectionState.NoResponse ? $"{sent}. O envio continua mesmo sem resposta do PC." : $"{sent}, {errors}";
+                AudioDetailText = Connection == ConnectionState.NoResponse ? string.Join(". ", new[] { counters, "O envio continua mesmo sem resposta do receptor." }.Where(t => t.Length > 0)) : counters;
                 break;
             case SenderSessionState.Error:
-                (AudioStatusText, AudioStatusKind, AudioDetailText) = ("Captura parada", StatusKind.Error, $"{sent} antes de parar");
+                (AudioStatusText, AudioStatusKind, AudioDetailText) = ("Captura parada", StatusKind.Error, counters.Length > 0 ? $"{counters} antes de parar" : "");
                 break;
             default:
                 (AudioStatusText, AudioStatusKind, AudioDetailText) = ("", StatusKind.Idle, "O áudio só é capturado depois de iniciar o envio.");
@@ -441,8 +456,8 @@ public sealed partial class SendViewModel : ObservableObject
 
         var muteFailed = State == SenderSessionState.Running && !_session.MuteEngaged;
         MuteNoteText = muteFailed
-            ? "O EarMerge não conseguiu silenciar a saída deste notebook: o som continua tocando aqui enquanto envia."
-            : "A saída deste notebook fica silenciada enquanto envia e o som volta ao parar.";
+            ? "O EarMerge não conseguiu silenciar a saída deste dispositivo: o som continua tocando aqui enquanto envia."
+            : "A saída deste dispositivo fica silenciada enquanto envia e o som volta ao parar.";
     }
 
     private void SyncMicrophone(long now)
@@ -492,14 +507,14 @@ public sealed partial class SendViewModel : ObservableObject
         {
             SendMicrophoneState.Disabled => "Microfone desativado",
             SendMicrophoneState.Transmitting => "Microfone transmitindo",
-            SendMicrophoneState.Waiting => "Aguardando o PC enviar o microfone",
+            SendMicrophoneState.Waiting => "Aguardando o receptor enviar o microfone",
             _ => "Retorno do microfone parado", // recusado, sem cabo ou saída parada: o motivo está na faixa logo abaixo (texto sem fonte no mockup)
         };
 
         (MicrophoneNoticeTitle, MicrophoneNoticeText) = state switch
         {
             SendMicrophoneState.Refused => ("Retorno do microfone recusado",
-                "O CABLE Input está como dispositivo padrão de reprodução do Windows (de saída ou de comunicação), e o retorno formaria um laço de áudio. Na janela Som, aba Reprodução, escolha outro dispositivo como padrão e como padrão de comunicação, e ative o microfone de novo."),
+                "O CABLE Input está como dispositivo padrão de reprodução do Windows (de saída ou de comunicação), e o retorno formaria um laço de áudio. Abra a janela Som (botão ao lado) e, na aba Reprodução, escolha outro dispositivo como padrão e como padrão de comunicação. Depois, ative o microfone de novo."),
             SendMicrophoneState.NoCable => ("VB-Cable não instalado", "O retorno do microfone fica desligado até a instalação. O resto do app funciona normalmente."),
             SendMicrophoneState.OutputFailed => ("O retorno do microfone está parado", "O CABLE Input não abriu ou foi removido. O EarMerge tenta de novo quando o Windows avisar de uma mudança de dispositivo."),
             // Falha ao criar ou iniciar o retorno (texto sem fonte no mockup): sem isto o clique em "Ativar microfone" não faria nada visível.
@@ -508,6 +523,8 @@ public sealed partial class SendViewModel : ObservableObject
             _ => ((string?)null, (string?)null),
         };
         NoticeOffersSound = state is SendMicrophoneState.Refused or SendMicrophoneState.OutputFailed || (running && playback is null && _session.MicrophoneError is not null);
+        NoticeOpensClassicSound = state is SendMicrophoneState.Refused;
+        NoticeOffersSettingsSound = NoticeOffersSound && !NoticeOpensClassicSound;
         NoticeOffersCablePage = MicrophoneNoticeTitle is not null && !NoticeOffersSound;
     }
 
@@ -516,21 +533,21 @@ public sealed partial class SendViewModel : ObservableObject
         (ErrorTitle, ErrorText) = _session.Error switch
         {
             SenderError.CaptureStopped => ("A captura de áudio parou", "O dispositivo de saída foi desconectado ou mudou. Reconecte o fone ou escolha outra saída padrão no Windows e inicie o envio de novo."),
-            SenderError.CaptureOpenFailed => ("Não consegui abrir a captura de áudio", "O Windows não deixou o EarMerge capturar o som deste notebook. Tente de novo; se continuar, feche outros programas de áudio."),
-            SenderError.SocketFailed => ("Não consegui abrir o envio", "O EarMerge não conseguiu abrir a conexão com o PC. Confira o IP e a porta e tente de novo."),
+            SenderError.CaptureOpenFailed => ("Não consegui abrir a captura de áudio", "O Windows não deixou o EarMerge capturar o som deste dispositivo. Tente de novo; se continuar, feche outros programas de áudio."),
+            SenderError.SocketFailed => ("Não consegui abrir o envio", "O EarMerge não conseguiu abrir a conexão com o receptor. Confira o IP e a porta e tente de novo."),
             SenderError.Other => ("Não consegui iniciar o envio", "Algo impediu o início. Tente de novo."),
             _ => ((string?)null, (string?)null),
         };
         ErrorOffersSound = _session.Error == SenderError.CaptureStopped;
 
         (NoResponseTitle, NoResponseText) = State == SenderSessionState.Running && Connection == ConnectionState.NoResponse
-            ? ("O PC não respondeu", $"Confira o IP e a porta e se o EarMerge está em Receptor no PC. Se estiver tudo certo, libere a porta UDP {PortText.Trim()} no firewall do PC.")
+            ? ("O receptor não respondeu", $"Confira o IP e a porta e se o EarMerge está em Receptor no outro dispositivo. Se estiver tudo certo, libere a porta UDP {PortText.Trim()} no firewall do receptor.")
             : ((string?)null, (string?)null);
 
         (MuteWarningTitle, MuteWarningText) = (State, _session.UnrestoredMutes, _session.MuteEngaged) switch
         {
-            (SenderSessionState.Running, _, false) => ("Não consegui silenciar a saída deste notebook", "O envio funciona, mas o som continua tocando aqui também. Se precisar, silencie a saída à mão na janela Som do Windows."),
-            (not (SenderSessionState.Running or SenderSessionState.Starting), > 0, _) => ("O som deste notebook pode continuar mudo", "Não consegui devolver o som. Abra o EarMerge de novo para tentar outra vez ou tire o mudo da saída no Windows."),
+            (SenderSessionState.Running, _, false) => ("Não consegui silenciar a saída deste dispositivo", "O envio funciona, mas o som continua tocando aqui também. Se precisar, silencie a saída à mão na janela Som do Windows."),
+            (not (SenderSessionState.Running or SenderSessionState.Starting), > 0, _) => ("O som deste dispositivo pode continuar mudo", "Não consegui devolver o som. Abra o EarMerge de novo para tentar outra vez ou tire o mudo da saída no Windows."),
             _ => ((string?)null, (string?)null),
         };
     }

@@ -50,6 +50,9 @@ public sealed record AppSettings
 
     public bool AutoUpdate { get; init; }
 
+    /// <summary>Mostra "Enviados: N pacotes, N erros de envio" na tela Enviar. Desligado por padrão (pedido do Marcos, 14/12/2026); erro de envio acima de zero aparece mesmo assim.</summary>
+    public bool ShowSendCounters { get; init; }
+
     public static bool IsValidPort(int port) => port is >= MinPort and <= MaxPort;
 
     public static bool IsValidDelay(int ms) => ms is >= MinDelayMs and <= MaxDelayMs && (ms - MinDelayMs) % DelayStepMs == 0;

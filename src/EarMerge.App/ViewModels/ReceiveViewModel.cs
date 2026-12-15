@@ -288,7 +288,7 @@ public sealed partial class ReceiveViewModel : ObservableObject
         PrimaryAddress = list.Count > 0 ? list[0].Address : null;
 
         AddressLine = PrimaryAddress is null ? null : $"{PrimaryAddress}:{Port}";
-        AddressLabel = list.Count > 0 ? $"Endereço deste PC na rede {list[0].InterfaceName}, para digitar no emissor" : "Este PC não tem endereço de rede no momento.";
+        AddressLabel = list.Count > 0 ? $"Endereço deste dispositivo na rede {list[0].InterfaceName}, para digitar no emissor" : "Este dispositivo não tem endereço de rede no momento.";
         OtherAddresses.Clear();
         foreach (var other in list.Skip(1)) OtherAddresses.Add(new OtherAddress(other.Address, $"Outra rede: {other.InterfaceName} {other.Address}:{Port}", other.InterfaceName, Port));
     }
@@ -479,9 +479,9 @@ public sealed partial class ReceiveViewModel : ObservableObject
 
         (EmptyTitle, EmptyText) = State switch
         {
-            ReceiverState.Stopped => ("Recepção parada", $"Toque em Iniciar recepção. O PC passa a escutar os emissores na porta {Port}."),
+            ReceiverState.Stopped => ("Recepção parada", $"Toque em Iniciar recepção. Este dispositivo passa a escutar os emissores na porta {Port}."),
             ReceiverState.Error => ("A recepção está parada", "Resolva o aviso acima e inicie a recepção de novo."),
-            _ => ("Nenhum emissor conectado", $"No outro PC, abra o EarMerge, escolha Emissor e digite {PrimaryAddress ?? "o endereço deste PC"} com a porta {Port}."),
+            _ => ("Nenhum emissor conectado", $"No outro dispositivo, abra o EarMerge, escolha Emissor e digite {PrimaryAddress ?? "o endereço deste dispositivo"} com a porta {Port}."),
         };
 
         var states = new SenderState[Senders.Count];
@@ -489,7 +489,7 @@ public sealed partial class ReceiveViewModel : ObservableObject
         Notice = State == ReceiverState.Running ? NoticeFor(states) : NoticeKind.None;
         (NoticeTitle, NoticeText) = Notice switch
         {
-            NoticeKind.Silence => ("Emissores em silêncio", "É normal quando o outro PC não está tocando nada. O áudio volta sozinho assim que algo tocar."),
+            NoticeKind.Silence => ("Emissores em silêncio", "É normal quando o outro dispositivo não está tocando nada. O áudio volta sozinho assim que algo tocar."),
             NoticeKind.NoSignal => ("Emissores sem sinal", $"Nenhum pacote chegou há mais de 10 segundos. Confira se o emissor continua aberto, se os dois PCs estão na mesma rede e se o Firewall do Windows permite a porta {Port}."),
             _ => ((string?)null, (string?)null),
         };

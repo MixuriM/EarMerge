@@ -64,7 +64,7 @@ public partial class App : Application
                 OpenUri,
                 AskInstallCable))
             .AddSingleton<ThemeService>()
-            .AddSingleton(sp => new ShellViewModel(sp.GetRequiredService<AppSettings>().Role, notices))
+            .AddSingleton(sp => new ShellViewModel(sp.GetRequiredService<AppSettings>().Role, notices, sp.GetRequiredService<SettingsService>()))
             .AddSingleton<MainWindow>()
             .BuildServiceProvider();
 
@@ -72,7 +72,7 @@ public partial class App : Application
         _sender = _services.GetRequiredService<SenderSession>();
         var unrestored = _sender.RestorePendingOnStartup();
         if (unrestored > 0)
-            notices.Add("O som deste notebook pode continuar mudo: um envio anterior não terminou direito e o EarMerge não conseguiu devolver o som. Tire o mudo da saída na janela Som do Windows.");
+            notices.Add("O som deste dispositivo pode continuar mudo: um envio anterior não terminou direito e o EarMerge não conseguiu devolver o som. Tire o mudo da saída na janela Som do Windows.");
         DispatcherUnhandledException += (_, _) => _sender.EmergencyRestore();
         AppDomain.CurrentDomain.UnhandledException += (_, _) => _sender.EmergencyRestore();
         AppDomain.CurrentDomain.ProcessExit += (_, _) => _sender.EmergencyRestore();

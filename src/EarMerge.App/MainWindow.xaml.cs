@@ -60,7 +60,7 @@ public partial class MainWindow : FluentWindow
 
         e.Cancel = true;
         var leave = Views.ConfirmDialog.ShowChoice(this, "Sair do EarMerge?",
-            "O envio está ativo. Ao sair, o EarMerge para de enviar e devolve o som deste notebook (tira o mudo).",
+            "O envio está ativo. Ao sair, o EarMerge para de enviar e devolve o som deste dispositivo (tira o mudo).",
             "Sair e devolver o som", "Continuar enviando");
         if (!leave) return;
 

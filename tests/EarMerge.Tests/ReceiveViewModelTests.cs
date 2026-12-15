@@ -490,7 +490,7 @@ public class ReceiveViewModelTests : IDisposable
         var porta = _rig.Settings.Current.Port;
 
         Assert.Equal($"192.168.0.14:{porta}", vm.AddressLine);
-        Assert.Equal("Endereço deste PC na rede Wi-Fi, para digitar no emissor", vm.AddressLabel);
+        Assert.Equal("Endereço deste dispositivo na rede Wi-Fi, para digitar no emissor", vm.AddressLabel);
         var outra = Assert.Single(vm.OtherAddresses);
         Assert.Equal($"Outra rede: Ethernet 192.168.0.20:{porta}", outra.Text);
         Assert.Equal("192.168.0.20", outra.Address);
@@ -503,7 +503,7 @@ public class ReceiveViewModelTests : IDisposable
         var vm = Novo();
 
         Assert.Null(vm.AddressLine);
-        Assert.Equal("Este PC não tem endereço de rede no momento.", vm.AddressLabel);
+        Assert.Equal("Este dispositivo não tem endereço de rede no momento.", vm.AddressLabel);
         Assert.Empty(vm.OtherAddresses);
     }
 
@@ -526,11 +526,11 @@ public class ReceiveViewModelTests : IDisposable
         Assert.Equal("Emissores (0)", vm.SendersTitle);
         Assert.True(vm.IsEmpty);
         Assert.Equal("Recepção parada", vm.EmptyTitle);
-        Assert.Equal($"Toque em Iniciar recepção. O PC passa a escutar os emissores na porta {porta}.", vm.EmptyText);
+        Assert.Equal($"Toque em Iniciar recepção. Este dispositivo passa a escutar os emissores na porta {porta}.", vm.EmptyText);
 
         vm.ToggleReceptionCommand.Execute(null);
         Assert.Equal("Nenhum emissor conectado", vm.EmptyTitle);
-        Assert.Equal($"No outro PC, abra o EarMerge, escolha Emissor e digite 192.168.0.10 com a porta {porta}.", vm.EmptyText);
+        Assert.Equal($"No outro dispositivo, abra o EarMerge, escolha Emissor e digite 192.168.0.10 com a porta {porta}.", vm.EmptyText);
 
         Ping(Chave(1, 1), _agora);
         vm.Refresh();
@@ -545,7 +545,7 @@ public class ReceiveViewModelTests : IDisposable
         var vm = Novo();
         vm.ToggleReceptionCommand.Execute(null);
 
-        Assert.Equal($"No outro PC, abra o EarMerge, escolha Emissor e digite o endereço deste PC com a porta {_rig.Settings.Current.Port}.", vm.EmptyText);
+        Assert.Equal($"No outro dispositivo, abra o EarMerge, escolha Emissor e digite o endereço deste dispositivo com a porta {_rig.Settings.Current.Port}.", vm.EmptyText);
     }
 
     [Fact]
@@ -640,7 +640,7 @@ public class ReceiveViewModelTests : IDisposable
 
         Assert.Equal(NoticeKind.Silence, vm.Notice);
         Assert.Equal("Emissores em silêncio", vm.NoticeTitle);
-        Assert.Equal("É normal quando o outro PC não está tocando nada. O áudio volta sozinho assim que algo tocar.", vm.NoticeText);
+        Assert.Equal("É normal quando o outro dispositivo não está tocando nada. O áudio volta sozinho assim que algo tocar.", vm.NoticeText);
     }
 
     [Fact]
