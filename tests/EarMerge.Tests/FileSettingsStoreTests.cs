@@ -36,6 +36,7 @@ public sealed class FileSettingsStoreTests : IDisposable
         Assert.False(p.ResumeLastRole);
         Assert.False(p.CloseToTray);
         Assert.False(p.AutoUpdate);
+        Assert.False(p.ShowPacketCounters);
     }
 
     [Fact]
@@ -64,6 +65,7 @@ public sealed class FileSettingsStoreTests : IDisposable
             ResumeLastRole = true,
             CloseToTray = true,
             AutoUpdate = true,
+            ShowPacketCounters = true,
         };
         Novo().Save(s);
 
@@ -71,6 +73,32 @@ public sealed class FileSettingsStoreTests : IDisposable
 
         Assert.Equal(s, r.Settings);
         Assert.Empty(r.Warnings);
+    }
+
+    [Fact]
+    public void Arquivo_antigo_sem_os_campos_novos_carrega_com_os_padroes_e_sem_aviso()
+    {
+        // settings.json de antes da parte 3b: nenhum campo de contadores.
+        Escrever("""{ "versao": 1, "papel": "emissor", "ipDoPc": "192.168.0.20", "porta": 47000, "atrasoMs": 35, "tema": "claro" }""");
+
+        var r = Novo().Load();
+
+        Assert.False(r.Settings.ShowPacketCounters);
+        Assert.Equal(AppRole.Sender, r.Settings.Role);
+        Assert.Equal(47000, r.Settings.Port);
+        Assert.Equal(35, r.Settings.ReceiverDelayMs);
+        Assert.Empty(r.Warnings);
+    }
+
+    [Fact]
+    public void Contadores_com_valor_que_nao_e_booleano_voltam_ao_padrao_com_aviso()
+    {
+        Escrever("""{ "mostrarContadoresEnvio": "sim" }""");
+
+        var r = Novo().Load();
+
+        Assert.False(r.Settings.ShowPacketCounters);
+        Assert.Contains("mostrarContadoresEnvio", Assert.Single(r.Warnings));
     }
 
     [Fact]
