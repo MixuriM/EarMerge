@@ -47,6 +47,7 @@ public sealed class ReceiverSession : IDisposable
     private volatile int _state;
     private volatile int _error;
     private volatile string _errorDetail = "";
+    private volatile int _errorPort;
     private volatile bool _muted;
     private bool _disposed;
 
@@ -64,6 +65,9 @@ public sealed class ReceiverSession : IDisposable
 
     /// <summary>Mensagem técnica do erro, para diagnóstico. A interface mostra o texto pelo <see cref="Error"/>.</summary>
     public string ErrorDetail => _errorDetail;
+
+    /// <summary>A porta que falhou ao iniciar (a das configurações naquele momento), ou 0 sem erro. A tela Configurações só mostra "porta em uso" enquanto a porta salva for esta.</summary>
+    public int ErrorPort => _errorPort;
 
     /// <summary>Porta em que o receptor escuta, ou 0 se não está rodando.</summary>
     public int Port => _current?.Receiver.LocalPort ?? 0;
@@ -139,6 +143,7 @@ public sealed class ReceiverSession : IDisposable
             catch (Exception e)
             {
                 Release(microphone, receiver, output);
+                _errorPort = settings.Port;
                 SetState(ReceiverState.Error, e is SocketException socket ? FromSocket(socket.SocketErrorCode) : ReceiverError.Other, $"{e.GetType().Name}: {e.Message}");
             }
         }
@@ -206,6 +211,7 @@ public sealed class ReceiverSession : IDisposable
     {
         _error = (int)error;
         _errorDetail = detail;
+        if (error == ReceiverError.None) _errorPort = 0;
         _state = (int)state;
         LogLine?.Invoke(state switch
         {
