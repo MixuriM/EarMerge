@@ -54,6 +54,42 @@ public class ReceiverSessionTests
     }
 
     [Fact]
+    public void Linhas_de_registro_contam_iniciar_parar_e_erro_sem_ip()
+    {
+        using var ocupante = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
+        ocupante.Bind(new IPEndPoint(IPAddress.Any, 0));
+        var ocupada = ((IPEndPoint)ocupante.LocalEndPoint!).Port;
+        using var livre = new SessionRig();
+        var linhas = new List<string>();
+        livre.Session.LogLine += linhas.Add;
+
+        livre.Session.Start();
+        livre.Session.Stop();
+        livre.Settings.Update(s => s with { Port = ocupada });
+        livre.Session.Start();
+
+        Assert.StartsWith("recepção iniciada na porta ", linhas[0]);
+        Assert.Equal("recepção parada", linhas[1]);
+        Assert.StartsWith("recepção com erro PortInUse: SocketException", linhas[2]);
+        Assert.DoesNotContain(linhas, l => l.Contains("127.0.0.1") || l.Contains("192.168"));
+    }
+
+    [Fact]
+    public void Contadores_so_existem_com_a_recepcao_rodando()
+    {
+        using var rig = new SessionRig();
+        Assert.Empty(rig.Session.Counters());
+
+        rig.Session.Start();
+        var rodando = rig.Session.Counters();
+        rig.Session.Stop();
+
+        Assert.Equal(5, rodando.Count);
+        Assert.Contains("Pacotes inválidos: 0", rodando);
+        Assert.Empty(rig.Session.Counters());
+    }
+
+    [Fact]
     public void Iniciar_usa_o_atraso_dos_dispositivos_escolhidos()
     {
         using var rig = new SessionRig();
