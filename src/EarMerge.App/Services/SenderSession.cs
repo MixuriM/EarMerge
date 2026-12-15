@@ -150,6 +150,9 @@ public sealed class SenderSession : IDisposable
     /// <summary>O estado mudou (iniciando, rodando, parou ou falhou). Roda na thread que chamou.</summary>
     public event Action? StateChanged;
 
+    /// <summary>Cada linha de <see cref="Log"/> também sai aqui, sem a hora, para o log em arquivo. Pode vir de qualquer thread.</summary>
+    public event Action<string>? LogLine;
+
     /// <summary>
     /// Na abertura do app (D2): devolve o que uma queda anterior deixou no arquivo de pendências, antes de qualquer envio. Devolve quantas pendências continuam.
     /// Nunca lança exceção: falha vira o número de pendências e linha de registro.
@@ -377,6 +380,8 @@ public sealed class SenderSession : IDisposable
             _log.Add($"{DateTime.Now:HH:mm:ss} {line}");
             if (_log.Count > MaxLogLines) _log.RemoveAt(0);
         }
+
+        LogLine?.Invoke(line); // fora do lock: o tratador (o log em arquivo) só enfileira
     }
 
     private void SetState(SenderSessionState state, SenderError error, string detail)
@@ -384,6 +389,8 @@ public sealed class SenderSession : IDisposable
         _error = (int)error;
         _errorDetail = detail;
         if (state == SenderSessionState.Error) AddLog($"erro {error}: {detail}");
+        else if (state == SenderSessionState.Running) LogLine?.Invoke("envio iniciado");
+        else if (state == SenderSessionState.Stopped) LogLine?.Invoke("envio parado");
         _state = (int)state;
         StateChanged?.Invoke();
     }

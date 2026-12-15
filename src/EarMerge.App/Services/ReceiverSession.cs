@@ -90,6 +90,25 @@ public sealed class ReceiverSession : IDisposable
     /// <summary>O estado mudou (iniciou, parou ou falhou). Roda na thread que chamou.</summary>
     public event Action? StateChanged;
 
+    /// <summary>Linha de registro (iniciou, parou, falhou) para o log em arquivo. Só texto de eventos, sem IP nem dispositivo.</summary>
+    public event Action<string>? LogLine;
+
+    /// <summary>Contadores do soquete e do registro, em texto, para o diagnóstico (D6b). Vazio com a recepção parada.</summary>
+    public IReadOnlyList<string> Counters()
+    {
+        if (_current is not { } running) return [];
+        var receiver = running.Receiver;
+        var registry = running.Registry;
+        return
+        [
+            $"Pacotes inválidos: {receiver.InvalidPackets}",
+            $"Erros de recepção: {receiver.ReceiveErrors}",
+            $"Ecos enviados: {receiver.EchosSent}, erros de eco: {receiver.EchoErrors}",
+            $"Pacotes de microfone enviados: {receiver.DatagramsSent}, erros: {receiver.SendErrors}",
+            $"Emissores: {registry.Count} agora, {registry.Created} criados, {registry.Expired} expirados, {registry.Rejected} rejeitados",
+        ];
+    }
+
     public void Start()
     {
         lock (_gate)
@@ -188,6 +207,12 @@ public sealed class ReceiverSession : IDisposable
         _error = (int)error;
         _errorDetail = detail;
         _state = (int)state;
+        LogLine?.Invoke(state switch
+        {
+            ReceiverState.Running => $"recepção iniciada na porta {Port}",
+            ReceiverState.Error => $"recepção com erro {error}: {detail}",
+            _ => "recepção parada",
+        });
         StateChanged?.Invoke();
     }
 

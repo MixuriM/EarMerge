@@ -28,6 +28,21 @@ public class SenderSessionTests
     }
 
     [Fact]
+    public async Task Inicio_e_fim_do_envio_vao_para_o_log_em_arquivo_sem_entrar_na_lista_da_tela()
+    {
+        var rig = new SenderRig();
+        var linhas = new List<string>();
+        rig.Session.LogLine += linhas.Add;
+        await rig.Session.StartAsync(SenderRig.Loopback, SenderRig.FreePort());
+
+        rig.Session.Stop();
+
+        Assert.Equal(["envio iniciado", "envio parado"], linhas.Where(l => l.StartsWith("envio ")));
+        Assert.All(rig.Session.Log, l => Assert.DoesNotContain("envio iniciado", l));
+        rig.Dispose();
+    }
+
+    [Fact]
     public async Task Parar_devolve_o_mudo_descarta_tudo_e_apaga_a_pendencia()
     {
         using var rig = await Running();
