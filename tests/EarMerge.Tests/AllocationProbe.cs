@@ -15,6 +15,7 @@ internal static class AllocationProbe
     {
         lock (Gate)
         {
+            EndRegion(); // região sobrando (de uma medição anterior que o runtime não encerrou) derruba o TryStartNoGCRegion com "already in progress"
             var started = GC.TryStartNoGCRegion(8 * 1024 * 1024);
             try
             {
@@ -24,8 +25,16 @@ internal static class AllocationProbe
             }
             finally
             {
-                if (started && GCSettings.LatencyMode == GCLatencyMode.NoGCRegion) GC.EndNoGCRegion();
+                if (started) EndRegion();
             }
         }
+    }
+
+    // O runtime sai da região sozinho se algo aloca mais que o teto (outra thread conta); aí o EndNoGCRegion lança.
+    private static void EndRegion()
+    {
+        if (GCSettings.LatencyMode != GCLatencyMode.NoGCRegion) return;
+        try { GC.EndNoGCRegion(); }
+        catch (InvalidOperationException) { }
     }
 }
