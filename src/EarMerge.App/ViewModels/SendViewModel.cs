@@ -36,6 +36,7 @@ public sealed partial class SendViewModel : ObservableObject
     private readonly Action<string> _openUri;
     private readonly Func<Task<bool>> _askInstallCable;
     private readonly Func<long> _clock;
+    private readonly Func<bool>? _confirmForgetMute;
     private readonly LevelSmoother _audioSmoother = new();
     private readonly LevelSmoother _microphoneSmoother = new();
     private int _devicesDirty = 1, _settingsDirty = 1;
@@ -44,8 +45,9 @@ public sealed partial class SendViewModel : ObservableObject
     private RttTracker? _rtt;
     private long _echoes, _echoAt, _idleSince, _micCount, _micAt, _micDownSince;
 
-    public SendViewModel(SenderSession session, SettingsService settings, DeviceCatalog devices, Action<string> openUri, Func<Task<bool>> askInstallCable, Func<long>? clock = null)
+    public SendViewModel(SenderSession session, SettingsService settings, DeviceCatalog devices, Action<string> openUri, Func<Task<bool>> askInstallCable, Func<long>? clock = null, Func<bool>? confirmForgetMute = null)
     {
+        _confirmForgetMute = confirmForgetMute;
         _session = session;
         _settings = settings;
         _devices = devices;
@@ -204,6 +206,13 @@ public sealed partial class SendViewModel : ObservableObject
     [ObservableProperty]
     public partial string? MuteWarningText { get; private set; }
 
+    /// <summary>Aviso calmo (informação, não alerta): a pendência do mudo é só de saída desconectada, que o app devolve quando ela voltar.</summary>
+    [ObservableProperty]
+    public partial string? MuteAbsentTitle { get; private set; }
+
+    [ObservableProperty]
+    public partial string? MuteAbsentText { get; private set; }
+
     [ObservableProperty]
     public partial string? SettingsWarning { get; private set; }
 
@@ -325,6 +334,15 @@ public sealed partial class SendViewModel : ObservableObject
 
     [RelayCommand]
     private void OpenSoundSettings() => _openUri("ms-settings:sound");
+
+    /// <summary>Apaga a pendência do mudo de saída desconectada, depois de confirmar. Sem confirmador, não faz nada (o app sempre passa um).</summary>
+    [RelayCommand]
+    private void ForgetPendingMute()
+    {
+        if (_confirmForgetMute?.Invoke() != true) return;
+        _session.ForgetPendingMutes();
+        Refresh();
+    }
 
     /// <summary>Janela Som clássica (<c>mmsys.cpl</c> da pasta do sistema, aba Reprodução): só nela se muda o dispositivo padrão de comunicação, que o texto do laço pede (S1k, 14/12/2026).</summary>
     [RelayCommand]
@@ -544,12 +562,29 @@ public sealed partial class SendViewModel : ObservableObject
             ? ("O receptor não respondeu", $"Confira o IP e a porta e se o EarMerge está em Receptor no outro dispositivo. Se estiver tudo certo, libere a porta UDP {PortText.Trim()} no firewall do receptor.")
             : ((string?)null, (string?)null);
 
-        (MuteWarningTitle, MuteWarningText) = (State, _session.UnrestoredMutes, _session.MuteEngaged) switch
+        // Pendência só de saída desconectada não é falha: o mudo fica gravado na saída e o app o devolve quando ela voltar (SenderSession.RetryPendingMutes). Alerta só se houver falha de verdade.
+        var unrestored = _session.UnrestoredMutes;
+        var pending = _session.UnrestoredDevices;
+        var idle = State is not (SenderSessionState.Running or SenderSessionState.Starting);
+        var absentOnly = idle && unrestored > 0 && pending.Count == unrestored && pending.All(p => p.Absent);
+
+        (MuteWarningTitle, MuteWarningText) = (State, unrestored > 0 && !absentOnly, _session.MuteEngaged) switch
         {
             (SenderSessionState.Running, _, false) => ("Não consegui silenciar a saída deste dispositivo", "O envio funciona, mas o som continua tocando aqui também. Se precisar, silencie a saída à mão na janela Som do Windows."),
-            (not (SenderSessionState.Running or SenderSessionState.Starting), > 0, _) => ("O som deste dispositivo pode continuar mudo", "Não consegui devolver o som. Abra o EarMerge de novo para tentar outra vez ou tire o mudo da saída no Windows."),
+            (not (SenderSessionState.Running or SenderSessionState.Starting), true, _) => ("O som deste dispositivo pode continuar mudo", "Não consegui devolver o som. Abra o EarMerge de novo para tentar outra vez ou tire o mudo da saída no Windows."),
             _ => ((string?)null, (string?)null),
         };
+
+        if (absentOnly)
+        {
+            var names = string.Join(", ", pending.Select(p => p.Name).Where(n => n.Length > 0).Distinct());
+            (MuteAbsentTitle, MuteAbsentText) = ("Uma saída está desconectada e ficou muda",
+                $"O som de {(names.Length > 0 ? names : "uma saída")} ficou mudo no último envio. O EarMerge devolve o som quando ela reconectar, com o app aberto. Se você não vai mais usar essa saída, esqueça a pendência.");
+        }
+        else
+        {
+            (MuteAbsentTitle, MuteAbsentText) = (null, null);
+        }
     }
 
     private static string FormatMs(double? ms) => ms is null ? "-" : ms.Value < 1 ? "menos de 1 ms" : $"{Math.Round(ms.Value).ToString("N0", SenderCardViewModel.Culture)} ms";
