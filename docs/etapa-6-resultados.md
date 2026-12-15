@@ -604,7 +604,7 @@ Continua não verificado: Windows 10 (fundo sólido), alto contraste e escalas n
 
 ### Verificação (14 e 15/12/2026)
 
-- `dotnet build EarMerge.sln -c Release`: 0 avisos, 0 erros. `dotnet test EarMerge.sln -c Release`: 930 aprovados, 0 falhas (775 antes da parte).
+- `dotnet build EarMerge.sln -c Release`: 0 avisos, 0 erros. `dotnet test EarMerge.sln -c Release`: 932 aprovados, 0 falhas (775 antes da parte).
 - Imagens dos estados renderizadas fora da tela (escuro e claro, 720, 900 e 1000, os dois papéis, porta inválida, atraso inválido, diagnóstico copiado, falha ao copiar, não gravou, recepção rodando), comparadas a olho com `docs/design/telas/configuracoes-*.png`. As imagens ficaram fora do repositório.
 
 ### Revisão (15/12/2026) e o que mudou por ela
