@@ -93,6 +93,7 @@ public sealed class SenderSession : IDisposable
     private volatile string _errorDetail = "";
     private volatile string? _microphoneError;
     private int _unrestored;
+    private IReadOnlyList<PendingMute> _unrestoredDevices = [];
     private long _lastSent, _lastErrors;
     private bool _disposed;
 
@@ -118,6 +119,45 @@ public sealed class SenderSession : IDisposable
 
     /// <summary>Pendências do mudo que NÃO foram devolvidas na última restauração (dispositivo ausente ou falha). Fora de zero, o som pode continuar mudo: a tela avisa.</summary>
     public int UnrestoredMutes => Volatile.Read(ref _unrestored);
+
+    /// <summary>As pendências de <see cref="UnrestoredMutes"/> com o nome legível e se o dispositivo está desligado (aguardando voltar). Vazio quando a causa é desconhecida (arquivo ilegível, exceção).</summary>
+    public IReadOnlyList<PendingMute> UnrestoredDevices => Volatile.Read(ref _unrestoredDevices);
+
+    /// <summary>
+    /// Tenta devolver de novo o mudo pendente, para quando um dispositivo ausente volta com o app aberto e parado. Não faz nada sem pendência ou com envio em curso (a guarda do envio
+    /// já cuida disso, e duas guardas mexendo no mesmo arquivo ao mesmo tempo é o que se evita). Chamar da thread da interface, a mesma do início do envio.
+    /// </summary>
+    public int RetryPendingMutes()
+    {
+        if (UnrestoredMutes == 0 || State is SenderSessionState.Starting or SenderSessionState.Running) return UnrestoredMutes;
+        return Restore(null);
+    }
+
+    /// <summary>
+    /// Apaga a pendência SEM mexer no mudo, a pedido do usuário (saída que ele não vai mais usar). Recusa com envio em curso: aquela entrada é a do dispositivo silenciado agora.
+    /// Devolve quantas pendências continuam. Nunca lança exceção.
+    /// </summary>
+    public int ForgetPendingMutes()
+    {
+        if (State is SenderSessionState.Starting or SenderSessionState.Running) return UnrestoredMutes;
+        try
+        {
+            var guard = _parts.CreateGuard(AddLog);
+            return Record(guard, guard.ForgetAll());
+        }
+        catch (Exception e) when (e is not OutOfMemoryException)
+        {
+            AddLog($"AVISO: falha ao esquecer a pendência do mudo: {e.GetType().Name}: {e.Message}");
+            return UnrestoredMutes;
+        }
+    }
+
+    private int Record(OutputMuteGuard guard, int left)
+    {
+        Volatile.Write(ref _unrestored, left);
+        Volatile.Write(ref _unrestoredDevices, left == 0 ? [] : guard.Unrestored());
+        return left;
+    }
 
     /// <summary>Texto do erro ao ativar o retorno do microfone, ou nulo.</summary>
     public string? MicrophoneError => _microphoneError;
@@ -169,14 +209,14 @@ public sealed class SenderSession : IDisposable
     {
         try
         {
-            var left = (existing ?? _parts.CreateGuard(AddLog)).Release();
-            Volatile.Write(ref _unrestored, left);
-            return left;
+            var guard = existing ?? _parts.CreateGuard(AddLog);
+            return Record(guard, guard.Release());
         }
         catch (Exception e) when (e is not OutOfMemoryException)
         {
             AddLog($"AVISO: falha ao devolver o mudo: {e.GetType().Name}: {e.Message}");
             Volatile.Write(ref _unrestored, 1);
+            Volatile.Write(ref _unrestoredDevices, []);
             return 1;
         }
     }
@@ -197,7 +237,7 @@ public sealed class SenderSession : IDisposable
         {
             // D1: antes de qualquer outra coisa, devolve o que uma queda anterior deixou.
             run.Guard = _parts.CreateGuard(AddLog);
-            Volatile.Write(ref _unrestored, run.Guard.RestorePending());
+            Record(run.Guard, run.Guard.RestorePending());
 
             failure = SenderError.SocketFailed;
             run.Sender = new UdpAudioSender(address, port);
@@ -318,13 +358,13 @@ public sealed class SenderSession : IDisposable
         {
             try
             {
-                var left = run.Guard.Release();
-                Volatile.Write(ref _unrestored, left);
+                var left = Record(run.Guard, run.Guard.Release());
                 if (left > 0) AddLog($"ATENÇÃO: {left} pendência(s) do mudo não restaurada(s).");
             }
             catch (Exception e) when (e is not OutOfMemoryException)
             {
                 Volatile.Write(ref _unrestored, 1);
+                Volatile.Write(ref _unrestoredDevices, []);
                 AddLog($"AVISO: falha ao devolver o mudo: {e.GetType().Name}: {e.Message}");
             }
         }
