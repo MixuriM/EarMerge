@@ -561,3 +561,43 @@ Continua não verificado: Windows 10 (fundo sólido), alto contraste e escalas n
 - B4 não mudou: a saída do emissor da lista depois de 10 s sem áudio e sem ping é decisão fechada da Etapa 3. Se o Marcos quiser mostrar "Desconectado", é decisão dele e mexe no `SenderRegistry`.
 - B6 não mudou: não achei um jeito de fazer a captura por processo parar de verdade com a saída padrão trocada, então a faixa do emissor continua só com teste automático.
 - Testes: 772 para 774, 0 falhas; build com 0 avisos e 0 erros.
+
+## Parte 3b: tela Configurações
+
+- Data: 14 e 15/12/2026. Máquina: Notebook-Marcos, Windows 11 Pro 10.0.26300. Driver de áudio: não se aplica, nenhum áudio foi aberto.
+- Ramo: `feature/etapa-6-parte-3b-tela-configuracoes`. Sem pacote novo.
+- Só testes automáticos (armazenamento falso, sessões com falsos, página montada fora da tela) e um smoke do app real que só navega: abrir, ir a Configurações por UI Automation, segunda execução e fechar a janela. "Iniciar recepção" e "Iniciar envio" nunca foram acionados, o `settings.json` real não mudou (13/12/2026 17:39:23, 336 bytes) e nenhum processo ficou vivo. O smoke criou a pasta `%APPDATA%\EarMerge\logs` com um arquivo de log (o app agora grava log ao abrir).
+
+### O que entrou
+
+- Core: `AppSettings.ShowPacketCounters` (arquivo `mostrarContadoresEnvio`, padrão desligado, arquivo antigo carrega sem aviso). A tela Enviar mostra "Enviados: N pacotes" só com a chave; o erro de envio acima de zero aparece mesmo com a chave desligada (escolha minha sem fonte, mantida do B2).
+- Log em arquivo (`FileLog`): `%APPDATA%\EarMerge\logs\earmerge-AAAAMMDD.log`, 1 MB por arquivo (depois `-2`, `-3`), 7 arquivos, fila e thread própria (nunca na thread da interface), nunca lança, 200 linhas em memória para o diagnóstico. Recebe as linhas das duas sessões, do microfone, da falha ao gravar configurações e da exceção não tratada.
+- Privacidade (`PrivacyScrubber`): tira de todo log e do diagnóstico perfil, nome do usuário (e cada palavra dele), nome da máquina, identificador de dispositivo e IP (v4 e v6). Ordem: perfil, nome completo, máquina, ID, IP, e só por último as palavras soltas do usuário (uma revisão de segurança apontou que antes elas podiam quebrar o nome da máquina).
+- "Copiar diagnóstico" (`DiagnosticSnapshot` e `DiagnosticReport`): versão do app e do Windows (3 partes), papel, porta, atraso, tema, estado das sessões, contadores e as últimas 20 linhas do log. "Abrir pasta de logs" (`LogFolderOpener`) chama o `explorer.exe` pelo caminho completo da pasta do Windows, sem shell.
+- `SettingsViewModel` e `SettingsPage`: grupos Geral (só a chave dos contadores), Rede (porta), Tema, Dispositivos e Atraso (só no Receptor) e Diagnóstico. Gravação automática: chave, seleção e tema na hora; porta e atraso depois de 500 ms parados ou ao perder o foco; valor inválido nunca grava, mostra a mensagem em região viva assertiva e volta ao salvo ao sair da tela. Reaproveita `SettingsService`, `DeviceCatalog` e a lista de `DeviceChoices` (extraída da tela Receber), então as duas telas se refletem.
+- Porta em uso: `ReceiverSession.ErrorPort` guarda a porta que falhou; a tela mostra "A porta N está em uso..." só enquanto a porta salva for essa. "Trocar a porta" da tela Receber agora abre Configurações com o foco no campo da porta (`OpenPortSettingsCommand`).
+- Troca de papel com sessão ativa (`IRoleSession`, `SenderRoleSession`, `ReceiverRoleSession`): diálogo com foco em Cancelar; confirmar para a sessão (o envio devolve o mudo primeiro) e só então troca; se o mudo não voltar, o papel não troca e aparece o aviso. Cancelar devolve o alternador ao papel atual.
+- Porta e atraso só valem no próximo Iniciar (a sessão os lê em `Start()`); a tela avisa com a nota "Vale na próxima vez que você iniciar." Teste confirma que o registro não é refeito.
+
+### Conflitos e divergências com o mockup
+
+- O mockup tem cinco chaves em Geral (iniciar com o Windows, minimizado, retomar papel, fechar minimiza, atualização automática). Por decisão do Marcos elas não aparecem nesta parte; no lugar entrou a chave dos contadores, que não está no mockup.
+- Porta: o mockup diz "1 a 65535", o Core aceita 1024 a 65535 e a mensagem diz isso (Core vence).
+- Botão "Voltar" não está no mockup; foi aprovado no N2 e foi mantido.
+- Atraso alvo: o `NumberBox` do WPF-UI 4.3.0 não tem sufixo, então o campo mostra "30" (o mockup mostra "30 ms") e a unidade está no rótulo da ajuda e no nome acessível. O mockup também mostra botões "-" e "+" soltos; o app usa os botões de passo do próprio controle.
+- "Seguir o padrão do Windows" nas Configurações (mockup) e "Padrão do Windows" na tela Receber (já existia).
+
+### Escolhas minhas sem fonte (o Marcos confirma)
+
+- Diálogos de troca de papel: "Parar o envio e trocar para Receptor?" e "Parar a recepção e trocar para Emissor?", com botões "Parar o envio e trocar", "Parar a recepção e trocar" e "Cancelar"; aviso de falha: "Não consegui devolver o som deste dispositivo, então o papel não foi trocado. Tire o mudo da saída na janela Som do Windows e tente de novo."
+- Chave: "Mostrar contadores de pacotes na tela Enviar", com a descrição "Mostra quantos pacotes foram enviados e quantos tiveram erro. Erros de envio aparecem mesmo com a chave desligada."
+- Notas "Vale na próxima vez que você iniciar." e "...iniciar a recepção."; "Diagnóstico copiado" (some em 3 s); falhas de copiar e de abrir a pasta; "A porta N está em uso/negada..."; "Atraso inválido. Use um valor de 20 a 40 ms, de 5 em 5."
+- Valores de 500 ms (gravação), 3 s (anúncio) e 250 ms (temporizador da página): escolha sem medição. Log de 1 MB e 7 arquivos, 20 linhas no diagnóstico: escolha sem fonte.
+- Valores da parte 1 que seguem sem fonte: papel inicial Receptor, os quatro booleanos futuros desligados, fundo claro do Windows 10 `#FAFAFA` (o mockup pede `#F3F3F3`), fonte `Segoe UI Variable, Segoe UI`, faixa de porta 1024 a 65535.
+
+### Não verificado
+
+- Tudo a olho no app real: a tela só foi vista em imagens renderizadas fora da tela (escuro e claro, 720, 900 e 1000, os dois papéis, erros). O `NumberBox` do WPF-UI não teve o comportamento de limite e validação verificado (a validação é do view model).
+- O que o `explorer.exe` abre de fato, a área de transferência com outro programa a segurando, o diálogo de troca de papel com sessão real, o Narrador, alto contraste e a gravação em disco do `settings.json` real.
+- Ícone por dispositivo configurável (item opcional): não feito, fica para a parte 4.
+- Roteiro G1a a G1n e reteste dos achados da 3a (B1, B3, B5): seção 6I do cofre, do Marcos.
