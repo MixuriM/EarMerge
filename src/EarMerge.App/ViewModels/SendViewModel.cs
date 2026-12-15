@@ -328,7 +328,7 @@ public sealed partial class SendViewModel : ObservableObject
 
     /// <summary>Janela Som clássica (<c>mmsys.cpl</c> da pasta do sistema, aba Reprodução): só nela se muda o dispositivo padrão de comunicação, que o texto do laço pede (S1k, 14/12/2026).</summary>
     [RelayCommand]
-    private void OpenClassicSound() => _openUri(Path.Combine(Environment.SystemDirectory, "mmsys.cpl")); // caminho completo: nome solto seria procurado na pasta atual e no PATH
+    private void OpenClassicSound() => _openUri(System.IO.Path.Combine(Environment.SystemDirectory, "mmsys.cpl")); // caminho completo: nome solto seria procurado na pasta atual e no PATH
 
     /// <summary>Abre SÓ a página oficial da VB-Audio (constante do Core), nunca um endereço lido da rede.</summary>
     [RelayCommand]
