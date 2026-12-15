@@ -539,7 +539,7 @@ Passaram: S1a (com pedido de mudança), S1b (com pedido de mudança), S1c, S1d, 
 - S1l: nada cortado ou sobreposto em 720, os temas legíveis e o Narrador leu os nomes e as mudanças de estado. Os prints do 720 são no tema claro.
 - S1m: clicar só na chave do microfone não mexe no cartão ("não"): o A8 está respondido, sem ambiguidade.
 
-Dúvida minha, respondida pelo Marcos em 14/12/2026: nos prints do S1k e do S1l o destino é 192.168.0.137 e o receptor estava no PC (o endereço do PC mudou em relação ao S1b, que mostrava 192.168.0.107; não confirmei o motivo).
+Máquinas no S1k e no S1l (correção do Marcos, 14/12/2026): o 192.168.0.137 é do notebook. Esses prints foram tirados no PC, então nesses dois testes a tela Enviar rodou no PC, com o notebook como receptor (papéis trocados em relação ao S1b). O PC continua em 192.168.0.107. O que vale para o "notebook" no cabeçalho do S1 vale, nesses dois testes, para o PC.
 
 Achados (B1, B2, B3 e B5 corrigidos em 14/12/2026, ver abaixo; B4 e B6 continuam abertos):
 
