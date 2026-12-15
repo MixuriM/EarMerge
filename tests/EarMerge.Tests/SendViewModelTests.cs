@@ -303,12 +303,7 @@ public class SendViewModelTests
         Assert.False(s.Vm.AudioIdle);
         Assert.True(s.Vm.AudioLevelUnit > 0.5 && s.Vm.AudioLevelUnit <= 1, $"nível {s.Vm.AudioLevelUnit}");
         Assert.True(s.Vm.PacketsSent > 0);
-        Assert.Equal("", s.Vm.AudioDetailText); // contadores ocultos por padrão (pedido do Marcos, S1b)
-
-        s.Settings.Update(x => x with { ShowSendCounters = true });
-        s.Vm.Refresh();
-        Assert.Contains("Enviados:", s.Vm.AudioDetailText);
-        Assert.Contains("0 erros de envio", s.Vm.AudioDetailText);
+        Assert.Equal("", s.Vm.AudioDetailText); // contadores ocultos (pedido do Marcos, S1b); a opção de mostrá-los é da parte 3b
     }
 
     [Fact]

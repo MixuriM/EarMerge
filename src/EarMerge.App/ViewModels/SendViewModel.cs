@@ -423,11 +423,8 @@ public sealed partial class SendViewModel : ObservableObject
 
         PacketsSent = _session.Sent;
         SendErrors = _session.SendErrors;
-        // Contadores ocultos por padrão (Configurações os liga); erro de envio acima de zero aparece sempre, para uma falha não passar calada.
-        var show = _settings.Current.ShowSendCounters;
-        var sent = show ? $"Enviados: {PacketsSent.ToString("N0", SenderCardViewModel.Culture)} {(PacketsSent == 1 ? "pacote" : "pacotes")}" : "";
-        var errors = show || SendErrors > 0 ? $"{SendErrors.ToString("N0", SenderCardViewModel.Culture)} {(SendErrors == 1 ? "erro" : "erros")} de envio" : "";
-        var counters = string.Join(", ", new[] { sent, errors }.Where(t => t.Length > 0));
+        // Contadores de pacotes ocultos (pedido do Marcos, S1b); a opção para mostrá-los é da parte 3b. Erro de envio acima de zero aparece sempre, para uma falha não passar calada.
+        var counters = SendErrors > 0 ? $"{SendErrors.ToString("N0", SenderCardViewModel.Culture)} {(SendErrors == 1 ? "erro" : "erros")} de envio" : "";
 
         if (!AudioIdle) _idleSince = 0;
         else if (_idleSince == 0) _idleSince = now;
