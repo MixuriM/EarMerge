@@ -37,6 +37,20 @@ public class SettingsServiceTests
     }
 
     [Fact]
+    public void Chave_dos_contadores_grava_uma_vez_e_valor_igual_nao_grava_de_novo()
+    {
+        var store = new FakeStore();
+        var service = new SettingsService(store, AppSettings.Defaults);
+
+        service.Update(s => s with { ShowPacketCounters = true });
+        service.Update(s => s with { ShowPacketCounters = true });
+        service.Update(s => s with { ShowPacketCounters = false });
+        service.Update(s => s with { ShowPacketCounters = false });
+
+        Assert.Equal([true, false], store.Saved.Select(s => s.ShowPacketCounters));
+    }
+
+    [Fact]
     public void Falha_ao_gravar_mantem_na_memoria_avisa_e_nao_lanca()
     {
         var store = new FakeStore { Fail = true };
