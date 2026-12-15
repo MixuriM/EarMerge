@@ -541,7 +541,7 @@ Passaram: S1a (com pedido de mudança), S1b (com pedido de mudança), S1c, S1d, 
 
 Máquinas no S1k e no S1l (correção do Marcos, 14/12/2026): o 192.168.0.137 é do notebook. Esses prints foram tirados no PC, então nesses dois testes a tela Enviar rodou no PC, com o notebook como receptor (papéis trocados em relação ao S1b). O PC continua em 192.168.0.107. O que vale para o "notebook" no cabeçalho do S1 vale, nesses dois testes, para o PC.
 
-Achados (B1, B2, B3 e B5 corrigidos em 14/12/2026, ver abaixo; B4 e B6 continuam abertos):
+Achados (B1, B2 (só ocultar), B3 e B5 corrigidos em 14/12/2026, ver abaixo; B4 e B6 continuam abertos):
 
 - B1: textos fixos "PC" e "notebook" nas telas Enviar e Receber. Pedido: neutros (por exemplo "outro dispositivo", "este dispositivo"), nos dois lados.
 - B2: contadores de pacotes e erros de envio ocultos por padrão, ligáveis nas Configurações (precisa do campo em `AppSettings` e da tela Configurações da 3b).
@@ -555,9 +555,9 @@ Continua não verificado: Windows 10 (fundo sólido), alto contraste e escalas n
 ### Correções dos achados do S1 (14/12/2026)
 
 - B1: textos neutros, sem "PC" nem "notebook", nas telas Enviar e Receber e nos avisos: "deste dispositivo", "outro dispositivo", "receptor" (por exemplo "Sem resposta do receptor", "Silêncio neste dispositivo", "Microfone do receptor neste dispositivo", "Endereço deste dispositivo na rede ..."). Nomes de emissor vindos da rede não mudam. Não verificado a olho no app real.
-- B2: `AppSettings.ShowSendCounters` (padrão desligado, gravado como `mostrarContadoresEnvio`) e uma chave em Configurações ("Mostrar contadores de pacotes na tela Enviar") que grava na hora. Escolha minha sem fonte: erro de envio acima de zero aparece mesmo com os contadores ocultos, para uma falha não passar calada. O restante da tela Configurações continua sendo da parte 3b.
+- B2: contadores de pacotes ocultos na tela Enviar. Erro de envio acima de zero aparece mesmo oculto (escolha minha sem fonte, para uma falha não passar calada). A opção em Configurações para mostrá-los é da parte 3b: uma primeira versão dela entrou no PR #107 e foi retirada em seguida, a pedido do Marcos (era só para anotar no Obsidian). Até a 3b os contadores não podem ser ligados.
 - B3: a faixa do laço ganhou o botão "Abrir a janela Som", que abre o `mmsys.cpl` da pasta do sistema, com caminho completo (janela Som clássica, onde está o padrão de comunicação; o nome vem da documentação da Microsoft). O botão "Abrir configurações de som" segue nas outras faixas. O texto do laço manda usar esse botão. Não verificado: o que o `mmsys.cpl` abre no Windows 11 10.0.26300 ao ser iniciado pelo app (só os testes automáticos com o endereço passado).
 - B5: o `ConfirmDialog` tinha altura mínima herdada do `FluentWindow` (320 contra 184 de conteúdo); com `MinHeight="0"` a janela mede o conteúdo (teste novo). Não visto a olho no app real.
 - B4 não mudou: a saída do emissor da lista depois de 10 s sem áudio e sem ping é decisão fechada da Etapa 3. Se o Marcos quiser mostrar "Desconectado", é decisão dele e mexe no `SenderRegistry`.
 - B6 não mudou: não achei um jeito de fazer a captura por processo parar de verdade com a saída padrão trocada, então a faixa do emissor continua só com teste automático.
-- Testes: 772 para 775, 0 falhas; build com 0 avisos e 0 erros.
+- Testes: 772 para 774, 0 falhas; build com 0 avisos e 0 erros.
