@@ -694,7 +694,7 @@ public class SettingsViewModelTests
 
         rig.Vm.CopyDiagnosticCommand.Execute(null);
 
-        Assert.NotNull(rig.Vm.DiagnosticWarning);
+        Assert.Equal(SettingsViewModel.BuildFailedText, rig.Vm.DiagnosticWarning);
         Assert.Empty(rig.Copied);
     }
 

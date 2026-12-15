@@ -106,23 +106,25 @@ public partial class App : Application
 
         // D2 da parte 3a: o mudo que um app morto à força deixou volta antes de qualquer coisa, e as saídas do app (exceção, fim de sessão, saída do processo) o devolvem também.
         _sender = _services.GetRequiredService<SenderSession>();
+        _sender.LogLine += log.Write; // antes da restauração: o que ela disser também vai para o arquivo
         var unrestored = _sender.RestorePendingOnStartup();
         if (unrestored > 0)
             notices.Add("O som deste dispositivo pode continuar mudo: um envio anterior não terminou direito e o EarMerge não conseguiu devolver o som. Tire o mudo da saída na janela Som do Windows.");
         var settingsService = _services.GetRequiredService<SettingsService>();
         var receiver = _services.GetRequiredService<ReceiverSession>();
         settingsService.SaveFailed += reason => log.Write($"falha ao gravar as configurações: {reason}");
-        _sender.LogLine += log.Write;
         receiver.LogLine += log.Write;
         DispatcherUnhandledException += (_, args) =>
         {
-            log.Write($"exceção não tratada: {args.Exception.GetType().Name}: {args.Exception.Message}");
-            _sender.EmergencyRestore();
+            _sender.EmergencyRestore(); // o som volta primeiro
+            log.Write($"exceção não tratada: {args.Exception}");
+            log.Flush();
         };
         AppDomain.CurrentDomain.UnhandledException += (_, args) =>
         {
-            log.Write($"exceção não tratada: {(args.ExceptionObject as Exception)?.GetType().Name}: {(args.ExceptionObject as Exception)?.Message}");
             _sender.EmergencyRestore();
+            log.Write($"exceção não tratada: {args.ExceptionObject}");
+            log.Flush(); // o processo morre logo depois: sem isto a linha não chega ao disco
         };
         AppDomain.CurrentDomain.ProcessExit += (_, _) => _sender.EmergencyRestore();
         SessionEnding += (_, _) => _sender.Stop(); // na thread da interface: para tudo e devolve o mudo, e a sessão não fica 'rodando' sem guarda se o fim de sessão for cancelado
@@ -179,10 +181,17 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         _sender?.EmergencyRestore(); // primeiro: o som volta mesmo que o descarte seguinte demore
-        _services?.Dispose();
-        _log?.Write("EarMerge encerrado");
-        _log?.Dispose();
-        _instance?.Dispose();
+        try
+        {
+            _services?.Dispose();
+        }
+        finally
+        {
+            _log?.Write("EarMerge encerrado");
+            _log?.Dispose();
+            _instance?.Dispose();
+        }
+
         base.OnExit(e);
     }
 }

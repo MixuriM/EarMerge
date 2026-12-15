@@ -71,6 +71,48 @@ public class RoleSessionTests
     }
 
     [Fact]
+    public async Task Segundo_clique_depois_da_falha_ainda_confirma_tenta_de_novo_e_troca_quando_o_mudo_volta()
+    {
+        using var rig = new SenderRig();
+        await rig.Session.StartAsync(SenderRig.Loopback, SenderRig.FreePort());
+        rig.Devices.FailUnmute = true;
+        var perguntas = 0;
+        var shell = new ShellViewModel(AppRole.Sender, [], new Dictionary<AppRole, IRoleSession> { [AppRole.Sender] = new SenderRoleSession(rig.Session) }, _ =>
+        {
+            perguntas++;
+            return true;
+        });
+
+        shell.SelectRoleCommand.Execute(AppRole.Receiver);
+        Assert.Equal(AppRole.Sender, shell.Role);
+
+        rig.Devices.FailUnmute = false; // o usuário tirou o mudo ou o dispositivo voltou
+        shell.SelectRoleCommand.Execute(AppRole.Receiver);
+
+        Assert.Equal(2, perguntas); // a segunda troca não passa sem perguntar
+        Assert.Equal(AppRole.Receiver, shell.Role);
+        Assert.Equal(0, rig.Session.UnrestoredMutes);
+    }
+
+    [Fact]
+    public void Excecao_ao_parar_conta_como_falha_e_o_papel_nao_troca()
+    {
+        var shell = new ShellViewModel(AppRole.Receiver, [], new Dictionary<AppRole, IRoleSession> { [AppRole.Receiver] = new ThrowingRole() }, _ => true);
+
+        shell.SelectRoleCommand.Execute(AppRole.Sender);
+
+        Assert.Equal(AppRole.Receiver, shell.Role);
+        Assert.Equal([ShellViewModel.SwitchFailedText], shell.Notices);
+    }
+
+    private sealed class ThrowingRole : IRoleSession
+    {
+        public bool IsActive => true;
+
+        public bool Stop() => throw new InvalidOperationException("falha ao parar (falsa)");
+    }
+
+    [Fact]
     public async Task Troca_de_papel_com_envio_ativo_e_confirmada_devolve_o_mudo_antes_de_trocar()
     {
         using var rig = new SenderRig();
