@@ -19,6 +19,8 @@ internal sealed class SendRig : IDisposable
     public List<string> Opened { get; } = [];
     public int DialogCalls { get; private set; }
     public bool DialogAnswer { get; set; } = true;
+    public int ForgetCalls { get; private set; }
+    public bool ForgetAnswer { get; set; } = true;
     public long Now { get; set; } = Stopwatch.GetTimestamp();
     public DeviceCatalog Devices { get; }
     public SendViewModel Vm { get; }
@@ -39,7 +41,11 @@ internal sealed class SendRig : IDisposable
         {
             DialogCalls++;
             return Task.FromResult(DialogAnswer);
-        }, () => Now);
+        }, () => Now, () =>
+        {
+            ForgetCalls++;
+            return ForgetAnswer;
+        });
     }
 
     private sealed class Nada : IDisposable
@@ -398,6 +404,90 @@ public class SendViewModelTests
         s.Vm.Refresh();
 
         Assert.Equal("O som deste dispositivo pode continuar mudo", s.Vm.MuteWarningTitle);
+    }
+
+    [Fact]
+    public async Task Mudo_nao_devolvido_por_falha_comum_continua_alerta_e_sem_aviso_calmo()
+    {
+        using var s = new SendRig();
+        await s.StartAsync();
+        s.Rig.Devices.FailUnmute = true;
+
+        s.Vm.ToggleSendingCommand.Execute(null);
+        s.Vm.Refresh();
+
+        Assert.NotNull(s.Vm.MuteWarningTitle);
+        Assert.Null(s.Vm.MuteAbsentTitle);
+    }
+
+    [Fact]
+    public async Task Saida_desconectada_mostra_aviso_calmo_com_o_nome_e_sem_alerta()
+    {
+        using var s = new SendRig();
+        s.Rig.Devices.Names["fone"] = "Fone de teste";
+        await s.StartAsync();
+        s.Rig.Devices.Absent = true;
+
+        s.Vm.ToggleSendingCommand.Execute(null);
+        s.Vm.Refresh();
+
+        Assert.Null(s.Vm.MuteWarningTitle);
+        Assert.Equal("Uma saída está desconectada e ficou muda", s.Vm.MuteAbsentTitle);
+        Assert.Contains("Fone de teste", s.Vm.MuteAbsentText);
+    }
+
+    [Fact]
+    public async Task Aviso_calmo_sem_nome_legivel_nunca_mostra_o_identificador()
+    {
+        using var s = new SendRig();
+        await s.StartAsync();
+        s.Rig.Devices.Absent = true;
+
+        s.Vm.ToggleSendingCommand.Execute(null);
+        s.Vm.Refresh();
+
+        Assert.Contains("uma saída", s.Vm.MuteAbsentText);
+        Assert.DoesNotContain("fone", s.Vm.MuteAbsentText); // "fone" é o identificador do falso
+    }
+
+    [Fact]
+    public async Task Saida_que_volta_apaga_o_aviso_calmo()
+    {
+        using var s = new SendRig();
+        await s.StartAsync();
+        s.Rig.Devices.Absent = true;
+        s.Vm.ToggleSendingCommand.Execute(null);
+        s.Vm.Refresh();
+        Assert.NotNull(s.Vm.MuteAbsentTitle);
+
+        s.Rig.Devices.Absent = false;
+        s.Rig.Session.RetryPendingMutes();
+        s.Vm.Refresh();
+
+        Assert.Null(s.Vm.MuteAbsentTitle);
+        Assert.Null(s.Vm.MuteWarningTitle);
+    }
+
+    [Fact]
+    public async Task Esquecer_pendencia_so_apaga_depois_de_confirmar()
+    {
+        using var s = new SendRig();
+        await s.StartAsync();
+        s.Rig.Devices.Absent = true;
+        s.Vm.ToggleSendingCommand.Execute(null);
+        s.Vm.Refresh();
+
+        s.ForgetAnswer = false;
+        s.Vm.ForgetPendingMuteCommand.Execute(null);
+        Assert.Equal(1, s.ForgetCalls);
+        Assert.NotNull(s.Vm.MuteAbsentTitle); // cancelou: nada mudou
+        Assert.NotEmpty(s.Rig.Store.Disk);
+
+        s.ForgetAnswer = true;
+        s.Vm.ForgetPendingMuteCommand.Execute(null);
+        Assert.Equal(2, s.ForgetCalls);
+        Assert.Null(s.Vm.MuteAbsentTitle);
+        Assert.Empty(s.Rig.Store.Disk);
     }
 
     [Fact]

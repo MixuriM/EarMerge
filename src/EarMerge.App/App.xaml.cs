@@ -76,7 +76,10 @@ public partial class App : Application
                 sp.GetRequiredService<SettingsService>(),
                 sp.GetRequiredService<DeviceCatalog>(),
                 OpenUri,
-                AskInstallCable))
+                AskInstallCable,
+                confirmForgetMute: () => Views.ConfirmDialog.ShowChoice(Current.MainWindow, "Esquecer a pendência do mudo?",
+                    "O EarMerge deixa de tentar devolver o som dessa saída. Se ela ainda estiver muda no Windows, ela continuará muda quando você a conectar de novo, e você terá de tirar o mudo na janela Som.",
+                    "Esquecer pendência", "Cancelar")))
             .AddSingleton<ThemeService>()
             .AddSingleton(sp => new ShellViewModel(
                 sp.GetRequiredService<AppSettings>().Role,
@@ -108,8 +111,12 @@ public partial class App : Application
         _sender = _services.GetRequiredService<SenderSession>();
         _sender.LogLine += log.Write; // antes da restauração: o que ela disser também vai para o arquivo
         var unrestored = _sender.RestorePendingOnStartup();
-        if (unrestored > 0)
+        // A tela Enviar tem o aviso (calmo se a saída só está desconectada, alerta se a devolução falhou). A faixa do topo só entra para quem abre como Receptor e não vê essa tela, e só com falha de verdade.
+        if (unrestored > 0 && loaded.Settings.Role == AppRole.Receiver
+            && !(_sender.UnrestoredDevices.Count == unrestored && _sender.UnrestoredDevices.All(d => d.Absent)))
             notices.Add("O som deste dispositivo pode continuar mudo: um envio anterior não terminou direito e o EarMerge não conseguiu devolver o som. Tire o mudo da saída na janela Som do Windows.");
+        // Saída desconectada que volta com o app aberto e parado: tenta devolver o mudo de novo. Na thread da interface, a mesma do início do envio.
+        _services.GetRequiredService<DeviceCatalog>().Changed += () => Dispatcher.BeginInvoke(() => _sender.RetryPendingMutes());
         var settingsService = _services.GetRequiredService<SettingsService>();
         var receiver = _services.GetRequiredService<ReceiverSession>();
         settingsService.SaveFailed += reason => log.Write($"falha ao gravar as configurações: {reason}");
