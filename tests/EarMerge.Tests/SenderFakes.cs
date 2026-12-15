@@ -12,6 +12,8 @@ internal sealed class FakeMuteDevices(List<string> log) : IMuteDevices
     public Dictionary<string, bool> Muted { get; } = new() { ["fone"] = false };
     public string? Default { get; set; } = "fone";
     public bool FailUnmute { get; set; }
+    public bool Absent { get; set; } // o dispositivo está desconectado: SetMute lança DeviceNotActiveException
+    public Dictionary<string, string> Names { get; } = [];
     public bool ThrowOnGetDefault { get; set; }
 
     public string? GetDefaultOutputId() => ThrowOnGetDefault ? throw new InvalidOperationException("sem dispositivo") : Default;
@@ -20,12 +22,13 @@ internal sealed class FakeMuteDevices(List<string> log) : IMuteDevices
 
     public void SetMute(string deviceId, bool muted)
     {
+        if (!muted && Absent) throw new DeviceNotActiveException("dispositivo não está ativo (falso)");
         if (!muted && FailUnmute) throw new InvalidOperationException("falha ao restaurar (falsa)");
         Muted[deviceId] = muted;
         log.Add($"mudo {deviceId}={muted}");
     }
 
-    public string DescribeDevice(string deviceId) => deviceId;
+    public string DescribeDevice(string deviceId) => Names.GetValueOrDefault(deviceId, deviceId);
 }
 
 internal sealed class FakePendingStore : IPendingMuteStore

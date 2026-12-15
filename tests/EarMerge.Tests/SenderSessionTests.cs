@@ -220,6 +220,63 @@ public class SenderSessionTests
     }
 
     [Fact]
+    public async Task Dispositivo_ausente_fica_pendente_como_ausente_e_falha_comum_nao()
+    {
+        using var rig = await Running();
+        rig.Devices.Absent = true;
+        rig.Session.Stop();
+        Assert.Equal(1, rig.Session.UnrestoredMutes);
+        Assert.True(rig.Session.UnrestoredDevices.Single().Absent);
+
+        rig.Devices.Absent = false;
+        rig.Devices.FailUnmute = true;
+        rig.Session.RetryPendingMutes();
+        Assert.False(rig.Session.UnrestoredDevices.Single().Absent);
+    }
+
+    [Fact]
+    public async Task Dispositivo_que_volta_recebe_o_mudo_de_volta_pelo_retry()
+    {
+        using var rig = await Running();
+        rig.Devices.Absent = true;
+        rig.Session.Stop();
+        Assert.True(rig.Devices.Muted["fone"]);
+
+        rig.Devices.Absent = false; // o fone reconectou
+        Assert.Equal(0, rig.Session.RetryPendingMutes());
+
+        Assert.False(rig.Devices.Muted["fone"]);
+        Assert.Empty(rig.Store.Disk);
+        Assert.Empty(rig.Session.UnrestoredDevices);
+    }
+
+    [Fact]
+    public async Task Esquecer_a_pendencia_apaga_o_arquivo_sem_tocar_no_mudo()
+    {
+        using var rig = await Running();
+        rig.Devices.Absent = true;
+        rig.Session.Stop();
+        rig.Log.Clear();
+
+        Assert.Equal(0, rig.Session.ForgetPendingMutes());
+
+        Assert.Empty(rig.Store.Disk);
+        Assert.Equal(0, rig.Session.UnrestoredMutes);
+        Assert.True(rig.Devices.Muted["fone"]); // continua como estava
+        Assert.DoesNotContain(rig.Log, l => l.StartsWith("mudo ")); // nenhum SetMute
+    }
+
+    [Fact]
+    public async Task Esquecer_a_pendencia_com_envio_rodando_nao_apaga_nada()
+    {
+        using var rig = await Running();
+
+        rig.Session.ForgetPendingMutes();
+
+        Assert.True(rig.Store.Disk.ContainsKey("fone")); // é a entrada do dispositivo silenciado agora
+    }
+
+    [Fact]
     public async Task Restauracao_que_falha_conta_a_pendencia_e_nao_lanca()
     {
         using var rig = await Running();
