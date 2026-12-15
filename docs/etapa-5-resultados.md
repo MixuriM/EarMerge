@@ -307,7 +307,7 @@ Nenhuma pergunta foi feita ao Marcos durante a execução. Estas escolhas eram m
 | Ativar e desativar microfone | `MicrophoneReturnPlayback.Start()` e `Dispose()` | existe |
 | Saída do CABLE Input não abriu | `MicrophoneReturnPlayback.OutputState` (`NoOutput`) | existe |
 | Mensagem "IP inválido" e "Porta inválida" | nenhum | validação do app |
-| Iniciar com o Windows, minimizado, retomar papel, fechar minimiza, atualização automática, tema | nenhum | persistência e ações do app (Etapas 6 e 8) |
+| Iniciar com o Windows, minimizado, retomar papel, fechar minimiza, atualização automática, tema | nenhum | persistência e ações do app (Etapas 6 e 9) |
 | Porta em uso (Configurações) | erro de `Bind` do `UdpAudioReceiver` | tipo da exceção não verificado |
 | Lista de saídas e microfones | `AudioEndpoints.ListActive` (Render e Capture) | existe |
 | Atraso do receptor (20 a 40 ms) | alvo do `JitterBuffer`: o Core aceita 5 a 200 ms, padrão 30 | existe; a faixa 20 a 40 é recorte do design |
@@ -317,7 +317,7 @@ Nenhuma pergunta foi feita ao Marcos durante a execução. Estas escolhas eram m
 | Notificações de emissor que conecta e desconecta | `SenderState` e `SenderRegistry.GetSnapshots` | existe; evento para a interface não verificado |
 | Diálogo de firewall | nenhum | sem função no Core: não há detecção |
 | Diálogo do VB-Cable | `VirtualCable.Decide` e `OfficialPage` | existe; só abre a página oficial |
-| Diálogo de atualização | nenhum | Etapa 8 |
+| Diálogo de atualização | nenhum | Etapa 9 |
 
 Sem função no Core (listados em vez de desenhados como funcionais): mudo, sem acesso e desconectado do microfone do PC vistos pelo Emissor; "porta em uso" no Emissor (o `UdpAudioSender` liga em `Any:0`, então a tela Enviar não tem essa mensagem; ela existe só em Configurações, para o Receptor); detecção de firewall; estado único de conexão; nome do emissor (herdado da 2a).
 

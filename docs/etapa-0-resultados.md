@@ -8,7 +8,7 @@ Decisões e medições da Etapa 0 (Viabilidade e Ambiente). Todo resultado de te
 |---|---|---|
 | 02/12/2026 | .NET 10 em vez de .NET 8. SDK fixado em `global.json` (10.0.404, `rollForward: latestFeature`). | O .NET 8 saiu de suporte em 10/11/2026. |
 | 02/12/2026 | Repositório público desde o início. | Decisão do Marcos. |
-| 02/12/2026 | LICENSE adiada (decisão aberta). Sem licença, o código fica com todos os direitos reservados. | A nota permite adiar até a Etapa 8. |
+| 02/12/2026 | LICENSE adiada (decisão aberta). Sem licença, o código fica com todos os direitos reservados. | A nota permite adiar até a Etapa 9. |
 | 02/12/2026 | Git Flow, merge só com "Rebase and merge". | Decisão do Marcos. |
 
 ## Ambiente
@@ -100,7 +100,7 @@ Limites e o que não foi verificado:
 
 ## 0.6 Decisão sobre silenciar a saída local
 
-**Decisão provisória (02/12/2026, Marcos). Superada pela recomendação no fim da seção "Captura por processo":** como nos alto-falantes Realtek do notebook o mudo e o volume 0 zeram o loopback, silenciar o dispositivo por código não serve como método principal. Pela regra da nota, a saída padrão do notebook passa a ser o VB-Cable, e o VB-Cable passa a ser exigido no emissor. Impacto a registrar no escopo e na Etapa 8.
+**Decisão provisória (02/12/2026, Marcos). Superada pela recomendação no fim da seção "Captura por processo":** como nos alto-falantes Realtek do notebook o mudo e o volume 0 zeram o loopback, silenciar o dispositivo por código não serve como método principal. Pela regra da nota, a saída padrão do notebook passa a ser o VB-Cable, e o VB-Cable passa a ser exigido no emissor. Impacto a registrar no escopo e na Etapa 9.
 
 A decisão fica **condicionada a dois testes ainda não feitos**:
 1. Captura por processo (seção abaixo): se ela continuar com sinal com o dispositivo mudo, o VB-Cable deixa de ser necessário na saída e a decisão muda.
@@ -166,7 +166,7 @@ Limites e o que não foi verificado:
 - O pacote instalado criou também o dispositivo `CABLE In 16ch`. Não foi investigado se faz parte do mesmo instalador ou de outro pacote.
 - Um notebook, uma versão do driver do VB-Cable (versão não anotada).
 
-Fatos da página do fabricante, lidos em 02/12/2026: tudo que entra no "CABLE input" (dispositivo de reprodução) sai no "CABLE output" (dispositivo de gravação). O VB-CABLE básico é donationware. Os pacotes VB-CABLE A+B e C+D trazem mais dois cabos independentes cada, também donationware, para até 4 cabos. A página não traz o nome exato dos dispositivos no Windows, os valores em dinheiro nem os termos de redistribuição (ela remete à página "About Licensing / Distribution"). Conferir essa página antes da Etapa 8.
+Fatos da página do fabricante, lidos em 02/12/2026: tudo que entra no "CABLE input" (dispositivo de reprodução) sai no "CABLE output" (dispositivo de gravação). O VB-CABLE básico é donationware. Os pacotes VB-CABLE A+B e C+D trazem mais dois cabos independentes cada, também donationware, para até 4 cabos. A página não traz o nome exato dos dispositivos no Windows, os valores em dinheiro nem os termos de redistribuição (ela remete à página "About Licensing / Distribution"). Conferir essa página antes da Etapa 9.
 
 ### Chamada real (teste 1, 03/12/2026)
 
@@ -246,7 +246,7 @@ O mesmo cabo não pode servir às duas funções ao mesmo tempo:
 
 Caminhos, em ordem de preferência, a decidir pelos testes:
 1. **Captura por processo funciona com o dispositivo mudo (confirmado nos casos P1 a P3).** O VB-Cable sai da saída. O app muta o dispositivo e captura por processo, excluindo o próprio processo. O VB-Cable fica só para o microfone, sem conflito, e a Etapa 4 segue como está. Depende de a captura por processo manter sinal com o dispositivo mudo e com volume 0 (casos P2 e P3).
-2. **Captura por processo não funciona.** A saída padrão vai para um cabo e o microfone usa outro. Isso exige dois cabos virtuais (o pacote A+B, donationware) e documentar isso na Etapa 8.
+2. **Captura por processo não funciona.** A saída padrão vai para um cabo e o microfone usa outro. Isso exige dois cabos virtuais (o pacote A+B, donationware) e documentar isso na Etapa 9.
 3. **Dois cabos inaceitáveis.** O microfone de retorno sai do MVP da versão 1.0, que já o trata como opcional.
 
 Estado (atualizado em 02/12/2026 com os casos P1 a P3): o caminho 1 está viável. A captura por processo manteve sinal com o dispositivo mudo e com volume 0 (seção da 0.6), então o VB-Cable fica só para o microfone e o conflito deixa de existir no desenho. O que continua não verificado: o teste do VB-Cable na 0.7 (tom no "CABLE Input", leitura no "CABLE output") e o uso do "CABLE output" como microfone em uma chamada real, que é da Etapa 4. Os caminhos 2 e 3 só voltam se a 0.7 ou a Etapa 4 mostrarem problema. Decisão aprovada pelo Marcos em 02/12/2026.
