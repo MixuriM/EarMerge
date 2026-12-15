@@ -601,3 +601,13 @@ Continua não verificado: Windows 10 (fundo sólido), alto contraste e escalas n
 - O que o `explorer.exe` abre de fato, a área de transferência com outro programa a segurando, o diálogo de troca de papel com sessão real, o Narrador, alto contraste e a gravação em disco do `settings.json` real.
 - Ícone por dispositivo configurável (item opcional): não feito, fica para a parte 4.
 - Roteiro G1a a G1n e reteste dos achados da 3a (B1, B3, B5): seção 6I do cofre, do Marcos.
+
+### Verificação (14 e 15/12/2026)
+
+- `dotnet build EarMerge.sln -c Release`: 0 avisos, 0 erros. `dotnet test EarMerge.sln -c Release`: 930 aprovados, 0 falhas (775 antes da parte).
+- Imagens dos estados renderizadas fora da tela (escuro e claro, 720, 900 e 1000, os dois papéis, porta inválida, atraso inválido, diagnóstico copiado, falha ao copiar, não gravou, recepção rodando), comparadas a olho com `docs/design/telas/configuracoes-*.png`. As imagens ficaram fora do repositório.
+
+### Revisão (15/12/2026) e o que mudou por ela
+
+- Caçador de falhas silenciosas: o mudo que não voltou deixava o segundo clique na troca de papel passar sem confirmar e sem tentar de novo (e uma sessão em Error trocava de papel sem aviso). Agora `SenderRoleSession.IsActive` conta mudo não devolvido e `Stop()` tenta o `EmergencyRestore` outra vez. Exceção ao parar vira o aviso de falha (papel não troca). O log da exceção fatal grava depois de devolver o mudo e com `Flush`, com a pilha completa (o scrubber limpa). As linhas da restauração na abertura passaram a ir para o log. Falha ao montar o diagnóstico tem texto próprio (antes dizia que a área de transferência estava presa).
+- Não mudei, por escolha: linhas descartadas com a fila do log cheia (1000) não são contadas; `FileLog.LastWriteError` não aparece na tela nem no diagnóstico; `LogFolderOpener` e a cópia não registram o motivo da falha; porta ou atraso inválido some em silêncio ao sair da tela (decisão D2); nomes de usuário ou de máquina com menos de 3 letras não são trocados pelo scrubber.
