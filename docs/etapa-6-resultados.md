@@ -518,3 +518,36 @@ Tela Configurações e gravação automática, detecção e aviso de firewall, b
 ## Roteiro do Marcos (parte 3a, S1)
 
 Está na seção 6H de `05 - Testes/Como Fazer os Testes` do cofre (S1a a S1m, com tabela de resultados em branco e o aviso de que "Iniciar envio" silencia a saída do notebook). Resumo: S1a tela parada e validação (sem áudio); S1b iniciar com o PC ouvindo; S1c parar devolve o som; S1d PC sem responder; S1e silêncio; S1f fechar com o envio ativo; S1g app morto à força; S1h trocar a saída padrão; S1i captura que cai; S1j microfone de retorno; S1k laço e VB-Cable ausente; S1l estreito, temas e Narrador; S1m reconfirmar o A8 (a chave mexe no cartão? esperado: não).
+
+### Resultados do S1 (13 e 14/12/2026)
+
+Quem fez: o Marcos, com 38 prints em `Testes_Etapa6_pt3a.docx` (fora do repositório). Relógio: 13/12/2026 de 17:30 a 17:44 (S1a, S1b, S1f) e 14/12/2026 de 20:26 a 21:10 (S1f de novo, S1g a S1m). Emissor: notebook (`NOTEBOOK-MARCOS`, 192.168.0.137), receptor: `PC-MARCOS` (192.168.0.107:45555), Windows 11 Pro 10.0.26300 nas duas máquinas, driver de áudio: Realtek no notebook ("Alto-falantes (Realtek(R) Audio)", versão não lida nos prints) e Headset (L80PRO) no PC. Só o que está nos prints e nas anotações dele; nada medido por mim.
+
+Passaram: S1a (com pedido de mudança), S1b (com pedido de mudança), S1c, S1d, S1e (com observação), S1f, S1g, S1h, S1j, S1l e S1m. Parciais: S1k. Não conclusivo: S1i.
+
+- S1a: mensagens de IP inválido (`192.168.0`) e de porta inválida (`70000` e `1023`) apareceram, o botão só ficou ativo com IP e porta válidos e o cartão "Como conectar" sumiu. Pedido do Marcos: os textos alternam entre "PC" e "notebook", mas os dois lados podem ser 2 PCs ou 2 notebooks; trocar por textos neutros, também no Receptor.
+- S1b: sem som no notebook ao iniciar, "Conectado" em menos de 1 s, RTT "menos de 1 ms", nível acompanhando o som, som no fone do PC. Contador na tela: 7 847, 12 217 e 19 713 pacotes com 0 erros de envio em três prints. Pedido do Marcos: "Enviados: N pacotes, 0 erros de envio" deve vir oculto por padrão, com opção nas Configurações para ligar.
+- S1c: som voltou na hora, ícone do alto-falante sem corte, nas 3 vezes.
+- S1d: "Sem resposta do PC" em 5 s, faixa e dica do firewall apareceram, pacotes continuaram subindo, voltou a Conectado com o PC.
+- S1e: "Silêncio no notebook" com o N subindo (9 s e 15 s nos prints), o PC mostrou Ocioso, áudio voltou sozinho. Observação dele: no PC o emissor nunca aparece como Desconectado, ele só some da lista (é o que o registro faz: sai depois de 10 s sem áudio e sem ping).
+- S1f: foco inicial em "Continuar enviando", Esc e Enter mantiveram o envio, "Sair e devolver o som" fechou e devolveu o som. Nos prints o diálogo tem uma área vazia grande abaixo dos botões (vi nos prints, ele não comentou).
+- S1g: o notebook ficou mudo depois de finalizar a tarefa, o som voltou ao abrir o app de novo, sem aviso de mudo pendente.
+- S1h: nada vazou no dispositivo novo, o envio continuou, o antigo e o novo voltaram ao normal.
+- S1i: a faixa "A captura de áudio parou" não apareceu no emissor: ele relata que no emissor o Windows muda a saída sozinho (a captura por processo continua, D3 da Etapa 1) e que a faixa só apareceu "quando deixo uma saída de áudio específica e desconecto na parte do receptor". O print é da tela Receber do PC com "Saída de áudio desconectada" e "Escolher outra saída". Mudo devolvido: "não sei". "Tentar de novo": "não apareceu isso". A faixa do emissor continua não verificada.
+- S1j: "Aguardando o PC enviar o microfone", "Microfone transmitindo", voz no CABLE Output, e de volta a "Aguardando" ao desligar a chave no PC.
+- S1k: o "Retorno do microfone recusado" apareceu com o texto novo do laço, mas o botão "Abrir configurações de som" abre as configurações novas do Windows, onde se muda o padrão e não o padrão de comunicação; ele precisou do painel de controle (janela Som clássica) para resolver, e o retorno abriu depois ("sim, pelo painel de controle"). O diálogo "Instalar o VB-Cable?" abriu com o foco em "Agora não" e "Abrir página da VB-Audio" abriu a página da VB-Audio. Nos prints sem o VB-Cable aparece a faixa "VB-Cable não instalado".
+- S1l: nada cortado ou sobreposto em 720, os temas legíveis e o Narrador leu os nomes e as mudanças de estado. Os prints do 720 são no tema claro.
+- S1m: clicar só na chave do microfone não mexe no cartão ("não"): o A8 está respondido, sem ambiguidade.
+
+Dúvida minha, sem resposta: nos prints do S1k e do S1l o destino é 192.168.0.137, que no S1b era o IP do notebook; não sei onde o receptor estava nesses testes.
+
+Achados abertos (nada corrigido ainda, cada um espera o Marcos mandar):
+
+- B1: textos fixos "PC" e "notebook" nas telas Enviar e Receber. Pedido: neutros (por exemplo "outro dispositivo", "este dispositivo"), nos dois lados.
+- B2: contadores de pacotes e erros de envio ocultos por padrão, ligáveis nas Configurações (precisa do campo em `AppSettings` e da tela Configurações da 3b).
+- B3: o botão da faixa do laço deve abrir a janela Som clássica (aba Reprodução, onde está o padrão de comunicação) em vez de `ms-settings:sound`.
+- B4: o Receptor nunca mostra "Desconectado": a decisão da Etapa 3 faz a entrada sair da lista; se o Marcos quiser ver o estado, muda o registro.
+- B5: altura do `ConfirmDialog` com espaço vazio embaixo dos botões.
+- B6: S1i não reproduzível pelo caminho previsto, porque a captura por processo segue a troca de saída. A faixa só aparece se a captura realmente parar; falta um jeito de provar.
+
+Continua não verificado: Windows 10 (fundo sólido), alto contraste e escalas na tela Enviar, logoff e desligamento com o envio ativo, e latência da voz de ponta a ponta.
