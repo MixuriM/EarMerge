@@ -64,7 +64,7 @@ public partial class App : Application
                 OpenUri,
                 AskInstallCable))
             .AddSingleton<ThemeService>()
-            .AddSingleton(sp => new ShellViewModel(sp.GetRequiredService<AppSettings>().Role, notices, sp.GetRequiredService<SettingsService>()))
+            .AddSingleton(sp => new ShellViewModel(sp.GetRequiredService<AppSettings>().Role, notices))
             .AddSingleton<MainWindow>()
             .BuildServiceProvider();
 
