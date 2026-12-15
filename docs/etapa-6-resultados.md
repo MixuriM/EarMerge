@@ -539,9 +539,9 @@ Passaram: S1a (com pedido de mudança), S1b (com pedido de mudança), S1c, S1d, 
 - S1l: nada cortado ou sobreposto em 720, os temas legíveis e o Narrador leu os nomes e as mudanças de estado. Os prints do 720 são no tema claro.
 - S1m: clicar só na chave do microfone não mexe no cartão ("não"): o A8 está respondido, sem ambiguidade.
 
-Dúvida minha, sem resposta: nos prints do S1k e do S1l o destino é 192.168.0.137, que no S1b era o IP do notebook; não sei onde o receptor estava nesses testes.
+Dúvida minha, respondida pelo Marcos em 14/12/2026: nos prints do S1k e do S1l o destino é 192.168.0.137 e o receptor estava no PC (o endereço do PC mudou em relação ao S1b, que mostrava 192.168.0.107; não confirmei o motivo).
 
-Achados abertos (nada corrigido ainda, cada um espera o Marcos mandar):
+Achados (B1, B2, B3 e B5 corrigidos em 14/12/2026, ver abaixo; B4 e B6 continuam abertos):
 
 - B1: textos fixos "PC" e "notebook" nas telas Enviar e Receber. Pedido: neutros (por exemplo "outro dispositivo", "este dispositivo"), nos dois lados.
 - B2: contadores de pacotes e erros de envio ocultos por padrão, ligáveis nas Configurações (precisa do campo em `AppSettings` e da tela Configurações da 3b).
@@ -551,3 +551,13 @@ Achados abertos (nada corrigido ainda, cada um espera o Marcos mandar):
 - B6: S1i não reproduzível pelo caminho previsto, porque a captura por processo segue a troca de saída. A faixa só aparece se a captura realmente parar; falta um jeito de provar.
 
 Continua não verificado: Windows 10 (fundo sólido), alto contraste e escalas na tela Enviar, logoff e desligamento com o envio ativo, e latência da voz de ponta a ponta.
+
+### Correções dos achados do S1 (14/12/2026)
+
+- B1: textos neutros, sem "PC" nem "notebook", nas telas Enviar e Receber e nos avisos: "deste dispositivo", "outro dispositivo", "receptor" (por exemplo "Sem resposta do receptor", "Silêncio neste dispositivo", "Microfone do receptor neste dispositivo", "Endereço deste dispositivo na rede ..."). Nomes de emissor vindos da rede não mudam. Não verificado a olho no app real.
+- B2: `AppSettings.ShowSendCounters` (padrão desligado, gravado como `mostrarContadoresEnvio`) e uma chave em Configurações ("Mostrar contadores de pacotes na tela Enviar") que grava na hora. Escolha minha sem fonte: erro de envio acima de zero aparece mesmo com os contadores ocultos, para uma falha não passar calada. O restante da tela Configurações continua sendo da parte 3b.
+- B3: a faixa do laço ganhou o botão "Abrir a janela Som", que abre `mmsys.cpl` (janela Som clássica, onde está o padrão de comunicação; o nome vem da documentação da Microsoft). O botão "Abrir configurações de som" segue nas outras faixas. O texto do laço manda usar esse botão. Não verificado: o que o `mmsys.cpl` abre no Windows 11 10.0.26300 ao ser iniciado pelo app (só os testes automáticos com o endereço passado).
+- B5: o `ConfirmDialog` tinha altura mínima herdada do `FluentWindow` (320 contra 184 de conteúdo); com `MinHeight="0"` a janela mede o conteúdo (teste novo). Não visto a olho no app real.
+- B4 não mudou: a saída do emissor da lista depois de 10 s sem áudio e sem ping é decisão fechada da Etapa 3. Se o Marcos quiser mostrar "Desconectado", é decisão dele e mexe no `SenderRegistry`.
+- B6 não mudou: não achei um jeito de fazer a captura por processo parar de verdade com a saída padrão trocada, então a faixa do emissor continua só com teste automático.
+- Testes: 772 para 775, 0 falhas; build com 0 avisos e 0 erros.
