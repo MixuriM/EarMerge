@@ -21,7 +21,7 @@ public class OutputMuteGuardTests
         public string? GetDefaultOutputId() => Default;
 
         public bool GetMute(string deviceId) =>
-            Muted.TryGetValue(deviceId, out var m) ? m : throw new InvalidOperationException("dispositivo ausente");
+            Muted.TryGetValue(deviceId, out var m) ? m : throw new DeviceNotActiveException("dispositivo ausente");
 
         public void SetMute(string deviceId, bool muted)
         {
@@ -32,7 +32,7 @@ public class OutputMuteGuardTests
                 if (!muted) UnmuteCalls++;
             }
 
-            if (!Muted.ContainsKey(deviceId)) throw new InvalidOperationException("dispositivo ausente");
+            if (!Muted.ContainsKey(deviceId)) throw new DeviceNotActiveException("dispositivo ausente");
             if (muted && FailMute) throw new InvalidOperationException("falha ao silenciar");
             if (!muted && FailUnmute) throw new InvalidOperationException("falha ao restaurar");
             Muted[deviceId] = muted;
@@ -88,6 +88,74 @@ public class OutputMuteGuardTests
         Assert.True(gravadaNoMomento);
         Assert.True(c.Devices.Muted[A]);
         Assert.False(c.Store.Disco[A]);
+    }
+
+    [Fact]
+    public void Pendencia_de_dispositivo_ausente_e_marcada_como_ausente_e_falha_comum_nao()
+    {
+        var c = new Cenario(comB: true);
+        c.NovaGuarda().Engage();
+        c.Devices.Default = B;
+        c.NovaGuarda().Engage(); // A e B pendentes (queda)
+        c.Devices.Muted.Remove(A); // A desconectou
+        c.Devices.FailUnmute = true; // B está presente, mas a devolução falha
+        var g = c.NovaGuarda();
+
+        Assert.Equal(2, g.RestorePending());
+
+        var porNome = g.Unrestored().ToDictionary(p => p.Name, p => p.Absent);
+        Assert.True(porNome["nome de " + A]);
+        Assert.False(porNome["nome de " + B]);
+    }
+
+    [Fact]
+    public void Dispositivo_que_volta_e_restaurado_e_sai_da_lista()
+    {
+        var c = new Cenario();
+        c.NovaGuarda().Engage();
+        c.Devices.Muted.Remove(A);
+        var g = c.NovaGuarda();
+        Assert.Equal(1, g.RestorePending());
+
+        c.Devices.Muted[A] = true; // o fone reconectou, ainda mudo
+        Assert.Equal(0, g.RestorePending());
+
+        Assert.False(c.Devices.Muted[A]);
+        Assert.Empty(g.Unrestored());
+        Assert.Empty(c.Store.Disco);
+    }
+
+    [Fact]
+    public void ForgetAll_apaga_a_pendencia_sem_mexer_no_mudo()
+    {
+        var c = new Cenario();
+        c.NovaGuarda().Engage();
+        c.Devices.Muted.Remove(A);
+        var g = c.NovaGuarda();
+        g.RestorePending();
+        var chamadas = c.Devices.SetCalls;
+
+        Assert.Equal(0, g.ForgetAll());
+
+        Assert.Empty(c.Store.Disco);
+        Assert.Empty(g.Unrestored());
+        Assert.Equal(chamadas, c.Devices.SetCalls); // nenhum SetMute: o mudo não foi tocado
+    }
+
+    [Fact]
+    public void ForgetAll_com_falha_ao_gravar_mantem_a_pendencia()
+    {
+        var c = new Cenario();
+        c.NovaGuarda().Engage();
+        c.Devices.Muted.Remove(A);
+        var g = c.NovaGuarda();
+        g.RestorePending();
+        c.Store.FalhaAoGravar = true;
+
+        Assert.Equal(1, g.ForgetAll());
+
+        Assert.True(c.Store.Disco.ContainsKey(A));
+        Assert.Single(g.Unrestored());
     }
 
     [Fact]

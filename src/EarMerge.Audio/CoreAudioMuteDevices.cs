@@ -40,7 +40,7 @@ public sealed class CoreAudioMuteDevices : IMuteDevices
         if (device.State == DeviceState.Active) return device;
         var state = device.State;
         device.Dispose();
-        throw new InvalidOperationException($"dispositivo não está ativo ({state})");
+        throw new DeviceNotActiveException($"dispositivo não está ativo ({state})");
     }
 
     public string DescribeDevice(string deviceId)
