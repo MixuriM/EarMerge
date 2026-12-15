@@ -522,7 +522,7 @@ public class SendViewModelTests
         Assert.True(s.Vm.NoticeOpensClassicSound);
         Assert.False(s.Vm.NoticeOffersSettingsSound);
         s.Vm.OpenClassicSoundCommand.Execute(null);
-        Assert.Equal(["mmsys.cpl"], s.Opened);
+        Assert.Equal([Path.Combine(Environment.SystemDirectory, "mmsys.cpl")], s.Opened); // caminho completo, nunca o nome solto
     }
 
     [Fact]
