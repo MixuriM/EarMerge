@@ -1,12 +1,216 @@
 <UserControl x:Class="EarMerge.App.Views.SettingsPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
-    <StackPanel Margin="32,16,32,0">
-        <ui:Button Command="{Binding CloseSettingsCommand}" Content="Voltar" MinHeight="32"
-                   Icon="{ui:SymbolIcon ArrowLeft24}" FocusVisualStyle="{StaticResource FocusRing}"
-                   AutomationProperties.Name="Voltar" Margin="0,0,0,16" />
-        <TextBlock Style="{StaticResource Text.Title}" Text="Configurações"
-                   AutomationProperties.HeadingLevel="Level1" />
-    </StackPanel>
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:ctl="clr-namespace:EarMerge.App.Controls"
+             xmlns:core="clr-namespace:EarMerge.Core;assembly=EarMerge.Core"
+             xmlns:vm="clr-namespace:EarMerge.App.ViewModels">
+    <UserControl.Resources>
+        <Style x:Key="BlockCard" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource CardBackground}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="{StaticResource Radius4}" />
+            <Setter Property="Padding" Value="16" />
+            <Setter Property="Margin" Value="0,0,0,16" />
+        </Style>
+        <Style x:Key="HeadingH2" TargetType="TextBlock" BasedOn="{StaticResource Text.BodyStrong}">
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="LineHeight" Value="24" />
+        </Style>
+        <Style x:Key="FieldError" TargetType="TextBlock" BasedOn="{StaticResource Text.Caption}">
+            <Setter Property="Foreground" Value="{DynamicResource StateErrorBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,4,0,0" />
+        </Style>
+        <Style x:Key="FieldNote" TargetType="TextBlock" BasedOn="{StaticResource Text.Caption}">
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,4,0,0" />
+        </Style>
+        <DataTemplate x:Key="OutputChoice">
+            <StackPanel Orientation="Horizontal">
+                <ui:SymbolIcon Symbol="{Binding Kind, Converter={StaticResource DeviceIcon}}" FontSize="16" Margin="0,0,8,0" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+            </StackPanel>
+        </DataTemplate>
+        <DataTemplate x:Key="MicrophoneChoice">
+            <StackPanel Orientation="Horizontal">
+                <ui:SymbolIcon Symbol="{Binding Kind, Converter={StaticResource DeviceIcon}, ConverterParameter=Input}" FontSize="16" Margin="0,0,8,0" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <!-- Tela Configurações (Etapa 6, parte 3b). Mesmo esqueleto das telas Receber e Enviar: rolagem vertical e título no mesmo lugar. Ordem de tabulação do mockup:
+         Voltar, chave dos contadores, porta, tema, saída, microfone, atraso, copiar diagnóstico, abrir pasta de logs. Dispositivos e Atraso só no papel Receptor.
+         As cinco chaves futuras (iniciar com o Windows e irmãs) NÃO aparecem nesta parte. -->
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+        <StackPanel Margin="32,16,32,24">
+            <ui:Button Command="{Binding CloseSettingsCommand}" Content="Voltar" MinHeight="32"
+                       Icon="{ui:SymbolIcon ArrowLeft24}" FocusVisualStyle="{StaticResource FocusRing}"
+                       AutomationProperties.Name="Voltar" Margin="0,0,0,16" />
+            <TextBlock Style="{StaticResource Text.Title}" Text="Configurações" Margin="0,0,0,16"
+                       AutomationProperties.HeadingLevel="Level1" />
+
+            <ctl:NoticeBanner Severity="Warning" Title="Configurações não gravadas" Message="{Binding SettingsWarning}"
+                              Visibility="{Binding SettingsWarning, Converter={StaticResource NullToCollapsed}}" />
+
+            <!-- Geral -->
+            <Border Style="{StaticResource BlockCard}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource HeadingH2}" Text="Geral" AutomationProperties.HeadingLevel="Level2" />
+                    <Grid Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,16,0" VerticalAlignment="Center">
+                            <TextBlock Style="{StaticResource Text.Body}" Text="Mostrar contadores de pacotes na tela Enviar" TextWrapping="Wrap" />
+                            <TextBlock Style="{StaticResource Text.Caption}" TextWrapping="Wrap"
+                                       Text="Mostra quantos pacotes foram enviados e quantos tiveram erro. Erros de envio aparecem mesmo com a chave desligada." />
+                        </StackPanel>
+                        <ui:ToggleSwitch Grid.Column="1" IsChecked="{Binding ShowPacketCounters, Mode=TwoWay}" Style="{StaticResource AccessibleToggleSwitch}"
+                                         AutomationProperties.Name="Mostrar contadores de pacotes na tela Enviar" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Rede -->
+            <Border Style="{StaticResource BlockCard}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource HeadingH2}" Text="Rede" AutomationProperties.HeadingLevel="Level2" />
+                    <Grid Margin="0,8,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="160" />
+                            <ColumnDefinition Width="16" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Style="{StaticResource Text.Caption}" Text="Porta UDP" Margin="0,0,0,4" />
+                            <ui:TextBox x:Name="PortBox" Text="{Binding PortText, UpdateSourceTrigger=PropertyChanged}" LostFocus="OnPortLostFocus"
+                                        AutomationProperties.Name="Porta UDP" AutomationProperties.HelpText="{Binding PortError}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" VerticalAlignment="Bottom">
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                <ui:SymbolIcon Symbol="Info24" FontSize="16" Margin="0,0,8,0" VerticalAlignment="Top" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                <TextBlock Style="{StaticResource Text.Caption}" Text="{x:Static vm:SettingsViewModel.PortInfoText}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource FieldError}" Text="{Binding PortError}" ctl:Live.Setting="Assertive"
+                                       Visibility="{Binding PortError, Converter={StaticResource NullToCollapsed}}" />
+                            <TextBlock Style="{StaticResource FieldError}" Text="{Binding PortInUseText}" ctl:Live.Setting="Assertive"
+                                       Visibility="{Binding PortInUseText, Converter={StaticResource NullToCollapsed}}" />
+                            <TextBlock Style="{StaticResource FieldNote}" Text="{Binding PortNote}" ctl:Live.Setting="Polite"
+                                       Visibility="{Binding PortNote, Converter={StaticResource NullToCollapsed}}" />
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Tema -->
+            <Border Style="{StaticResource BlockCard}">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <ui:SymbolIcon Symbol="PaintBrush24" FontSize="16" Margin="0,0,8,0" VerticalAlignment="Center" />
+                        <TextBlock Style="{StaticResource HeadingH2}" Text="Tema" AutomationProperties.HeadingLevel="Level2" />
+                    </StackPanel>
+                    <!-- Grupo de opções: Tab entra uma vez e as setas trocam (como o alternador de papel). -->
+                    <Border Margin="0,12,0,0" HorizontalAlignment="Left" CornerRadius="{StaticResource Radius4}" BorderThickness="1" Padding="2"
+                            BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" Background="{DynamicResource ControlFillColorDefaultBrush}"
+                            AutomationProperties.Name="Tema" KeyboardNavigation.TabNavigation="Once">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton GroupName="Tema" Style="{StaticResource SegmentRadioButton}" AutomationProperties.Name="Escuro"
+                                         IsChecked="{Binding Theme, Mode=OneWay, Converter={StaticResource EnumEquals}, ConverterParameter=Dark}"
+                                         Command="{Binding SelectThemeCommand}" CommandParameter="{x:Static core:AppTheme.Dark}">
+                                <TextBlock Style="{StaticResource Text.BodyStrong}" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" Text="Escuro" />
+                            </RadioButton>
+                            <RadioButton GroupName="Tema" Style="{StaticResource SegmentRadioButton}" AutomationProperties.Name="Claro"
+                                         IsChecked="{Binding Theme, Mode=OneWay, Converter={StaticResource EnumEquals}, ConverterParameter=Light}"
+                                         Command="{Binding SelectThemeCommand}" CommandParameter="{x:Static core:AppTheme.Light}">
+                                <TextBlock Style="{StaticResource Text.BodyStrong}" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" Text="Claro" />
+                            </RadioButton>
+                            <RadioButton GroupName="Tema" Style="{StaticResource SegmentRadioButton}" AutomationProperties.Name="Automático, segue o Windows"
+                                         IsChecked="{Binding Theme, Mode=OneWay, Converter={StaticResource EnumEquals}, ConverterParameter=Auto}"
+                                         Command="{Binding SelectThemeCommand}" CommandParameter="{x:Static core:AppTheme.Auto}">
+                                <TextBlock Style="{StaticResource Text.BodyStrong}" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" Text="Automático (segue o Windows)" />
+                            </RadioButton>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <!-- Dispositivos e Atraso: só no papel Receptor (decisão 5 da Etapa 5) -->
+            <StackPanel Visibility="{Binding IsReceiver, Converter={StaticResource BoolToVisible}}">
+                <Border Style="{StaticResource BlockCard}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource HeadingH2}" Text="Dispositivos (Receptor)" AutomationProperties.HeadingLevel="Level2" />
+                        <Grid x:Name="DevicesGrid" Margin="0,8,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Style="{StaticResource Text.Caption}" Text="Saída de áudio" Margin="0,0,0,4" />
+                                <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Outputs}" SelectedItem="{Binding SelectedOutput, Mode=TwoWay}"
+                                          ItemContainerStyle="{StaticResource DeviceItem}" ItemTemplate="{StaticResource OutputChoice}" AutomationProperties.Name="Saída de áudio" />
+                            </StackPanel>
+                            <StackPanel x:Name="MicrophonePanel" Grid.Column="2">
+                                <TextBlock Style="{StaticResource Text.Caption}" Text="Microfone" Margin="0,0,0,4" />
+                                <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Microphones}" SelectedItem="{Binding SelectedMicrophone, Mode=TwoWay}"
+                                          ItemContainerStyle="{StaticResource DeviceItem}" ItemTemplate="{StaticResource MicrophoneChoice}" AutomationProperties.Name="Microfone" />
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource BlockCard}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource HeadingH2}" Text="Atraso do receptor (jitter buffer)" AutomationProperties.HeadingLevel="Level2" />
+                        <TextBlock Style="{StaticResource Text.Body}" Margin="0,8,0,0" TextWrapping="Wrap"
+                                   Text="Atraso menor deixa o som mais perto do tempo real. Atraso maior aguenta melhor redes com falhas, como o Wi-Fi." />
+                        <Grid Margin="0,8,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="160" />
+                                <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Style="{StaticResource Text.Caption}" Text="Atraso alvo" Margin="0,0,0,4" />
+                                <ui:NumberBox x:Name="DelayBox" Value="{Binding DelayValue, Mode=TwoWay}" Minimum="20" Maximum="40" SmallChange="5" LargeChange="5" MaxDecimalPlaces="0"
+                                              SpinButtonPlacementMode="Inline" LostFocus="OnDelayLostFocus"
+                                              AutomationProperties.Name="Atraso do receptor, em milissegundos, de 20 a 40" AutomationProperties.HelpText="{Binding DelayError}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" VerticalAlignment="Bottom">
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                    <ui:SymbolIcon Symbol="Info24" FontSize="16" Margin="0,0,8,0" VerticalAlignment="Top" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                    <TextBlock Style="{StaticResource Text.Caption}" Text="{x:Static vm:SettingsViewModel.DelayInfoText}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <TextBlock Style="{StaticResource FieldError}" Text="{Binding DelayError}" ctl:Live.Setting="Assertive"
+                                           Visibility="{Binding DelayError, Converter={StaticResource NullToCollapsed}}" />
+                                <TextBlock Style="{StaticResource FieldNote}" Text="{Binding DelayNote}" ctl:Live.Setting="Polite"
+                                           Visibility="{Binding DelayNote, Converter={StaticResource NullToCollapsed}}" />
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <!-- Diagnóstico -->
+            <Border Style="{StaticResource BlockCard}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource HeadingH2}" Text="Diagnóstico" AutomationProperties.HeadingLevel="Level2" />
+                    <WrapPanel Margin="0,12,0,0">
+                        <ui:Button Style="{StaticResource AppButton}" Content="Copiar diagnóstico" Icon="{ui:SymbolIcon Copy24}" Command="{Binding CopyDiagnosticCommand}"
+                                   Margin="0,0,12,0" AutomationProperties.Name="Copiar diagnóstico" />
+                        <ui:Button Style="{StaticResource AppButton}" Content="Abrir pasta de logs" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding OpenLogFolderCommand}"
+                                   AutomationProperties.Name="Abrir pasta de logs" />
+                    </WrapPanel>
+                    <TextBlock Style="{StaticResource Text.Body}" Margin="0,8,0,0" Text="{Binding Announcement}" ctl:Live.Setting="Polite"
+                               Visibility="{Binding Announcement, Converter={StaticResource NullToCollapsed}}" />
+                    <TextBlock Style="{StaticResource FieldError}" Text="{Binding DiagnosticWarning}" ctl:Live.Setting="Assertive"
+                               Visibility="{Binding DiagnosticWarning, Converter={StaticResource NullToCollapsed}}" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
 </UserControl>
