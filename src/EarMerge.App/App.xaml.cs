@@ -1,4 +1,6 @@
+using System.Diagnostics;
 using System.IO;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Windows;
 using EarMerge.App.Services;
@@ -14,6 +16,7 @@ public partial class App : Application
     private SingleInstance? _instance;
     private ServiceProvider? _services;
     private SenderSession? _sender;
+    private FileLog? _log;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -26,7 +29,13 @@ public partial class App : Application
             return;
         }
 
-        var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "EarMerge", "settings.json");
+        var root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "EarMerge");
+        var path = Path.Combine(root, "settings.json");
+        var logFolder = Path.Combine(root, "logs");
+        var version = (Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "?").Split('+')[0];
+        _log = new FileLog(logFolder, PrivacyScrubber.ForCurrentUser().Clean);
+        var log = _log;
+        log.Write($"EarMerge {version} iniciado");
         var store = new FileSettingsStore(path);
         var loaded = store.Load();
 
@@ -43,7 +52,12 @@ public partial class App : Application
             .AddSingleton(sp => new ReceiverSession(
                 sp.GetRequiredService<SettingsService>(),
                 (mixer, registry, id) => new AudioOutput(mixer.Read, registry.RestartAll, id),
-                (registry, microphoneReturn, id) => new MicrophoneController(registry, microphoneReturn, id)))
+                (registry, microphoneReturn, id) =>
+                {
+                    var microphone = new MicrophoneController(registry, microphoneReturn, id);
+                    microphone.Log += log.Write;
+                    return microphone;
+                }))
             .AddSingleton(_ => new LocalAddressProvider(LocalAddressProvider.ReadSystemInterfaces, LocalAddressProvider.SubscribeToSystem))
             .AddSingleton(_ => new DeviceCatalog(
                 () => AudioEndpoints.ListActive(NAudio.CoreAudioApi.DataFlow.Render),
@@ -64,7 +78,29 @@ public partial class App : Application
                 OpenUri,
                 AskInstallCable))
             .AddSingleton<ThemeService>()
-            .AddSingleton(sp => new ShellViewModel(sp.GetRequiredService<AppSettings>().Role, notices))
+            .AddSingleton(sp => new ShellViewModel(
+                sp.GetRequiredService<AppSettings>().Role,
+                notices,
+                new Dictionary<AppRole, IRoleSession>
+                {
+                    [AppRole.Sender] = new SenderRoleSession(sp.GetRequiredService<SenderSession>()),
+                    [AppRole.Receiver] = new ReceiverRoleSession(sp.GetRequiredService<ReceiverSession>()),
+                },
+                // Trocar de papel com sessão ativa (D8 da parte 3b): Cancelar é o botão seguro (foco inicial, Enter e Esc).
+                prompt => Views.ConfirmDialog.ShowChoice(Current.MainWindow, prompt.Title, prompt.Message, prompt.ActionText, prompt.SafeText)))
+            .AddSingleton(sp => new SettingsViewModel(
+                sp.GetRequiredService<SettingsService>(),
+                sp.GetRequiredService<ReceiverSession>(),
+                sp.GetRequiredService<SenderSession>(),
+                sp.GetRequiredService<DeviceCatalog>(),
+                sp.GetRequiredService<ShellViewModel>(),
+                theme => sp.GetRequiredService<ThemeService>().Apply(theme, sp.GetRequiredService<MainWindow>()),
+                () => DiagnosticReport.Build(
+                    DiagnosticSnapshot.Collect(version, Environment.OSVersion.Version, sp.GetRequiredService<ShellViewModel>().Role, sp.GetRequiredService<SettingsService>().Current,
+                        sp.GetRequiredService<ReceiverSession>(), sp.GetRequiredService<SenderSession>(), log.Tail(DiagnosticReport.LogLines)),
+                    PrivacyScrubber.ForCurrentUser()),
+                TryCopyToClipboard,
+                new LogFolderOpener(logFolder, () => Environment.GetFolderPath(Environment.SpecialFolder.Windows), info => Process.Start(info)?.Dispose()).Open))
             .AddSingleton<MainWindow>()
             .BuildServiceProvider();
 
@@ -73,8 +109,21 @@ public partial class App : Application
         var unrestored = _sender.RestorePendingOnStartup();
         if (unrestored > 0)
             notices.Add("O som deste dispositivo pode continuar mudo: um envio anterior não terminou direito e o EarMerge não conseguiu devolver o som. Tire o mudo da saída na janela Som do Windows.");
-        DispatcherUnhandledException += (_, _) => _sender.EmergencyRestore();
-        AppDomain.CurrentDomain.UnhandledException += (_, _) => _sender.EmergencyRestore();
+        var settingsService = _services.GetRequiredService<SettingsService>();
+        var receiver = _services.GetRequiredService<ReceiverSession>();
+        settingsService.SaveFailed += reason => log.Write($"falha ao gravar as configurações: {reason}");
+        _sender.LogLine += log.Write;
+        receiver.LogLine += log.Write;
+        DispatcherUnhandledException += (_, args) =>
+        {
+            log.Write($"exceção não tratada: {args.Exception.GetType().Name}: {args.Exception.Message}");
+            _sender.EmergencyRestore();
+        };
+        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+        {
+            log.Write($"exceção não tratada: {(args.ExceptionObject as Exception)?.GetType().Name}: {(args.ExceptionObject as Exception)?.Message}");
+            _sender.EmergencyRestore();
+        };
         AppDomain.CurrentDomain.ProcessExit += (_, _) => _sender.EmergencyRestore();
         SessionEnding += (_, _) => _sender.Stop(); // na thread da interface: para tudo e devolve o mudo, e a sessão não fica 'rodando' sem guarda se o fim de sessão for cancelado
 
@@ -101,6 +150,20 @@ public partial class App : Application
         }
     }
 
+    // Copiar diagnóstico: devolve falso se a área de transferência estiver presa por outro programa (a tela mostra o aviso).
+    private static bool TryCopyToClipboard(string text)
+    {
+        try
+        {
+            Clipboard.SetText(text);
+            return true;
+        }
+        catch (System.Runtime.InteropServices.ExternalException)
+        {
+            return false;
+        }
+    }
+
     // Só abre o endereço (hoje, a página de privacidade do microfone do Windows). Se o sistema não souber abrir, não há o que fazer: a tela já diz onde ir.
     private static void OpenUri(string uri)
     {
@@ -117,6 +180,8 @@ public partial class App : Application
     {
         _sender?.EmergencyRestore(); // primeiro: o som volta mesmo que o descarte seguinte demore
         _services?.Dispose();
+        _log?.Write("EarMerge encerrado");
+        _log?.Dispose();
         _instance?.Dispose();
         base.OnExit(e);
     }

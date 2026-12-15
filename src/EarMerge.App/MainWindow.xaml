@@ -95,7 +95,9 @@
             <Grid Visibility="{Binding Page, Converter={StaticResource EnumEquals}, ConverterParameter=Send}">
                 <views:SendPage x:Name="SendView" />
             </Grid>
-            <views:SettingsPage Visibility="{Binding Page, Converter={StaticResource EnumEquals}, ConverterParameter=Settings}" />
+            <Grid Visibility="{Binding Page, Converter={StaticResource EnumEquals}, ConverterParameter=Settings}">
+                <views:SettingsPage x:Name="SettingsView" />
+            </Grid>
         </Grid>
         </Grid>
     </Grid>

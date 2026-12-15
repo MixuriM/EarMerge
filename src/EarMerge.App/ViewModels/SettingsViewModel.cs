@@ -75,6 +75,16 @@ public sealed partial class SettingsViewModel : ObservableObject
         Refresh();
     }
 
+    /// <summary>Botão Voltar: volta à página do papel atual (o comando é do <see cref="ShellViewModel"/>).</summary>
+    public IRelayCommand CloseSettingsCommand => _shell.CloseSettingsCommand;
+
+    /// <summary>"Trocar a porta" da tela Receber pediu o foco no campo da porta (D3). A página foca o campo.</summary>
+    public event Action? PortFocusRequested
+    {
+        add => _shell.PortFocusRequested += value;
+        remove => _shell.PortFocusRequested -= value;
+    }
+
     /// <summary>O papel é Receptor: só ele mostra Dispositivos e Atraso do receptor (decisão 5 da Etapa 5).</summary>
     public bool IsReceiver => _shell.Role == AppRole.Receiver;
 

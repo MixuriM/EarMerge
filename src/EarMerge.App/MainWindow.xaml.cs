@@ -21,7 +21,7 @@ public partial class MainWindow : FluentWindow
     private readonly SenderSession _sender;
     private bool _exitConfirmed;
 
-    public MainWindow(ShellViewModel viewModel, ReceiveViewModel receive, SendViewModel send, SenderSession sender, ThemeService theme)
+    public MainWindow(ShellViewModel viewModel, ReceiveViewModel receive, SendViewModel send, SettingsViewModel settings, SenderSession sender, ThemeService theme)
     {
         _theme = theme;
         _receive = receive;
@@ -32,8 +32,9 @@ public partial class MainWindow : FluentWindow
         DataContext = viewModel;
         InitializeComponent();
         ReceiveView.DataContext = receive;
-        ReceiveView.OpenSettingsCommand = viewModel.OpenSettingsCommand; // "Trocar a porta" abre Configurações (D6)
+        ReceiveView.OpenSettingsCommand = viewModel.OpenPortSettingsCommand; // "Trocar a porta" abre Configurações e leva o foco ao campo da porta (D3 da parte 3b)
         SendView.DataContext = send;
+        SettingsView.DataContext = settings;
 
         // "Reduzir movimento" do Windows (D8): vale sem reiniciar o app. Os modelos de controle leem Motion.IsReduced e os medidores o ReduceMotion do view model.
         _motion = new MotionWatcher(ApplyMotion);
