@@ -151,7 +151,7 @@ public class ReceivePageAutomationTests
             Assert.Empty(semNome);
 
             var combos = Descendants<ComboBox>(page).Select(AutomationProperties.GetName).ToList();
-            Assert.Equal(["Saída de áudio", "Microfone deste PC"], combos);
+            Assert.Equal(["Saída de áudio", "Microfone deste dispositivo"], combos);
         });
     }
 
@@ -164,7 +164,7 @@ public class ReceivePageAutomationTests
                 .Select(t => (t.Text, AutomationProperties.GetHeadingLevel(t))).ToList();
             Assert.Equal(("Receber", AutomationHeadingLevel.Level1), titulos[0]);
             Assert.Contains(("Saída de áudio", AutomationHeadingLevel.Level2), titulos);
-            Assert.Contains(("Microfone deste PC", AutomationHeadingLevel.Level2), titulos);
+            Assert.Contains(("Microfone deste dispositivo", AutomationHeadingLevel.Level2), titulos);
             Assert.Contains(titulos, t => t.Text.StartsWith("Emissores (") && t.Item2 == AutomationHeadingLevel.Level2);
         });
     }
@@ -184,7 +184,7 @@ public class ReceivePageAutomationTests
             Assert.Equal("Copiar endereço principal", focaveis[1]);
             Assert.Equal("Copiar endereço da outra rede", focaveis[2]);
             var saida = focaveis.IndexOf("Saída de áudio");
-            var micPc = focaveis.IndexOf("Microfone deste PC");
+            var micPc = focaveis.IndexOf("Microfone deste dispositivo");
             var silenciar = focaveis.IndexOf("Silenciar");
             Assert.InRange(saida, 3, micPc - 1);
             Assert.InRange(silenciar, micPc + 1, focaveis.Count - 1);

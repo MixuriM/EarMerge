@@ -263,11 +263,11 @@ public class SendViewModelTests
 
         s.Vm.Refresh();
 
-        Assert.Equal("Sem resposta do PC", s.Vm.ConnectionText);
+        Assert.Equal("Sem resposta do receptor", s.Vm.ConnectionText);
         Assert.Equal("Ida e volta (RTT): - (não medido)", s.Vm.RttText);
-        Assert.Equal("O PC não respondeu", s.Vm.NoResponseTitle);
-        Assert.Contains($"libere a porta UDP {s.Port} no firewall do PC", s.Vm.NoResponseText);
-        Assert.Contains("O envio continua mesmo sem resposta do PC.", s.Vm.AudioDetailText);
+        Assert.Equal("O receptor não respondeu", s.Vm.NoResponseTitle);
+        Assert.Contains($"libere a porta UDP {s.Port} no firewall do receptor", s.Vm.NoResponseText);
+        Assert.Contains("O envio continua mesmo sem resposta do receptor.", s.Vm.AudioDetailText);
         Assert.Equal(SenderSessionState.Running, s.Vm.State); // D4: o áudio segue
     }
 
@@ -303,8 +303,26 @@ public class SendViewModelTests
         Assert.False(s.Vm.AudioIdle);
         Assert.True(s.Vm.AudioLevelUnit > 0.5 && s.Vm.AudioLevelUnit <= 1, $"nível {s.Vm.AudioLevelUnit}");
         Assert.True(s.Vm.PacketsSent > 0);
+        Assert.Equal("", s.Vm.AudioDetailText); // contadores ocultos por padrão (pedido do Marcos, S1b)
+
+        s.Settings.Update(x => x with { ShowSendCounters = true });
+        s.Vm.Refresh();
         Assert.Contains("Enviados:", s.Vm.AudioDetailText);
         Assert.Contains("0 erros de envio", s.Vm.AudioDetailText);
+    }
+
+    [Fact]
+    public async Task Erro_de_envio_acima_de_zero_aparece_mesmo_com_os_contadores_ocultos()
+    {
+        using var s = new SendRig();
+        await s.StartAsync();
+        s.Vm.Refresh();
+        Assert.Equal("", s.Vm.AudioDetailText);
+
+        for (var i = 0; i < 3; i++) Assert.False(s.Rig.Session.Sender!.Send(new byte[70000])); // maior que qualquer datagrama UDP: o soquete recusa e o erro é contado
+        s.Vm.Refresh();
+
+        Assert.Equal("3 erros de envio", s.Vm.AudioDetailText);
     }
 
     [Fact]
@@ -320,7 +338,7 @@ public class SendViewModelTests
         s.Vm.Refresh();
 
         Assert.True(s.Vm.AudioIdle);
-        Assert.Equal("Silêncio no notebook", s.Vm.AudioStatusText);
+        Assert.Equal("Silêncio neste dispositivo", s.Vm.AudioStatusText);
         Assert.Equal(StatusKind.Idle, s.Vm.AudioStatusKind);
         Assert.Equal("Sem som há 12 s: o envio de áudio pausa sozinho e volta quando houver som. Não é erro.", s.Vm.AudioDetailText);
         Assert.Equal(0, s.Vm.AudioLevelUnit);
@@ -342,8 +360,7 @@ public class SendViewModelTests
         Assert.Equal("A captura de áudio parou", s.Vm.ErrorTitle);
         Assert.True(s.Vm.ErrorOffersSound);
         Assert.Equal("Captura parada", s.Vm.AudioStatusText);
-        Assert.StartsWith("Enviados:", s.Vm.AudioDetailText);
-        Assert.EndsWith("antes de parar", s.Vm.AudioDetailText);
+        Assert.Equal("", s.Vm.AudioDetailText); // sem contadores, nada a dizer "antes de parar"
         Assert.Equal("Iniciar envio", s.Vm.ButtonText);
         Assert.False(s.Rig.Devices.Muted["fone"]);
         s.Vm.OpenSoundSettingsCommand.Execute(null);
@@ -376,7 +393,7 @@ public class SendViewModelTests
         s.Vm.ToggleSendingCommand.Execute(null);
         s.Vm.Refresh();
 
-        Assert.Equal("O som deste notebook pode continuar mudo", s.Vm.MuteWarningTitle);
+        Assert.Equal("O som deste dispositivo pode continuar mudo", s.Vm.MuteWarningTitle);
     }
 
     [Fact]
@@ -388,7 +405,7 @@ public class SendViewModelTests
 
         Assert.False(s.Rig.Session.MuteEngaged);
         Assert.Contains("não conseguiu silenciar", s.Vm.MuteNoteText);
-        Assert.Equal("Não consegui silenciar a saída deste notebook", s.Vm.MuteWarningTitle);
+        Assert.Equal("Não consegui silenciar a saída deste dispositivo", s.Vm.MuteWarningTitle);
     }
 
     [Fact]
@@ -425,7 +442,7 @@ public class SendViewModelTests
         Assert.True(s.Vm.MicrophoneButtonEnabled);
         Assert.Equal("Desativar microfone", s.Vm.MicrophoneButtonText);
         Assert.Equal(SendMicrophoneState.Waiting, s.Vm.Microphone);
-        Assert.Equal("Aguardando o PC enviar o microfone", s.Vm.MicrophoneStatusText);
+        Assert.Equal("Aguardando o receptor enviar o microfone", s.Vm.MicrophoneStatusText);
         Assert.Equal(0, s.Vm.MicrophoneLevelUnit);
         Assert.Equal(0, s.DialogCalls);
     }
@@ -500,6 +517,12 @@ public class SendViewModelTests
         Assert.Contains("padrão de comunicação", s.Vm.MicrophoneNoticeText);
         Assert.Contains("ative o microfone de novo", s.Vm.MicrophoneNoticeText);
         Assert.DoesNotContain("chave", s.Vm.MicrophoneNoticeText); // a chave é do PC (Etapa 5, parte 2b)
+
+        // S1k: o padrão de comunicação só se muda na janela Som clássica, não nas configurações novas.
+        Assert.True(s.Vm.NoticeOpensClassicSound);
+        Assert.False(s.Vm.NoticeOffersSettingsSound);
+        s.Vm.OpenClassicSoundCommand.Execute(null);
+        Assert.Equal(["mmsys.cpl"], s.Opened);
     }
 
     [Fact]

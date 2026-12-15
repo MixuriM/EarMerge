@@ -90,6 +90,70 @@ public sealed class ShellViewModelTests
     }
 
     [Fact]
+    public void Contadores_de_envio_ligam_pelas_configuracoes_e_gravam_na_hora()
+    {
+        var settings = new EarMerge.App.Services.SettingsService(new NullStore(), AppSettings.Defaults);
+        var vm = new ShellViewModel(AppRole.Sender, [], settings);
+        Assert.False(vm.ShowSendCounters);
+
+        vm.ShowSendCounters = true;
+
+        Assert.True(settings.Current.ShowSendCounters);
+        Assert.True(vm.ShowSendCounters);
+    }
+
+    [Fact]
+    public void Pagina_de_configuracoes_mostra_a_opcao_dos_contadores_ligada_ao_modelo()
+    {
+        var settings = new EarMerge.App.Services.SettingsService(new NullStore(), AppSettings.Defaults);
+        var vm = new ShellViewModel(AppRole.Sender, [], settings);
+
+        Ui.Run(() =>
+        {
+            var page = new EarMerge.App.Views.SettingsPage { DataContext = vm };
+            var window = new System.Windows.Window { Content = page, Left = -32000, Top = -32000, ShowActivated = false, Width = 600, Height = 400 };
+            try
+            {
+                window.Show();
+                ReceiveScreen.Pump(100);
+                var toggle = FindToggle(page);
+                Assert.NotNull(toggle);
+                Assert.Equal("Mostrar contadores de pacotes na tela Enviar", System.Windows.Automation.AutomationProperties.GetName(toggle));
+                Assert.False(toggle.IsChecked);
+
+                vm.ShowSendCounters = true;
+                ReceiveScreen.Pump(50);
+                Assert.True(toggle.IsChecked);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
+    private static Wpf.Ui.Controls.ToggleSwitch FindToggle(System.Windows.DependencyObject root)
+    {
+        for (var i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+            if (child is Wpf.Ui.Controls.ToggleSwitch t) return t;
+            if (FindToggle(child) is { } found) return found;
+        }
+
+        return null!;
+    }
+
+    private sealed class NullStore : ISettingsStore
+    {
+        public SettingsLoadResult Load() => new(AppSettings.Defaults, []);
+
+        public void Save(AppSettings settings)
+        {
+        }
+    }
+
+    [Fact]
     public void Avisos_chegam_como_foram_dados()
     {
         var vm = new ShellViewModel(AppRole.Receiver, ["a", "b"]);

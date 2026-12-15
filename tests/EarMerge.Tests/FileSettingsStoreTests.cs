@@ -36,6 +36,7 @@ public sealed class FileSettingsStoreTests : IDisposable
         Assert.False(p.ResumeLastRole);
         Assert.False(p.CloseToTray);
         Assert.False(p.AutoUpdate);
+        Assert.False(p.ShowSendCounters);
     }
 
     [Fact]
@@ -64,6 +65,7 @@ public sealed class FileSettingsStoreTests : IDisposable
             ResumeLastRole = true,
             CloseToTray = true,
             AutoUpdate = true,
+            ShowSendCounters = true,
         };
         Novo().Save(s);
 

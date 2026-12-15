@@ -67,6 +67,7 @@ public sealed class FileSettingsStore(string path) : ISettingsStore
                     w.WriteBoolean("retomarUltimoPapel", s.ResumeLastRole);
                     w.WriteBoolean("fecharParaBandeja", s.CloseToTray);
                     w.WriteBoolean("atualizacaoAutomatica", s.AutoUpdate);
+                    w.WriteBoolean("mostrarContadoresEnvio", s.ShowSendCounters);
                     w.WriteEndObject();
                 }
 
@@ -110,6 +111,7 @@ public sealed class FileSettingsStore(string path) : ISettingsStore
             ResumeLastRole = Campo("retomarUltimoPapel", d.ResumeLastRole, Booleano),
             CloseToTray = Campo("fecharParaBandeja", d.CloseToTray, Booleano),
             AutoUpdate = Campo("atualizacaoAutomatica", d.AutoUpdate, Booleano),
+            ShowSendCounters = Campo("mostrarContadoresEnvio", d.ShowSendCounters, Booleano),
         };
         return new(s, avisos);
     }

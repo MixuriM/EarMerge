@@ -78,7 +78,7 @@ public class SendPageTests
         Com(Vazio, (rig, page) =>
         {
             var nomes = Descendants<FrameworkElement>(page).Select(AutomationProperties.GetName).Where(n => n.Length > 0).ToList();
-            foreach (var esperado in new[] { "IP do PC receptor", "Porta UDP", "Nível do áudio capturado", "Ativar microfone" })
+            foreach (var esperado in new[] { "IP do receptor", "Porta UDP", "Nível do áudio capturado", "Ativar microfone" })
                 Assert.Contains(esperado, nomes.Concat(Descendants<Button>(page).Select(b => b.Content?.ToString() ?? "")));
 
             var botao = Descendants<StartStopButton>(page).Single();
@@ -123,8 +123,8 @@ public class SendPageTests
             var titulos = Descendants<TextBlock>(page).Where(t => AutomationProperties.GetHeadingLevel(t) != AutomationHeadingLevel.None).Select(t => t.Text).ToList();
             Assert.Contains("Enviar", titulos);
             Assert.Contains("Destino", titulos);
-            Assert.Contains("Áudio capturado deste notebook", titulos);
-            Assert.Contains("Microfone do PC neste notebook", titulos);
+            Assert.Contains("Áudio capturado deste dispositivo", titulos);
+            Assert.Contains("Microfone do receptor neste dispositivo", titulos);
         });
     }
 
@@ -136,8 +136,8 @@ public class SendPageTests
             // Sem TabIndex nem painel de tabulação própria: a ordem é a da árvore visual. Conferimos que a ordem dos controles focalizáveis da página segue botão, IP, porta, microfone.
             var focaveis = Descendants<Control>(page).Where(c => c.Focusable && c.IsTabStop && c is Button or Wpf.Ui.Controls.TextBox).ToList();
             var nomes = focaveis.Select(c => c is Button b ? b.Content?.ToString() : AutomationProperties.GetName(c)).ToList();
-            Assert.True(nomes.IndexOf("Parar envio") < nomes.IndexOf("IP do PC receptor"));
-            Assert.True(nomes.IndexOf("IP do PC receptor") < nomes.IndexOf("Porta UDP"));
+            Assert.True(nomes.IndexOf("Parar envio") < nomes.IndexOf("IP do receptor"));
+            Assert.True(nomes.IndexOf("IP do receptor") < nomes.IndexOf("Porta UDP"));
             Assert.True(nomes.IndexOf("Porta UDP") < nomes.IndexOf("Ativar microfone"));
         });
     }
@@ -186,6 +186,30 @@ public class SendPageTests
                 Assert.False(acao.IsCancel || acao.IsDefault);
                 Assert.Same(seguro, FocusManager.GetFocusedElement(dialog) ?? Keyboard.FocusedElement);
                 Assert.False(dialog.ActionChosen);
+            }
+            finally
+            {
+                dialog.Close();
+            }
+        });
+    }
+
+    [Fact]
+    public void Dialogo_tem_a_altura_do_conteudo_sem_espaco_vazio_embaixo()
+    {
+        Ui.Run(() =>
+        {
+            var dialog = new ConfirmDialog("Sair do EarMerge?", "O envio está ativo. Ao sair, o EarMerge para de enviar e devolve o som deste dispositivo (tira o mudo).", "Sair e devolver o som", "Continuar enviando");
+            try
+            {
+                dialog.WindowStartupLocation = WindowStartupLocation.Manual;
+                dialog.Left = -32000;
+                dialog.Top = -32000;
+                dialog.ShowActivated = false;
+                dialog.Show();
+                ReceiveScreen.Pump(200);
+                var conteudo = (FrameworkElement)dialog.Content;
+                Assert.True(dialog.ActualHeight <= conteudo.DesiredSize.Height + 60, $"janela {dialog.ActualHeight}, conteúdo {conteudo.DesiredSize.Height}");
             }
             finally
             {

@@ -8,5 +8,9 @@
                    AutomationProperties.Name="Voltar" Margin="0,0,0,16" />
         <TextBlock Style="{StaticResource Text.Title}" Text="Configurações"
                    AutomationProperties.HeadingLevel="Level1" />
+        <ui:ToggleSwitch Margin="0,16,0,0" IsChecked="{Binding ShowSendCounters, Mode=TwoWay}"
+                         Content="Mostrar contadores de pacotes na tela Enviar"
+                         Style="{StaticResource AccessibleToggleSwitch}"
+                         AutomationProperties.Name="Mostrar contadores de pacotes na tela Enviar" />
     </StackPanel>
 </UserControl>
