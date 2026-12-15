@@ -3,9 +3,10 @@
 Aplicativo Windows em C# (.NET, NAudio, UDP) que junta o áudio de vários PCs em um único fone. O notebook é o emissor e o PC é o receptor. Projeto pessoal do Marcos, repositório público: `https://github.com/MixuriM/EarMerge`.
 
 ## Fonte de verdade
+- Numeração das etapas (14/12/2026): entrou a Etapa 7 (Segurança) e as seguintes andaram uma casa: 8 Otimização (com limpeza de código), 9 Empacotamento e Release, 10 Teste Real e Versão 1.0. O pareamento entre as máquinas fica fora da Etapa 7, para depois.
 - Plano, escopo e etapas: cofre Obsidian `C:\Users\Marcos Castelli\Documents\Notas\EarMerge`. É **somente leitura**: só editar quando o Marcos pedir, nota por nota.
 - Medições e decisões da Etapa 0: `docs/etapa-0-resultados.md`. Consultar sob demanda, não ler por padrão.
-- Conflito entre o cofre e este arquivo: avisar o Marcos, não escolher sozinho. O cofre foi atualizado em 02/12/2026 com as decisões abaixo (Etapas 0, 1, 2, 4 e 8, Escopo, Arquitetura, Stack, Riscos, Plano e Distribuição). A pasta `05 - Testes` do cofre (criada em 03/12/2026) tem `Testes Realizados` (todos os testes feitos), `Testes Opcionais Pendentes` (os que ainda faltam) e `Como Fazer os Testes` (passo a passo de todos os testes: teste novo ganha seção nesse arquivo, sem roteiro avulso). A nota antiga `Etapa 0 - O Que Falta Testar` foi apagada a pedido do Marcos. Em 03/12/2026 o prefixo `EarMerge - ` saiu dos nomes de todas as notas do cofre.
+- Conflito entre o cofre e este arquivo: avisar o Marcos, não escolher sozinho. O cofre foi atualizado em 02/12/2026 com as decisões abaixo (Etapas 0, 1, 2, 4 e 9, Escopo, Arquitetura, Stack, Riscos, Plano e Distribuição). A pasta `05 - Testes` do cofre (criada em 03/12/2026) tem `Testes Realizados` (todos os testes feitos), `Testes Opcionais Pendentes` (os que ainda faltam) e `Como Fazer os Testes` (passo a passo de todos os testes: teste novo ganha seção nesse arquivo, sem roteiro avulso). A nota antiga `Etapa 0 - O Que Falta Testar` foi apagada a pedido do Marcos. Em 03/12/2026 o prefixo `EarMerge - ` saiu dos nomes de todas as notas do cofre.
 - Visual (Etapa 5): tokens, cores, logo e ícones em `docs/etapa-5-resultados.md`, arquivos em `docs/design/` e arquivo Figma "EarMerge - Design". A Etapa 6 segue esses tokens. Telas da parte 2a (navegação com alternador de papel no topo, cartão compacto que expande) e da parte 2b (Enviar, Configurações, bandeja, diálogos) em `docs/design/telas/`. Parte 3 (janela mínima 720 por 440, movimento, acessibilidade, protótipo) em `docs/etapa-5-resultados.md`; aprovação do Marcos de 11/12/2026, itens sem função no Core e roteiro do teste de usabilidade em `docs/etapa-5-aprovacao.md`.
 
 ## Stack (travada, não questionar)
@@ -40,7 +41,7 @@ scripts/               sync-branches.sh
 - Não inventar conteúdo técnico, comandos, versões nem números de medição.
 - **Não presumir resultado de teste real** (rede, mudo, VB-Cable, chamada, driver). Teste real é do Marcos: preparar o roteiro, receber os prints e registrar. O que não foi verificado vai escrito como "não verificado".
 - Todo resultado registrado em `docs/` leva data, máquina, versão do Windows e driver de áudio.
-- Windows mínimo a declarar no README e na Etapa 8: Windows 10 build 20348 ou superior, ou Windows 11. Só o build 10.0.26300 foi testado. O app deve checar a versão ao abrir e avisar.
+- Windows mínimo a declarar no README e na Etapa 9: Windows 10 build 20348 ou superior, ou Windows 11. Só o build 10.0.26300 foi testado. O app deve checar a versão ao abrir e avisar.
 - O instalador do VB-Cable não é redistribuído: o app só abre a página oficial da VB-Audio. Ler a página de licenciamento antes da Etapa 4.
 - Não escrever fora de `Projetos_Dev\EarMerge`, exceto instalação aprovada ou edição do cofre pedida pelo Marcos.
 
@@ -75,7 +76,7 @@ Na raiz do repo, em PowerShell ou Git Bash:
 
 ## Decisões fechadas (não reabrir)
 - .NET 10 em vez de .NET 8 (o .NET 8 saiu de suporte em 10/11/2026).
-- Repositório público desde o início. LICENSE adiada até a Etapa 8 (sem licença, todos os direitos reservados).
+- Repositório público desde o início. LICENSE adiada até a Etapa 9 (sem licença, todos os direitos reservados).
 - Git Flow, merge só com "Rebase and merge".
 - 0.6: mudo do dispositivo mais captura por processo. O VB-Cable não vai na saída do notebook, só no microfone.
 - Etapa 1, formato fixo (D1): a captura por processo pede sempre 48000 Hz, 2 canais, float 32 bits. Sem downmix 5.1/7.1, mono, 44,1 kHz nem reamostragem (substitui a tarefa 1.2 da nota). Parte 1 (Core) e parte 2 (`SystemAudioCapture`, `tools/CaptureTest`, testes T1 a T7 de 04/12/2026 em `docs/etapa-1-resultados.md`) feitas. Nos testes o Marcos relatou WAV sem defeito nos alto-falantes (48 kHz) e no fone Bluetooth (44,1 kHz), então o formato fixo fica.

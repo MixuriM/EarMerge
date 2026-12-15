@@ -41,7 +41,7 @@ Todos em `Directory.Packages.props`. O WPF UI funcionou com o .NET 10: compilou 
 | Iniciar minimizado | desligado | Conservador |
 | Retomar o último papel e começar a operar | desligado | Nada começa a operar sozinho |
 | Fechar a janela minimiza para a bandeja | desligado | Fechar encerra de verdade e restaura o mudo |
-| Atualização automática | desligada | Fica para a Etapa 8 |
+| Atualização automática | desligada | Fica para a Etapa 9 |
 | Faixa válida da porta | 1024 a 65535 | Acima das portas reservadas, como diz o plano (3.7). O padrão 45555 continua. Não verificado contra intervalos excluídos do Windows |
 | Atraso do receptor | 20, 25, 30, 35 ou 40 ms | Faixa e passo do D8; outro valor volta a 30 |
 | IP do PC | vazio ou IPv4 com 4 partes | O protocolo é só IPv4 |
