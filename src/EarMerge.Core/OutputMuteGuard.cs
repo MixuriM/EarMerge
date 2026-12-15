@@ -9,7 +9,7 @@ public interface IMuteDevices
     /// <summary>Estado atual do mudo. Lança exceção se o dispositivo estiver ausente.</summary>
     bool GetMute(string deviceId);
 
-    /// <summary>Muda só o mudo, nunca o volume. Lança exceção se o dispositivo estiver ausente ou falhar.</summary>
+    /// <summary>Muda só o mudo, nunca o volume. Lança <see cref="DeviceNotActiveException"/> se o dispositivo estiver desligado ou ausente e outra exceção se falhar por outro motivo.</summary>
     void SetMute(string deviceId, bool muted);
 
     /// <summary>Nome legível para o log. Não lança exceção: na falha devolve o próprio identificador.</summary>
@@ -28,6 +28,12 @@ public interface IPendingMuteStore
 
 public sealed class PendingStoreCorruptedException(string message, Exception? inner = null) : Exception(message, inner);
 
+/// <summary>O dispositivo não está ativo (desconectado, desabilitado ou ausente): não é falha, é um dispositivo que ainda não voltou.</summary>
+public sealed class DeviceNotActiveException(string message) : InvalidOperationException(message);
+
+/// <summary>Pendência de mudo que continua em aberto. <see cref="Name"/> é vazio quando o Windows não deu um nome legível (nunca o identificador); <see cref="Absent"/> é verdadeiro se o dispositivo não está ativo.</summary>
+public readonly record struct PendingMute(string Name, bool Absent);
+
 /// <summary>
 /// Silencia a saída padrão pelo mudo do dispositivo e garante o caminho de volta (D1 a D7 da parte 2 da Etapa 2).
 /// Regra central: a entrada com o estado original é gravada ANTES de silenciar e só é apagada DEPOIS de restaurar.
@@ -38,6 +44,7 @@ public sealed class OutputMuteGuard(IMuteDevices devices, IPendingMuteStore stor
 {
     private readonly object _lock = new();
     private readonly Dictionary<string, bool> _pending = [];
+    private readonly HashSet<string> _absent = [];
     private string? _engagedId;
     private bool _active, _closed, _loaded;
 
@@ -101,6 +108,50 @@ public sealed class OutputMuteGuard(IMuteDevices devices, IPendingMuteStore stor
             _closed = true;
             _engagedId = null;
             return EnsureLoaded() ? RestoreAll() : UnknownPending;
+        }
+    }
+
+    /// <summary>Pendências que sobraram depois da última tentativa de restaurar, com o nome legível e se o dispositivo está desligado.</summary>
+    public IReadOnlyList<PendingMute> Unrestored()
+    {
+        lock (_lock)
+        {
+            return [.. _pending.Keys.Select(id =>
+            {
+                var name = devices.DescribeDevice(id);
+                return new PendingMute(name == id ? "" : name, _absent.Contains(id));
+            })];
+        }
+    }
+
+    /// <summary>
+    /// Apaga todas as pendências SEM mexer no mudo, a pedido do usuário (dispositivo que ele não vai mais usar). Só para quando não há silenciamento em curso: chamar durante um envio
+    /// tiraria do arquivo o dispositivo que está silenciado agora. Devolve quantas continuam (falha ao gravar ou ao ler o arquivo).
+    /// </summary>
+    public int ForgetAll()
+    {
+        lock (_lock)
+        {
+            if (!EnsureLoaded()) return UnknownPending;
+            if (_pending.Count == 0) return 0;
+
+            var names = string.Join(", ", _pending.Keys.Select(devices.DescribeDevice));
+            var backup = new Dictionary<string, bool>(_pending);
+            _pending.Clear();
+            try
+            {
+                store.Save(_pending);
+            }
+            catch (Exception e)
+            {
+                foreach (var (id, original) in backup) _pending[id] = original;
+                log($"não consegui esquecer a pendência ({e.GetType().Name}: {e.Message}); continua pendente");
+                return _pending.Count;
+            }
+
+            _absent.Clear();
+            log($"pendência esquecida a pedido do usuário: {names}");
+            return 0;
         }
     }
 
@@ -193,12 +244,20 @@ public sealed class OutputMuteGuard(IMuteDevices devices, IPendingMuteStore stor
         {
             devices.SetMute(id, original);
         }
+        catch (DeviceNotActiveException e)
+        {
+            _absent.Add(id);
+            log($"'{name}': não restaurei, dispositivo ausente ({e.Message}); continua pendente até ele voltar");
+            return;
+        }
         catch (Exception e)
         {
+            _absent.Remove(id);
             log($"'{name}': não restaurei ({e.GetType().Name}: {e.Message}); continua pendente");
             return;
         }
 
+        _absent.Remove(id);
         _pending.Remove(id);
         try
         {
