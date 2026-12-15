@@ -75,4 +75,12 @@ public class PrivacyScrubberTests
 
         Assert.Equal("Josué e <usuario>", scrubber.Clean("Josué e Silva"));
     }
+
+    [Fact]
+    public void Maquina_com_palavra_do_usuario_sai_inteira_como_maquina()
+    {
+        var scrubber = new PrivacyScrubber("Marcos Castelli", "NOTEBOOK-MARCOS", @"C:\Users\Marcos Castelli");
+
+        Assert.Equal("<maquina> e 'Fone de <usuario>'", scrubber.Clean("NOTEBOOK-MARCOS e 'Fone de Marcos'"));
+    }
 }
