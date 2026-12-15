@@ -26,6 +26,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     public const string DefaultDeviceName = "Seguir o padrão do Windows";
     public const string CopiedText = "Diagnóstico copiado";
     public const string CopyFailedText = "Não consegui copiar: outro programa está usando a área de transferência. Tente de novo.";
+    public const string BuildFailedText = "Não consegui montar o diagnóstico. Tente de novo.";
     public const string OpenLogsFailedText = @"Não consegui abrir a pasta de logs. Ela fica em %APPDATA%\EarMerge\logs.";
     public const string SettingsWarningText = "Não consegui gravar as configurações: a escolha vale só até fechar o app.";
 
@@ -180,17 +181,18 @@ public sealed partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     private void CopyDiagnostic()
     {
-        bool copied;
+        string text;
         try
         {
-            copied = _copy(_buildDiagnostic());
+            text = _buildDiagnostic();
         }
         catch (Exception e) when (e is not OutOfMemoryException)
         {
-            copied = false; // montar o texto nunca derruba a tela
+            DiagnosticWarning = BuildFailedText; // montar o texto nunca derruba a tela
+            return;
         }
 
-        if (!copied)
+        if (!_copy(text))
         {
             DiagnosticWarning = CopyFailedText;
             return;

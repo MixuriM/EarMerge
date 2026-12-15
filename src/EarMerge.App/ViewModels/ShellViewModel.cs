@@ -74,7 +74,7 @@ public sealed partial class ShellViewModel : ObservableObject
                 return;
             }
 
-            if (!active.Stop())
+            if (!TryStop(active))
             {
                 Warn(SwitchFailedText);
                 OnPropertyChanged(nameof(Page));
@@ -84,6 +84,19 @@ public sealed partial class ShellViewModel : ObservableObject
 
         Role = role;
         Page = PageFor(role);
+    }
+
+    // Exceção ao parar conta como falha: o papel não troca e o aviso aparece, em vez de a janela cair com a sessão em estado incerto.
+    private static bool TryStop(IRoleSession session)
+    {
+        try
+        {
+            return session.Stop();
+        }
+        catch (Exception e) when (e is not OutOfMemoryException)
+        {
+            return false;
+        }
     }
 
     // Tira o mesmo aviso antes de pôr, para a faixa que o usuário fechou voltar a aparecer na falha seguinte.
