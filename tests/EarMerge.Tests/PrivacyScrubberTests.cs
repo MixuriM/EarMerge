@@ -57,4 +57,22 @@ public class PrivacyScrubberTests
 
     [Fact]
     public void Texto_vazio_volta_vazio() => Assert.Equal("", Limpador.Clean(""));
+
+    [Fact]
+    public void Cada_palavra_do_nome_do_usuario_sai_tambem_num_nome_de_dispositivo()
+    {
+        var scrubber = new PrivacyScrubber("Ana Souza", "PC-DA-ANA", @"C:\Users\Ana Souza");
+
+        var limpo = scrubber.Clean("'Fone de Ana (Air Buds)' e 'Caixa Souza' não restaurei");
+
+        Assert.Equal("'Fone de <usuario> (Air Buds)' e 'Caixa <usuario>' não restaurei", limpo);
+    }
+
+    [Fact]
+    public void Palavra_curta_do_nome_do_usuario_nao_troca_pedaco_de_outra_palavra()
+    {
+        var scrubber = new PrivacyScrubber("Jo da Silva", "PC", @"C:\Users\Jo");
+
+        Assert.Equal("Josué e <usuario>", scrubber.Clean("Josué e Silva"));
+    }
 }

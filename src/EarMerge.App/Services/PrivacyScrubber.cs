@@ -5,7 +5,7 @@ namespace EarMerge.App.Services;
 /// <summary>
 /// Tira de um texto o que o Marcos não quer em log nem em diagnóstico colado em issue pública (Etapa 6, parte 3b, D6): endereço IP, identificador de dispositivo de áudio,
 /// caminho do perfil, nome do usuário e nome da máquina. Cada um vira um marcador (<c>&lt;ip&gt;</c>, <c>&lt;dispositivo&gt;</c>, <c>&lt;perfil&gt;</c>, <c>&lt;usuario&gt;</c>, <c>&lt;maquina&gt;</c>).
-/// O perfil sai antes do nome do usuário porque o contém. Nomes de uma ou duas letras não são trocados: trocariam pedaços de outras palavras.
+/// O perfil sai antes do nome do usuário porque o contém, e o nome completo antes das suas palavras. Nomes de uma ou duas letras não são trocados: trocariam pedaços de outras palavras.
 /// </summary>
 public sealed partial class PrivacyScrubber
 {
@@ -17,6 +17,9 @@ public sealed partial class PrivacyScrubber
         var list = new List<(Regex, string)>();
         Add(list, profilePath, "<perfil>", wordBoundary: false);
         Add(list, userName, "<usuario>", wordBoundary: true);
+        // Nome de dispositivo costuma levar só o primeiro nome ("Fone de Marcos"): cada palavra do nome do usuário também sai.
+        foreach (var word in userName.Split([' ', '.', '_', '-'], StringSplitOptions.RemoveEmptyEntries))
+            Add(list, word, "<usuario>", wordBoundary: true);
         Add(list, machineName, "<maquina>", wordBoundary: true);
         _personal = [.. list];
     }
