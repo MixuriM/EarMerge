@@ -649,15 +649,40 @@ Continua não verificado: Windows 10 (fundo sólido), alto contraste e escalas n
 
 - **Sem papel inicial, com uma Home.** O app não abre mais em Receptor nem em Emissor: abre numa tela inicial, pensada como uma página de boas-vindas curta (referência citada por ele: a do VS Code), de onde ele escolhe o que fazer. Depois o Marcos pediu uma Home mais elaborada, com a opção de não mostrá-la ao abrir, na própria Home e nas Configurações, e aprovou o formato descrito em seguida. Substitui a escolha minha "papel inicial Receptor".
 - **Formato aprovado:** primeira tela sem rolagem com logo, nome, uma frase, dois cartões (Enviar e Receber) e a caixa "Mostrar esta tela ao abrir"; abaixo, rolando, três passos, requisitos e dicas e links. Desligada, o app abre direto no último papel; sem último papel, a Home aparece mesmo assim. Com sessão rodando, o cartão mostra o estado e a troca de papel reaproveita o diálogo atual. Sem conteúdo remoto. A Home nunca abre sozinha com `--autostart` nem minimizado (tarefas 6.5 e 6.6 do cofre).
-- **Ainda sem decisão, a confirmar no mockup:** clicar no logo e no nome leva à Home (nome acessível "Início"), o alternador sem seleção na Home, e as Configurações abertas da Home mostrarem só as opções dos dois papéis.
+- **Decidido depois, no mockup aprovado (seção abaixo):** clicar no logo e no nome leva à Home (nome acessível "Início"); na Home o alternador fica oculto (e não sem seleção, como se propôs aqui); as Configurações abertas da Home mostram todas as seções, rotuladas pelo papel (e não só as opções dos dois papéis).
 - **Processo:** primeiro o mockup em `docs/design/telas/`, que o Marcos aprova antes de qualquer código; depois uma parte própria (3c), antes do ícone configurável por dispositivo (parte 4). O roteiro G1 inteiro espera a Home, porque inclui a troca de papel. Os retestes B1, B3 e B5, o G2c e o G2d não dependem dela.
 - **Arquivo de configuração:** o campo `papel` sai; entram o último papel e "mostrar a Home ao abrir" (a opção "retomar o último papel" vira o oposto da caixa). Não verificado: que um `settings.json` antigo com `papel` continua abrindo (o leitor ignora campo desconhecido, conforme o comentário do `FileSettingsStore`, mas não rodei esse caso). Avaliar tirar do `AppSettings` os booleanos futuros que não aparecem na tela.
 - **Valores confirmados por recomendação minha:** fonte `Segoe UI Variable, Segoe UI`, faixa de porta 1024 a 65535 (o app já mostra erro se o Windows negar a porta), tempos de 500 ms, 250 ms e 3 s, textos dos diálogos e do cartão do mudo, e sem prazo para a pendência do mudo expirar.
 - **Fundo claro do Windows 10:** o Marcos confirmou **manter `#FAFAFA`** (16/12/2026). Minha recomendação anterior, `#F3F3F3`, estava errada: esse valor é a estimativa do Mica (Windows 11), e a reserva do Windows 10 que ele aprovou nas telas é `#FAFAFA`. O valor vem do próprio WPF UI (`ApplicationBackgroundColor`), não de uma cor escrita no projeto. Não verificado a olho no Windows 10.
 - **Fora da etapa:** um site para baixar o instalador e recomendações de monetização foram anotados no cofre (`04 - Distribuição`, notas "Site de Download" e "Monetização"), sem decisão. Nada mudou no código por causa delas.
 
-### Mockup da Home (16/12/2026, em refazimento no Figma)
+### Mockup da Home (16/12/2026, aprovado pelo Marcos no Figma)
 
-- O Marcos pediu o mockup no Figma (arquivo "EarMerge - Design", como nas Etapas 5 e 6). Uma primeira tentativa minha em HTML renderizado em PNG foi **descartada a pedido dele** e apagada do repositório (`docs/design/telas/home-*.png`, `docs/design/telas/configuracoes-geral-mostrar-home-*.png` e `docs/design/telas/fonte/`); só existe no histórico do git.
-- Estado: o mockup ainda não foi feito no Figma. Falta o link do arquivo (ele não está no repositório, que é público). Quando estiver pronto, o registro das telas, das propostas e do que não foi verificado entra aqui.
-- Mantido do que foi decidido antes: o formato aprovado (seção acima) e o fundo claro do Windows 10 em `#FAFAFA`.
+**Onde está:** arquivo Figma "EarMerge - Design", página "Navegação", seção "Home". O link não entra no repositório, que é público. Uma primeira tentativa minha em HTML e PNG foi descartada a pedido dele e apagada (`docs/design/telas/home-*.png` e `docs/design/telas/fonte/`); só existe no histórico do git.
+
+**Telas, cada uma em escuro e claro:** Home completa (1000 px), janela mínima 720 por 440, com a recepção ativa, com a caixa "Mostrar esta tela ao abrir" desmarcada, fundo sólido do Windows 10 (claro `#FAFAFA`), estados do cartão (normal, passar o mouse, foco do teclado, pressionado) e Configurações aberta da Home (só o cartão Geral, com a linha "Mostrar a tela inicial ao abrir"). Uma "Nota Home" no Figma resume as decisões.
+
+**Aprovação:** o Marcos aprovou em 16/12/2026, depois de quatro rodadas de ajuste a partir dos prints dele. A implementação (parte 3c) **não começou** e só começa com um "sim" dele.
+
+**Decisões do Marcos no mockup**
+- **Cartão inteiro clicável, sem botão "Escolher".** Pistas de que é clicável: seta (›) à direita, realce ao passar o mouse, anel de foco no teclado e estado pressionado. Nome acessível "Escolher Enviar" e "Escolher Receber".
+- **Alternador Emissor e Receptor oculto na Home**, só a engrenagem de Configurações fica; ele volta ao escolher um papel. Com uma sessão ativa, clicar no cartão do outro papel abre o diálogo de troca que já existe (a sessão para e o mudo é devolvido primeiro).
+- **Logo e nome levam à Home** (nome acessível "Início"). Não há pista visual disso no mockup.
+- **Configurações abertas da Home** mostram todas as seções, cada uma rotulada pelo papel (o mockup só desenha o cartão Geral). **Caixa na Home, interruptor nas Configurações.**
+- **Frase:** "Junta o som de vários computadores em um único fone." O README usa outra frase e só muda na release.
+- **Palavras neutras:** "computador emissor" e "computador receptor" no lugar de PC e notebook. Já feito no README (PR #119) e nos textos do mockup.
+- **"Antes de começar" (itens 1 a 5 aprovados):** sai a linha do Windows (o app já checa a versão ao abrir); ficam a rede e o microfone de retorno, com a etiqueta "Opcional" e o botão "Abrir página do VB-Cable" (o app só abre a página oficial, nunca instala); ícone diferente por linha. Novo bloco **"Se não conectar"**: firewall do computador que recebe (porta que aparece na tela Receber, 45555 por padrão, perfil Privado, o EarMerge não cria a regra porque ela pede administrador) e a mesma porta nos dois computadores.
+- **Links:** "Abrir o site do EarMerge", "Abrir o GitHub" e "Relatar um problema". Ícones: Fluent System Icons (globo, inseto e seta de abrir) e Octicons (logo do GitHub). O site **ainda não existe**: o botão só aparece quando o endereço estiver definido, nunca desativado e nunca com endereço inventado. O endereço entra no repositório público só quando o Marcos decidir.
+
+**Escolhas minhas que ele aprovou junto, sem discutir**
+- Os três passos do "Como funciona" ficam sem fundo e sem contorno, para não parecerem clicáveis como os cartões de papel.
+- Realce do cartão: ao passar o mouse, o fundo clareia 6% no escuro e escurece 4% no claro, com contorno turquesa de 1 px; pressionado escurece 22% no escuro e 10% no claro; foco com anel turquesa de 2 px por fora. Os percentuais não têm fonte nem medição.
+- Na tela Configurações aberta da Home, o alternador aparece sem seleção.
+- Os textos de "Como funciona", requisitos e dicas são rascunho meu.
+- O mockup só desenha a recepção ativa; o Enviar ativo não foi desenhado (a simetria é suposição).
+
+**Não verificado:** contraste da seta e do contorno do cartão no tema claro; anel de foco no alto contraste do Windows; leitor de tela e teclado; o visual em WPF (o Figma é referência); licença dos ícones e regras de uso do logo do GitHub; o texto "Escolher aqui encerra a recepção (pede confirmação)." no cartão Enviar com a recepção ativa, que ainda depende da regra real do diálogo de troca. A medida de que cartões e caixa cabem em 440 px vem do Figma (404 px sem sessão), não do app.
+
+**Pendente:** trocar também "PC" e "notebook" nos textos das telas Enviar e Receber do app (por exemplo "IP do PC receptor"). Eu propus fazer isso na parte 3c e ele aprovou o mockup sem objetar, mas ele não respondeu a essa pergunta de forma explícita.
+
+**Como foi feito:** o limite mensal de chamadas do Figma MCP no plano Starter acabou no meio. As últimas edições foram feitas por um plugin de desenvolvimento local, escrito por mim e executado pelo Marcos no app do Figma para computador. O código do plugin fica fora do repositório.
