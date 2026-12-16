@@ -9,8 +9,8 @@ public enum AppTheme { Dark, Light, Auto }
 
 /// <summary>
 /// Configurações do app (<c>settings.json</c>). Os padrões abaixo são seguros: nada começa a operar sozinho.
-/// Os quatro últimos (iniciar minimizado, retomar papel, fechar para a bandeja, atualização automática) e o papel
-/// inicial são escolha do projeto sem fonte, para o Marcos confirmar na parte 3 da Etapa 6.
+/// Não existe papel inicial (decisão do Marcos, 16/12/2026): o app abre na tela inicial ou, com ela desligada, no último papel usado.
+/// Os três últimos booleanos futuros (iniciar minimizado, fechar para a bandeja, atualização automática) são escolha do projeto sem fonte e valem a partir da parte 4.
 /// </summary>
 public sealed record AppSettings
 {
@@ -23,7 +23,11 @@ public sealed record AppSettings
 
     public static AppSettings Defaults { get; } = new();
 
-    public AppRole Role { get; init; } = AppRole.Receiver;
+    /// <summary>Último papel usado (Emissor ou Receptor). Vazio até o usuário escolher um papel pela primeira vez.</summary>
+    public AppRole? LastRole { get; init; }
+
+    /// <summary>Abre na tela inicial (Home). Desligado, o app abre direto no <see cref="LastRole"/>; sem ele a Home abre mesmo assim (<see cref="StartupPolicy"/>).</summary>
+    public bool ShowHomeOnStart { get; init; } = true;
 
     /// <summary>IPv4 do PC (usado pelo Emissor). Vazio quando ainda não foi informado.</summary>
     public string PcAddress { get; init; } = "";
@@ -43,8 +47,6 @@ public sealed record AppSettings
     public bool StartWithWindows { get; init; }
 
     public bool StartMinimized { get; init; }
-
-    public bool ResumeLastRole { get; init; }
 
     public bool CloseToTray { get; init; }
 

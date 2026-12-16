@@ -24,7 +24,8 @@ public sealed class FileSettingsStoreTests : IDisposable
     {
         var p = AppSettings.Defaults;
 
-        Assert.Equal(AppRole.Receiver, p.Role);
+        Assert.Null(p.LastRole);
+        Assert.True(p.ShowHomeOnStart);
         Assert.Equal("", p.PcAddress);
         Assert.Equal(PacketHeader.DefaultPort, p.Port);
         Assert.Null(p.OutputDeviceId);
@@ -33,7 +34,6 @@ public sealed class FileSettingsStoreTests : IDisposable
         Assert.Equal(AppTheme.Dark, p.Theme);
         Assert.False(p.StartWithWindows);
         Assert.False(p.StartMinimized);
-        Assert.False(p.ResumeLastRole);
         Assert.False(p.CloseToTray);
         Assert.False(p.AutoUpdate);
         Assert.False(p.ShowPacketCounters);
@@ -53,7 +53,8 @@ public sealed class FileSettingsStoreTests : IDisposable
     {
         var s = new AppSettings
         {
-            Role = AppRole.Sender,
+            LastRole = AppRole.Sender,
+            ShowHomeOnStart = false,
             PcAddress = "192.168.0.20",
             Port = 47000,
             OutputDeviceId = "{0.0.0.00000000}.{aaaa}",
@@ -62,7 +63,6 @@ public sealed class FileSettingsStoreTests : IDisposable
             Theme = AppTheme.Auto,
             StartWithWindows = true,
             StartMinimized = true,
-            ResumeLastRole = true,
             CloseToTray = true,
             AutoUpdate = true,
             ShowPacketCounters = true,
@@ -84,10 +84,97 @@ public sealed class FileSettingsStoreTests : IDisposable
         var r = Novo().Load();
 
         Assert.False(r.Settings.ShowPacketCounters);
-        Assert.Equal(AppRole.Sender, r.Settings.Role);
+        Assert.Equal(AppRole.Sender, r.Settings.LastRole);
         Assert.Equal(47000, r.Settings.Port);
         Assert.Equal(35, r.Settings.ReceiverDelayMs);
         Assert.Empty(r.Warnings);
+    }
+
+    // Migração do settings.json de antes da parte 3c (D2): sempre com arquivo temporário, nunca o do %APPDATA%.
+    [Theory]
+    [InlineData("emissor", AppRole.Sender)]
+    [InlineData("receptor", AppRole.Receiver)]
+    public void Arquivo_antigo_com_papel_vira_o_ultimo_papel_usado(string papel, AppRole esperado)
+    {
+        Escrever($$"""{ "versao": 1, "papel": "{{papel}}", "porta": 47000 }""");
+
+        var r = Novo().Load();
+
+        Assert.Equal(esperado, r.Settings.LastRole);
+        Assert.Equal(47000, r.Settings.Port);
+        Assert.Empty(r.Warnings);
+    }
+
+    [Theory]
+    [InlineData("false", true)]
+    [InlineData("true", false)]
+    public void Arquivo_antigo_retomarUltimoPapel_vira_o_oposto_de_mostrar_a_Home(string retomar, bool mostrarHome)
+    {
+        Escrever($$"""{ "versao": 1, "papel": "receptor", "retomarUltimoPapel": {{retomar}} }""");
+
+        var r = Novo().Load();
+
+        Assert.Equal(mostrarHome, r.Settings.ShowHomeOnStart);
+        Assert.Empty(r.Warnings);
+    }
+
+    [Fact]
+    public void Arquivo_antigo_regravado_sai_no_formato_novo_sem_papel_e_sem_retomar()
+    {
+        Escrever("""{ "versao": 1, "papel": "emissor", "retomarUltimoPapel": true, "porta": 47000 }""");
+        var carregado = Novo().Load().Settings;
+
+        Novo().Save(carregado);
+
+        var texto = File.ReadAllText(Caminho);
+        Assert.DoesNotContain("\"papel\"", texto);
+        Assert.DoesNotContain("retomarUltimoPapel", texto);
+        var de_novo = Novo().Load();
+        Assert.Equal(carregado, de_novo.Settings);
+        Assert.Equal(AppRole.Sender, de_novo.Settings.LastRole);
+        Assert.False(de_novo.Settings.ShowHomeOnStart);
+    }
+
+    [Fact]
+    public void Campos_novos_vencem_os_antigos_quando_os_dois_existem()
+    {
+        Escrever("""{ "papel": "emissor", "ultimoPapel": "receptor", "retomarUltimoPapel": true, "mostrarTelaInicial": true }""");
+
+        var r = Novo().Load();
+
+        Assert.Equal(AppRole.Receiver, r.Settings.LastRole);
+        Assert.True(r.Settings.ShowHomeOnStart);
+    }
+
+    [Fact]
+    public void Arquivo_sem_nenhum_dos_campos_abre_na_Home_sem_ultimo_papel()
+    {
+        Escrever("""{ "versao": 1, "porta": 47000 }""");
+
+        var r = Novo().Load();
+
+        Assert.Null(r.Settings.LastRole);
+        Assert.True(r.Settings.ShowHomeOnStart);
+        Assert.Empty(r.Warnings);
+    }
+
+    [Fact]
+    public void Ultimo_papel_vazio_e_gravado_como_nulo_e_volta_nulo()
+    {
+        Novo().Save(AppSettings.Defaults with { LastRole = null });
+
+        Assert.Null(Novo().Load().Settings.LastRole);
+    }
+
+    [Fact]
+    public void Papel_antigo_invalido_volta_ao_padrao_com_aviso_e_campo_desconhecido_e_ignorado()
+    {
+        Escrever("""{ "papel": "maestro", "campoQueNaoExiste": 1 }""");
+
+        var r = Novo().Load();
+
+        Assert.Null(r.Settings.LastRole);
+        Assert.Contains("papel", Assert.Single(r.Warnings));
     }
 
     [Fact]
@@ -104,13 +191,15 @@ public sealed class FileSettingsStoreTests : IDisposable
     [Fact]
     public void Arquivo_gravado_usa_nomes_em_portugues_para_editar_a_mao()
     {
-        var s = AppSettings.Defaults with { Theme = AppTheme.Light, Role = AppRole.Sender };
+        var s = AppSettings.Defaults with { Theme = AppTheme.Light, LastRole = AppRole.Sender };
         Novo().Save(s);
 
         var texto = File.ReadAllText(Caminho);
 
         Assert.Contains("\"tema\": \"claro\"", texto);
-        Assert.Contains("\"papel\": \"emissor\"", texto);
+        Assert.Contains("\"ultimoPapel\": \"emissor\"", texto);
+        Assert.DoesNotContain("\"papel\"", texto);
+        Assert.DoesNotContain("retomarUltimoPapel", texto);
     }
 
     [Fact]
