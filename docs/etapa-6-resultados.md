@@ -679,11 +679,11 @@ Continua não verificado: Windows 10 (fundo sólido), alto contraste e escalas n
 
 ### Mockup da Home (16/12/2026, aprovado pelo Marcos no Figma)
 
-**Onde está:** arquivo Figma "EarMerge - Design", página "Navegação", seção "Home". O link não entra no repositório, que é público. Uma primeira tentativa minha em HTML e PNG foi descartada a pedido dele e apagada (`docs/design/telas/home-*.png` e `docs/design/telas/fonte/`); só existe no histórico do git.
+**Onde está:** arquivo Figma "EarMerge - Design", página "Navegação", seção "Home". O link não entra no repositório, que é público. Uma primeira tentativa minha em HTML e PNG foi descartada a pedido dele e apagada (`docs/design/telas/home-*.png` e `docs/design/telas/fonte/`); só existe no histórico do git. Em 16/12/2026, na parte 3c, os cinco PNG aprovados voltaram a `docs/design/telas/home-*.png`, copiados dos prints que o Marcos colou (não são exportações do Figma).
 
 **Telas, cada uma em escuro e claro:** Home completa (1000 px), janela mínima 720 por 440, com a recepção ativa, com a caixa "Mostrar esta tela ao abrir" desmarcada, fundo sólido do Windows 10 (claro `#FAFAFA`), estados do cartão (normal, passar o mouse, foco do teclado, pressionado) e Configurações aberta da Home (só o cartão Geral, com a linha "Mostrar a tela inicial ao abrir"). Uma "Nota Home" no Figma resume as decisões.
 
-**Aprovação:** o Marcos aprovou em 16/12/2026, depois de quatro rodadas de ajuste a partir dos prints dele. A implementação (parte 3c) **não começou** e só começa com um "sim" dele.
+**Aprovação:** o Marcos aprovou em 16/12/2026, depois de quatro rodadas de ajuste a partir dos prints dele. A implementação (parte 3c) só começou depois de um "sim" dele e está descrita na seção "Parte 3c: tela Home" abaixo.
 
 **Decisões do Marcos no mockup**
 - **Cartão inteiro clicável, sem botão "Escolher".** Pistas de que é clicável: seta (›) à direita, realce ao passar o mouse, anel de foco no teclado e estado pressionado. Nome acessível "Escolher Enviar" e "Escolher Receber".
@@ -704,6 +704,85 @@ Continua não verificado: Windows 10 (fundo sólido), alto contraste e escalas n
 
 **Não verificado:** contraste da seta e do contorno do cartão no tema claro; anel de foco no alto contraste do Windows; leitor de tela e teclado; o visual em WPF (o Figma é referência); licença dos ícones e regras de uso do logo do GitHub; o texto "Escolher aqui encerra a recepção (pede confirmação)." no cartão Enviar com a recepção ativa, que ainda depende da regra real do diálogo de troca. A medida de que cartões e caixa cabem em 440 px vem do Figma (404 px sem sessão), não do app.
 
-**Pendente:** trocar também "PC" e "notebook" nos textos das telas Enviar e Receber do app (por exemplo "IP do PC receptor"). Eu propus fazer isso na parte 3c e ele aprovou o mockup sem objetar, mas ele não respondeu a essa pergunta de forma explícita.
+**Feito na parte 3c (16/12/2026):** os textos de tela do app não têm mais "PC" nem "notebook" (o último, "os dois PCs" no aviso de emissores sem sinal, foi trocado), com um teste que falha se voltarem.
 
 **Como foi feito:** o limite mensal de chamadas do Figma MCP no plano Starter acabou no meio. As últimas edições foram feitas por um plugin de desenvolvimento local, escrito por mim e executado pelo Marcos no app do Figma para computador. O código do plugin fica fora do repositório.
+
+## Parte 3c: tela Home (16/12/2026)
+
+**Estado:** feita no código e nos testes automáticos (testes: 942 para 1042). **Nada foi aberto em áudio**: o "Iniciar recepção" e o "Iniciar envio" nunca foram acionados no app real, o `settings.json` real não foi alterado e o roteiro H1a a H1m (cofre, seção 6K) é do Marcos. Máquina: a de desenvolvimento do Marcos, Windows 11 Pro 10.0.26300; driver de áudio: não se aplica (nenhum dispositivo foi aberto). Visual conferido só a olho em imagens renderizadas fora da tela e comparadas com as cinco imagens aprovadas.
+
+### O que entrou
+
+- **Core:** `AppSettings` perdeu `Role` e `ResumeLastRole` e ganhou `LastRole` (`AppRole?`) e `ShowHomeOnStart` (padrão ligado). `FileSettingsStore` grava `ultimoPapel` e `mostrarTelaInicial` e **lê o formato antigo**: `papel` vira `LastRole` e `retomarUltimoPapel` vira o oposto de `ShowHomeOnStart`; campo desconhecido segue ignorado; ao gravar, sai só o formato novo. Os campos novos vencem os antigos quando os dois existem. `StartupPolicy.RoleToOpen` (função pura) e `ProjectLinks` (constantes https).
+- **App:** `HomeViewModel`, `HomePage`, estilo `HomeRoleCard` (cartão inteiro clicável, modelo próprio), recursos de tema da Home (`HomeLogo`, três pincéis de realce e o quadrado do ícone). `ShellViewModel` ganhou a página Home, papel nulo, `GoHomeCommand`, `RoleChosen` e a origem de Configurações (volta à Home ou à tela do papel). `MainWindow`: logo e nome viraram um botão "Início" na barra de título, e o alternador some na Home. `SettingsViewModel` e `SettingsPage`: linha "Mostrar a tela inicial ao abrir" (uma só opção com a caixa da Home, pelo `SettingsService.Changed`) e todas as seções quando Configurações abre da Home.
+- **Sessão ativa (D7):** o cartão do papel ativo mostra só o estado ("Recebendo: N emissores" ou "Enviando áudio"); clicar no cartão do outro papel abre o diálogo de troca que já existia (a sessão para e o mudo é devolvido primeiro); clicar no cartão do papel ativo só volta à tela dele.
+- **Textos neutros (D5):** o único texto de tela com "PC" que restava no código era o aviso "Emissores sem sinal" da tela Receber ("os dois PCs"), agora "os dois computadores". Os outros textos (como "IP do PC receptor") já tinham sido trocados na correção dos achados do S1 de 14/12/2026. Entrou um teste que lê o código do App e do Core e falha se "PC" ou "notebook" voltar a um literal de texto ou a um atributo de XAML (`NeutralWordsTests`), e a `HomePageTests` confere a Home montada. Mudaram 1 texto de tela e nenhum nome acessível.
+
+### Função de abertura (`StartupPolicy.RoleToOpen`)
+
+| autostart ou minimizado | mostrar a Home | último papel | a função devolve | o app mostra |
+| --- | --- | --- | --- | --- |
+| sim | qualquer | Enviar ou Receber | o último papel | a tela do último papel |
+| sim | qualquer | nenhum | nulo | **em aberto** (ver abaixo) |
+| não | ligada | qualquer | nulo | a Home |
+| não | desligada | Enviar ou Receber | o último papel | a tela do último papel |
+| não | desligada | nenhum | nulo | a Home (não há para onde ir) |
+
+Os 24 casos (2 por 2 por 2 por 3) estão em `StartupPolicyTests`. **Ponto aberto:** com `--autostart` ou minimizado e sem último papel, a função devolve nulo, e o `ShellViewModel` com papel nulo mostra a Home. Hoje isso não acontece, porque o app passa `false` e `false` (a flag `--autostart` e "iniciar minimizado" são da parte 4), mas a parte 4 precisa decidir o que aparece nesse caso (provavelmente só a bandeja) e **não** ligar a flag sem tratar nulo.
+
+### Avaliação das opções que existem no `AppSettings` (D1)
+
+- `ShowPacketCounters`: coerente, tem a chave em Configurações e age na tela Enviar.
+- `StartWithWindows`, `StartMinimized`, `CloseToTray` e `AutoUpdate`: **sem tela e sem efeito** até a parte 4 (as cinco chaves do mockup de Configurações continuam fora da tela). Deixei como estão; nada além de `Role` e `ResumeLastRole` foi removido.
+- `IpDoPc` e `LastRole`: gravados na hora, coerentes.
+
+### Mapa: elemento do mockup para código
+
+| Elemento | Onde está |
+| --- | --- |
+| Cartões Enviar e Receber (inteiros clicáveis, seta ›, nomes "Escolher Enviar" e "Escolher Receber") | `HomePage.xaml` com o estilo `HomeRoleCard`; comando `HomeViewModel.SelectRoleCommand` |
+| Estado e dica de cada cartão ("Recebendo: N emissores", "Enviando áudio", "Escolher aqui encerra ...") | `HomeViewModel.SendStateText`, `ReceiveStateText`, `SendHintText`, `ReceiveHintText`, atualizados por `Refresh()` |
+| Mouse em cima, pressionado, foco | `HomeRoleCard` e `HomeCardFocusRing` (`Controls.xaml`), pincéis `HomeCardHoverOverlayBrush` e `HomeCardPressedOverlayBrush` |
+| Caixa "Mostrar esta tela ao abrir" | `HomeViewModel.ShowOnStart` ligado a `AppSettings.ShowHomeOnStart` |
+| Linha "Mostrar a tela inicial ao abrir" | `SettingsViewModel.ShowHomeOnStart`, `SettingsPage.xaml` (grupo Geral) |
+| Logo e nome levam à Home ("Início") | `MainWindow.xaml` (`HomeButton` no cabeçalho da barra de título), `ShellViewModel.GoHomeCommand` |
+| Alternador oculto na Home e sem seleção em Configurações da Home | `ShellViewModel.IsAlternatorVisible` e `Page` |
+| Configurações da Home com todas as seções | `ShellViewModel.SettingsFromHome` e `SettingsViewModel.ShowReceiverSections` |
+| Como funciona, Antes de começar, Se não conectar | `HomePage.xaml` (texto fixo; o texto da porta usa `PacketHeader.DefaultPort` por `HomeViewModel.FirewallText`) |
+| Botão "Abrir página do VB-Cable" | `HomeViewModel.OpenCablePageCommand`, só `VirtualCable.OfficialPage` |
+| Links (GitHub, problemas, site) | `HomeViewModel.OpenGitHubCommand`, `OpenIssuesCommand`, `OpenSiteCommand`, `ProjectLinks` |
+
+Links: constantes no código, só https (`ProjectLinks.IsOpenable`), abertos pelo lançador injetado (no app, o `Process.Start` com `UseShellExecute` que já existia). As issues do repositório estão habilitadas (conferido com `gh repo view MixuriM/EarMerge`).
+
+### Conflitos e divergências com o mockup
+
+- **Botão "Abrir o site do EarMerge" não existe no código.** O mockup o desenha, mas o site ainda não existe e não há endereço no repositório; `ProjectLinks.Site` é nulo e o botão só aparece quando um endereço https for definido. Para ligá-lo, basta preencher a constante.
+- **Logo do GitHub:** usei o `mark-github-16` dos Octicons (licença MIT, © GitHub Inc.), **a pedido do Marcos**, contra a minha recomendação de um ícone Fluent genérico. A página de marca do GitHub permite o Invertocat como link para o GitHub em preto, branco, cinza ou verde sem alterar cor ou proporção, mas também diz para não usar marcas e logos sem permissão por escrito. **Não confirmei que este caso está coberto**; a atribuição MIT precisa acompanhar o ícone no repositório (ainda não foi acrescentada, fica para a release). Se o Marcos preferir o ícone genérico, a troca é de uma linha.
+- **Estado de envio ativo:** o mockup só desenha a recepção ativa. "Enviando áudio" no cartão Enviar e "Escolher aqui encerra o envio (pede confirmação)." no cartão Receber são suposição minha por simetria (o Marcos confirmou "Enviando áudio" numa pergunta; o texto do outro cartão não).
+- **Layout de 900 px:** não foi desenhado (só 720 e 1000). Há um só layout de 720 a 1280, com os cartões lado a lado; sem fonte.
+- **Percentuais de realce:** o mockup diz 6% e 4% (mouse) e 22% e 10% (pressionado). Implementei como sobreposição com transparência (`#0FFFFFFF`, `#0A000000`, `#38000000` e `#1A000000`, que dão 5,9%, 3,9%, 22% e 10,2%), uma aproximação. O quadrado do ícone usa `#2E` de transparência sobre o turquesa (sem fonte).
+- **Nome do papel na barra:** o título da janela ("EarMerge") continua o mesmo; a logo no cabeçalho da barra é um botão com o nome acessível "Início".
+- **Imagens do mockup:** os cinco PNG de `docs/design/telas/home-*.png` foram copiados dos prints colados pelo Marcos (as imagens originais do Figma não estavam no repositório nem acessíveis: a cota do Figma MCP acabou). Têm menos fidelidade que uma exportação: usei as medidas de texto do documento, não medi pixels.
+
+### Verificação (16/12/2026)
+
+- `dotnet build EarMerge.sln -c Release`: 0 avisos e 0 erros. `dotnet test EarMerge.sln -c Release`: **1042 aprovados, 0 com falha** (linha de base de 942).
+- Testes novos: migração do `settings.json`, `StartupPolicy` (24 combinações), `HomeViewModel`, `ShellViewModel` com a Home, `HomePageTests` (conteúdo, primeira tela sem rolagem em 720 por 440, nomes acessíveis, regiões vivas, ordem de tabulação, links só pelo lançador, caixa grava) e `NeutralWordsTests`. Três testes da `SettingsPageTests` foram ajustados (agora há duas chaves em Geral).
+- Smoke do app real, **sem áudio e sem acionar "Iniciar"**: abri `EarMerge.App.exe`, li a Home por UI Automation (cartões, caixa, botões, "Início"), fui a Configurações (alternador Emissor e Receptor presente e **sem seleção**), voltei com **Voltar** e depois com **Início**, abri uma segunda instância (encerrou sozinha, a primeira ficou viva) e fechei a primeira pela janela. O `settings.json` real (372 bytes) teve o mesmo tamanho, a mesma data de modificação e o mesmo hash SHA-256 antes e depois. Nenhum processo do EarMerge sobrou.
+- Imagens renderizadas (escuro e claro, 720, 900 e 1000, sem sessão e com recepção ativa, e o envio ativo em 1000) ficam em `%TEMP%\EarMerge\home`, fora do repositório. Comparadas a olho com as imagens aprovadas: o mesmo conteúdo e a mesma ordem; diferenças só nas listadas acima.
+
+### Revisão e o que mudou por ela
+
+Registrada na seção "Revisão (16/12/2026), parte 3c" abaixo, se houver achados corrigidos.
+
+### Não verificado
+
+Visual a olho no app real e no Windows 10; contraste da seta e do contorno no tema claro; anel de foco no alto contraste; Narrador (só a árvore de acessibilidade); o clique na logo da barra de título (o arrastar da janela por cima dela, H1i); o comportamento dos estados com sessão real (H1j e H1k); `--autostart` e minimizado (não existem); as regras de marca do logo do GitHub; que o `settings.json` antigo do Marcos abre (os testes automáticos cobrem; o caso real é o H1e).
+
+### Para a parte 4
+
+- Criar `--autostart` e "iniciar minimizado" e **decidir o que mostrar quando `RoleToOpen` devolve nulo** (autostart ou minimizado sem último papel), antes de ligá-los em `App.xaml.cs`.
+- As cinco chaves futuras de Configurações (e o ícone configurável por dispositivo) seguem fora da tela.
+- Site de download: quando houver endereço, preencher `ProjectLinks.Site`.
+- Acrescentar a atribuição MIT dos Octicons e resolver a regra de marca do GitHub (ou trocar o ícone) antes da release.
