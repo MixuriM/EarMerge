@@ -65,7 +65,7 @@
             <ctl:NoticeBanner Severity="Info" Title="{Binding MuteAbsentTitle}" Message="{Binding MuteAbsentText}"
                               Visibility="{Binding MuteAbsentTitle, Converter={StaticResource NullToCollapsed}}">
                 <ctl:NoticeBanner.Actions>
-                    <ui:Button Style="{StaticResource AppButton}" Content="Esquecer pendência" Command="{Binding ForgetPendingMuteCommand}" />
+                    <ui:Button Style="{StaticResource AppButton}" Content="Ocultar aviso" Command="{Binding HideMuteAbsentCommand}" />
                 </ctl:NoticeBanner.Actions>
             </ctl:NoticeBanner>
 

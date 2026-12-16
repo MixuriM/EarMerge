@@ -19,8 +19,6 @@ internal sealed class SendRig : IDisposable
     public List<string> Opened { get; } = [];
     public int DialogCalls { get; private set; }
     public bool DialogAnswer { get; set; } = true;
-    public int ForgetCalls { get; private set; }
-    public bool ForgetAnswer { get; set; } = true;
     public long Now { get; set; } = Stopwatch.GetTimestamp();
     public DeviceCatalog Devices { get; }
     public SendViewModel Vm { get; }
@@ -41,11 +39,7 @@ internal sealed class SendRig : IDisposable
         {
             DialogCalls++;
             return Task.FromResult(DialogAnswer);
-        }, () => Now, () =>
-        {
-            ForgetCalls++;
-            return ForgetAnswer;
-        });
+        }, () => Now);
     }
 
     private sealed class Nada : IDisposable
@@ -469,25 +463,49 @@ public class SendViewModelTests
     }
 
     [Fact]
-    public async Task Esquecer_pendencia_so_apaga_depois_de_confirmar()
+    public async Task Ocultar_aviso_esconde_o_cartao_mas_mantem_a_pendencia_e_o_retry()
     {
         using var s = new SendRig();
         await s.StartAsync();
         s.Rig.Devices.Absent = true;
         s.Vm.ToggleSendingCommand.Execute(null);
         s.Vm.Refresh();
+        Assert.NotNull(s.Vm.MuteAbsentTitle);
 
-        s.ForgetAnswer = false;
-        s.Vm.ForgetPendingMuteCommand.Execute(null);
-        Assert.Equal(1, s.ForgetCalls);
-        Assert.NotNull(s.Vm.MuteAbsentTitle); // cancelou: nada mudou
-        Assert.NotEmpty(s.Rig.Store.Disk);
+        s.Vm.HideMuteAbsentCommand.Execute(null);
 
-        s.ForgetAnswer = true;
-        s.Vm.ForgetPendingMuteCommand.Execute(null);
-        Assert.Equal(2, s.ForgetCalls);
         Assert.Null(s.Vm.MuteAbsentTitle);
+        Assert.Null(s.Vm.MuteWarningTitle); // sumiu o aviso calmo e não virou alerta
+        Assert.NotEmpty(s.Rig.Store.Disk); // a pendência continua gravada
+
+        s.Vm.Refresh();
+        Assert.Null(s.Vm.MuteAbsentTitle); // fica escondido nas atualizações seguintes
+
+        s.Rig.Devices.Absent = false; // o fone volta: o som é devolvido do mesmo jeito
+        Assert.Equal(0, s.Rig.Session.RetryPendingMutes());
+        Assert.False(s.Rig.Devices.Muted["fone"]);
         Assert.Empty(s.Rig.Store.Disk);
+    }
+
+    [Fact]
+    public async Task Aviso_ocultado_volta_quando_aparece_uma_pendencia_nova()
+    {
+        using var s = new SendRig();
+        await s.StartAsync();
+        s.Rig.Devices.Absent = true;
+        s.Vm.ToggleSendingCommand.Execute(null);
+        s.Vm.Refresh();
+        s.Vm.HideMuteAbsentCommand.Execute(null);
+        s.Rig.Devices.Absent = false;
+        s.Rig.Session.RetryPendingMutes(); // a pendência acabou
+        s.Vm.Refresh();
+
+        await s.StartAsync(); // outro envio e outra saída ausente
+        s.Rig.Devices.Absent = true;
+        s.Vm.ToggleSendingCommand.Execute(null);
+        s.Vm.Refresh();
+
+        Assert.NotNull(s.Vm.MuteAbsentTitle);
     }
 
     [Fact]

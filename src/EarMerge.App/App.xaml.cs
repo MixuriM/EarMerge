@@ -76,10 +76,7 @@ public partial class App : Application
                 sp.GetRequiredService<SettingsService>(),
                 sp.GetRequiredService<DeviceCatalog>(),
                 OpenUri,
-                AskInstallCable,
-                confirmForgetMute: () => Views.ConfirmDialog.ShowChoice(Current.MainWindow, "Esquecer a pendência do mudo?",
-                    "O EarMerge deixa de tentar devolver o som dessa saída. Se ela ainda estiver muda no Windows, ela continuará muda quando você a conectar de novo, e você terá de tirar o mudo na janela Som.",
-                    "Esquecer pendência", "Cancelar")))
+                AskInstallCable))
             .AddSingleton<ThemeService>()
             .AddSingleton(sp => new ShellViewModel(
                 sp.GetRequiredService<AppSettings>().Role,
