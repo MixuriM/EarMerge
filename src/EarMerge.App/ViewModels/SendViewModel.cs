@@ -36,18 +36,16 @@ public sealed partial class SendViewModel : ObservableObject
     private readonly Action<string> _openUri;
     private readonly Func<Task<bool>> _askInstallCable;
     private readonly Func<long> _clock;
-    private readonly Func<bool>? _confirmForgetMute;
     private readonly LevelSmoother _audioSmoother = new();
     private readonly LevelSmoother _microphoneSmoother = new();
     private int _devicesDirty = 1, _settingsDirty = 1;
-    private bool _cableFound, _cableMissingShown, _addressFromMemory;
+    private bool _cableFound, _cableMissingShown, _addressFromMemory, _muteAbsentHidden;
     private int _lastSavedPort;
     private RttTracker? _rtt;
     private long _echoes, _echoAt, _idleSince, _micCount, _micAt, _micDownSince;
 
-    public SendViewModel(SenderSession session, SettingsService settings, DeviceCatalog devices, Action<string> openUri, Func<Task<bool>> askInstallCable, Func<long>? clock = null, Func<bool>? confirmForgetMute = null)
+    public SendViewModel(SenderSession session, SettingsService settings, DeviceCatalog devices, Action<string> openUri, Func<Task<bool>> askInstallCable, Func<long>? clock = null)
     {
-        _confirmForgetMute = confirmForgetMute;
         _session = session;
         _settings = settings;
         _devices = devices;
@@ -335,12 +333,11 @@ public sealed partial class SendViewModel : ObservableObject
     [RelayCommand]
     private void OpenSoundSettings() => _openUri("ms-settings:sound");
 
-    /// <summary>Apaga a pendência do mudo de saída desconectada, depois de confirmar. Sem confirmador, não faz nada (o app sempre passa um).</summary>
+    /// <summary>Esconde o aviso calmo da saída desconectada. A pendência continua gravada e o som volta quando a saída reaparecer: só some o cartão, até o app abrir de novo ou o aviso deixar de valer.</summary>
     [RelayCommand]
-    private void ForgetPendingMute()
+    private void HideMuteAbsent()
     {
-        if (_confirmForgetMute?.Invoke() != true) return;
-        _session.ForgetPendingMutes();
+        _muteAbsentHidden = true;
         Refresh();
     }
 
@@ -575,11 +572,13 @@ public sealed partial class SendViewModel : ObservableObject
             _ => ((string?)null, (string?)null),
         };
 
-        if (absentOnly)
+        if (unrestored == 0 || pending.Any(p => !p.Absent)) _muteAbsentHidden = false; // escondido só enquanto restar pendência de saída desconectada; sumiu ou virou falha, o próximo caso aparece de novo
+
+        if (absentOnly && !_muteAbsentHidden)
         {
             var names = string.Join(", ", pending.Select(p => p.Name).Where(n => n.Length > 0).Distinct());
             (MuteAbsentTitle, MuteAbsentText) = ("Uma saída está desconectada e ficou muda",
-                $"O som de {(names.Length > 0 ? names : "uma saída")} ficou mudo no último envio. O EarMerge devolve o som quando ela reconectar, com o app aberto. Se você não vai mais usar essa saída, esqueça a pendência.");
+                $"O som de {(names.Length > 0 ? names : "uma saída")} ficou mudo no último envio. O EarMerge devolve o som quando ela reconectar, com o app aberto. Se não for usar essa saída agora, pode ocultar este aviso: a pendência continua e o som volta do mesmo jeito.");
         }
         else
         {
