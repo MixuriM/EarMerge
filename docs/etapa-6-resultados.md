@@ -656,25 +656,8 @@ Continua não verificado: Windows 10 (fundo sólido), alto contraste e escalas n
 - **Fundo claro do Windows 10:** o Marcos confirmou **manter `#FAFAFA`** (16/12/2026). Minha recomendação anterior, `#F3F3F3`, estava errada: esse valor é a estimativa do Mica (Windows 11), e a reserva do Windows 10 que ele aprovou nas telas é `#FAFAFA`. O valor vem do próprio WPF UI (`ApplicationBackgroundColor`), não de uma cor escrita no projeto. Não verificado a olho no Windows 10.
 - **Fora da etapa:** um site para baixar o instalador e recomendações de monetização foram anotados no cofre (`04 - Distribuição`, notas "Site de Download" e "Monetização"), sem decisão. Nada mudou no código por causa delas.
 
-### Mockup da Home (16/12/2026, aguardando aprovação do Marcos)
+### Mockup da Home (16/12/2026, em refazimento no Figma)
 
-- Pedido do Marcos em 16/12/2026, no formato que ele aprovou acima. É só desenho: nenhum código do app mudou e nada foi aberto em WPF.
-- Como foi feito: uma página HTML com os tokens da Etapa 5 (cores, espaçamento, raios, texto) renderizada pelo Edge em modo headless. O arquivo de design do Figma não foi usado, porque o link dele não está no repositório. Fonte e gerador em `docs/design/telas/fonte/` (`home.html` e `gerar-home.py`; o script usa um perfil temporário do Edge e só grava em `docs/design/telas/`). Diferenças em relação às telas anteriores: a fonte é a Segoe UI Variable, a do app (as anteriores usam a Inter, reserva do Figma), e os ícones são traços simples feitos à mão só para o mockup (no app entram os Fluent).
-- Telas em `docs/design/telas/`, escuro e claro, cada uma nos dois temas:
-  - `home-escuro.png` e `home-claro.png`: janela padrão 1000 por 720.
-  - `home-minimo-720x440-*.png`: o que aparece sem rolar na janela mínima.
-  - `home-sessao-ativa-*.png` (1000 por 720) e `home-sessao-ativa-720x440-escuro.png`: com uma recepção rodando, o cartão Receber mostra o estado e o botão "Abrir Receber"; o cartão Enviar avisa que a recepção para antes de trocar.
-  - `home-caixa-desmarcada-*.png`: a caixa "Mostrar esta tela ao abrir" desmarcada.
-  - `home-pagina-completa-*.png`: a página inteira, com "Como funciona", "Antes de começar" e "Links".
-  - `home-windows10-fundo-solido-claro.png`: o fundo sólido `#FAFAFA` do Windows 10.
-  - `configuracoes-geral-mostrar-home-*.png`: o cartão Geral das Configurações com a linha "Mostrar a tela inicial ao abrir" no lugar de "Retomar o último papel e iniciar automaticamente".
-- Conferido por script, na imagem: em 720 por 440 a caixa "Mostrar esta tela ao abrir" aparece inteira, com folga embaixo, nos dois temas, com e sem sessão ativa (as últimas 16 linhas são só fundo). A conferência é na imagem porque o JavaScript do Edge headless mede o layout antes de a janela ter o tamanho final. Para caber, a Home começa mais perto do alternador do que as outras telas (128 px em vez de cerca de 164 px) e o logo tem 32 px de altura.
-- Propostas do mockup para o Marcos aprovar ou trocar:
-  - Os dois cartões têm o botão "Escolher". O cartão inteiro seria clicável, com o nome acessível "Escolher Enviar" e "Escolher Receber".
-  - Com a Home aberta o alternador fica sem seleção, mesmo com sessão rodando: o estado fica no cartão do papel ativo.
-  - Com sessão rodando, escolher o outro papel abre o diálogo de troca que já existe.
-  - A Home usa uma caixa de seleção (como o VS Code) e as Configurações usam um interruptor, como as outras linhas.
-  - A frase é "Junta o som de vários computadores em um único fone." A do README é "Junta o áudio de vários computadores Windows em um único fone, ligado ao PC receptor, via UDP na rede local." Não são iguais: falta decidir qual vale.
-  - Os textos de "Como funciona", "Antes de começar" e "Links" são rascunho meu. O firewall e o VB-Cable estão descritos só em texto, sem botão. "Abrir o GitHub" e "Relatar um problema" abrem o navegador; o link do site de download entra quando o site existir.
-- Ainda sem decisão: clicar no logo e no nome leva à Home (o mockup não mostra isso), e as Configurações abertas da Home mostrarem as opções dos dois papéis ou só as gerais (o mockup mostra só o cartão Geral).
-- Não verificado: tudo em WPF (o mockup é HTML), o contraste dos textos novos (usam os tokens da Etapa 5, mas não recalculei a razão para cada combinação), leitor de tela e teclado.
+- O Marcos pediu o mockup no Figma (arquivo "EarMerge - Design", como nas Etapas 5 e 6). Uma primeira tentativa minha em HTML renderizado em PNG foi **descartada a pedido dele** e apagada do repositório (`docs/design/telas/home-*.png`, `docs/design/telas/configuracoes-geral-mostrar-home-*.png` e `docs/design/telas/fonte/`); só existe no histórico do git.
+- Estado: o mockup ainda não foi feito no Figma. Falta o link do arquivo (ele não está no repositório, que é público). Quando estiver pronto, o registro das telas, das propostas e do que não foi verificado entra aqui.
+- Mantido do que foi decidido antes: o formato aprovado (seção acima) e o fundo claro do Windows 10 em `#FAFAFA`.
