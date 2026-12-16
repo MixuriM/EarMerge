@@ -21,7 +21,7 @@ public partial class MainWindow : FluentWindow
     private readonly SenderSession _sender;
     private bool _exitConfirmed;
 
-    public MainWindow(ShellViewModel viewModel, ReceiveViewModel receive, SendViewModel send, SettingsViewModel settings, SenderSession sender, ThemeService theme)
+    public MainWindow(ShellViewModel viewModel, HomeViewModel home, ReceiveViewModel receive, SendViewModel send, SettingsViewModel settings, SenderSession sender, ThemeService theme)
     {
         _theme = theme;
         _receive = receive;
@@ -31,6 +31,8 @@ public partial class MainWindow : FluentWindow
 
         DataContext = viewModel;
         InitializeComponent();
+        HomeButton.Command = viewModel.GoHomeCommand; // o Header da barra de título não herda o DataContext, então o comando é ligado aqui
+        HomeView.DataContext = home;
         ReceiveView.DataContext = receive;
         ReceiveView.OpenSettingsCommand = viewModel.OpenPortSettingsCommand; // "Trocar a porta" abre Configurações e leva o foco ao campo da porta (D3 da parte 3b)
         SendView.DataContext = send;

@@ -42,7 +42,7 @@
     </UserControl.Resources>
 
     <!-- Tela Configurações (Etapa 6, parte 3b). Mesmo esqueleto das telas Receber e Enviar: rolagem vertical e título no mesmo lugar. Ordem de tabulação do mockup:
-         Voltar, chave dos contadores, porta, tema, saída, microfone, atraso, copiar diagnóstico, abrir pasta de logs. Dispositivos e Atraso só no papel Receptor.
+         Voltar, chave da tela inicial, chave dos contadores, porta, tema, saída, microfone, atraso, copiar diagnóstico, abrir pasta de logs. Dispositivos e Atraso só no papel Receptor ou nas Configurações abertas da Home (parte 3c).
          As cinco chaves futuras (iniciar com o Windows e irmãs) NÃO aparecem nesta parte. -->
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
         <StackPanel Margin="32,16,32,24">
@@ -59,6 +59,19 @@
             <Border Style="{StaticResource BlockCard}">
                 <StackPanel>
                     <TextBlock Style="{StaticResource HeadingH2}" Text="Geral" AutomationProperties.HeadingLevel="Level2" />
+                    <Grid Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,16,0" VerticalAlignment="Center">
+                            <TextBlock Style="{StaticResource Text.Body}" Text="Mostrar a tela inicial ao abrir" TextWrapping="Wrap" />
+                            <TextBlock Style="{StaticResource Text.Caption}" TextWrapping="Wrap"
+                                       Text="Desligado: o app abre direto no último papel usado (Enviar ou Receber). Sem último papel, a tela inicial aparece mesmo assim." />
+                        </StackPanel>
+                        <ui:ToggleSwitch Grid.Column="1" IsChecked="{Binding ShowHomeOnStart, Mode=TwoWay}" Style="{StaticResource AccessibleToggleSwitch}"
+                                         AutomationProperties.Name="Mostrar a tela inicial ao abrir" />
+                    </Grid>
                     <Grid Margin="0,12,0,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
@@ -139,7 +152,7 @@
             </Border>
 
             <!-- Dispositivos e Atraso: só no papel Receptor (decisão 5 da Etapa 5) -->
-            <StackPanel Visibility="{Binding IsReceiver, Converter={StaticResource BoolToVisible}}">
+            <StackPanel Visibility="{Binding ShowReceiverSections, Converter={StaticResource BoolToVisible}}">
                 <Border Style="{StaticResource BlockCard}">
                     <StackPanel>
                         <TextBlock Style="{StaticResource HeadingH2}" Text="Dispositivos (Receptor)" AutomationProperties.HeadingLevel="Level2" />
