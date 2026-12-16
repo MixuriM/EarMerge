@@ -35,7 +35,7 @@ public sealed class SettingsService(ISettingsStore store, AppSettings initial)
             store.Save(next);
             _lastSaveError = null;
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException)
+        catch (Exception e) when (e is not OutOfMemoryException) // qualquer falha de gravação vira aviso: o chamador (ex.: troca de papel) já mudou o estado
         {
             _lastSaveError = e.Message;
             SaveFailed?.Invoke(e.Message);

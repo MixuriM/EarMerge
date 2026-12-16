@@ -98,8 +98,8 @@ public sealed class FileSettingsStore(string path) : ISettingsStore
         }
 
         // Arquivo de antes da parte 3c: "papel" vira o último papel usado e "retomarUltimoPapel" vira o oposto de "mostrarTelaInicial". Os campos novos, se existirem, vencem.
-        var papelAntigo = Campo<AppRole?>("papel", null, Papel);
-        var retomarAntigo = Campo<bool?>("retomarUltimoPapel", null, e => Booleano(e) is (true, var v) ? (true, v) : (false, null));
+        var papelAntigo = root.TryGetProperty("ultimoPapel", out _) ? null : Campo<AppRole?>("papel", null, Papel);
+        var retomarAntigo = root.TryGetProperty("mostrarTelaInicial", out _) ? null : Campo<bool?>("retomarUltimoPapel", null, e => Booleano(e) is (true, var v) ? (true, v) : (false, null));
 
         var s = new AppSettings
         {

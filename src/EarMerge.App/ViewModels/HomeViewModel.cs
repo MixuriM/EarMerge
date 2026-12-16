@@ -118,6 +118,24 @@ public sealed partial class HomeViewModel : ObservableObject
     // Só https: qualquer outro esquema, ou endereço vazio, não sai do app.
     private void Open(string? url)
     {
-        if (ProjectLinks.IsOpenable(url)) _openUri(url!);
+        if (!ProjectLinks.IsOpenable(url))
+        {
+            LinkError = "Este endereço não pode ser aberto pelo EarMerge.";
+            return;
+        }
+
+        try
+        {
+            _openUri(url!);
+            LinkError = null;
+        }
+        catch (Exception e) when (e is not OutOfMemoryException)
+        {
+            LinkError = $"Não foi possível abrir o navegador. Endereço: {url}";
+        }
     }
+
+    /// <summary>Aviso embaixo dos links quando o Windows não abriu o endereço (sem navegador padrão, por exemplo). Nulo some.</summary>
+    [ObservableProperty]
+    public partial string? LinkError { get; set; }
 }

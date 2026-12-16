@@ -242,6 +242,8 @@
                     </ui:Button>
                 </WrapPanel>
             </Border>
+            <TextBlock Style="{StaticResource TextBlockWrap}" Margin="0,8,0,0" Foreground="{DynamicResource StateErrorBrush}" Text="{Binding LinkError}" ctl:Live.Setting="Assertive"
+                       Visibility="{Binding LinkError, Converter={StaticResource NullToCollapsed}}" />
         </StackPanel>
     </ScrollViewer>
 </UserControl>

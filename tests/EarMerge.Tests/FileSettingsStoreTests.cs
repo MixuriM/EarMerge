@@ -136,6 +136,18 @@ public sealed class FileSettingsStoreTests : IDisposable
     }
 
     [Fact]
+    public void Campo_antigo_invalido_nao_gera_aviso_quando_o_novo_existe()
+    {
+        Escrever("""{ "papel": "lixo", "ultimoPapel": "emissor", "retomarUltimoPapel": 7, "mostrarTelaInicial": false }""");
+
+        var r = Novo().Load();
+
+        Assert.Empty(r.Warnings);
+        Assert.Equal(AppRole.Sender, r.Settings.LastRole);
+        Assert.False(r.Settings.ShowHomeOnStart);
+    }
+
+    [Fact]
     public void Campos_novos_vencem_os_antigos_quando_os_dois_existem()
     {
         Escrever("""{ "papel": "emissor", "ultimoPapel": "receptor", "retomarUltimoPapel": true, "mostrarTelaInicial": true }""");

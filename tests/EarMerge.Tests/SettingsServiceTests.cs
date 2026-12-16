@@ -69,6 +69,25 @@ public class SettingsServiceTests
     }
 
     [Fact]
+    public void Excecao_de_gravacao_de_qualquer_tipo_vira_aviso_e_nao_derruba()
+    {
+        var service = new SettingsService(new ThrowingStore(), AppSettings.Defaults);
+        string? motivo = null;
+        service.SaveFailed += m => motivo = m;
+
+        service.Update(s => s with { LastRole = AppRole.Sender });
+
+        Assert.Equal(AppRole.Sender, service.Current.LastRole);
+        Assert.Contains("caminho", motivo);
+    }
+
+    private sealed class ThrowingStore : ISettingsStore
+    {
+        public SettingsLoadResult Load() => new(AppSettings.Defaults, []);
+        public void Save(AppSettings settings) => throw new NotSupportedException("caminho sem suporte");
+    }
+
+    [Fact]
     public void Gravacao_que_volta_a_funcionar_limpa_o_aviso()
     {
         var store = new FakeStore { Fail = true };
