@@ -94,7 +94,7 @@ public partial class App : Application
             .AddSingleton(sp => new HomeViewModel(
                 sp.GetRequiredService<ShellViewModel>(),
                 sp.GetRequiredService<SettingsService>(),
-                () => sp.GetRequiredService<ReceiverSession>() is { State: ReceiverState.Running } receiver ? receiver.Registry?.Count ?? 0 : null,
+                () => sp.GetRequiredService<ReceiverSession>() is { State: ReceiverState.Running } receiver ? SweptCount(receiver.Registry) : null,
                 () => sp.GetRequiredService<SenderSession>().State is SenderSessionState.Starting or SenderSessionState.Running,
                 uri => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(uri) { UseShellExecute = true })?.Dispose())) // sem catch: a Home mostra o erro
             .AddSingleton(sp => new SettingsViewModel(
@@ -180,6 +180,14 @@ public partial class App : Application
         {
             return false;
         }
+    }
+
+    // Com a Home aberta a tela Receber não roda: sem a varredura aqui, o emissor que sumiu nunca expira (e a chave do microfone dele ficaria ligada).
+    private static int SweptCount(SenderRegistry? registry)
+    {
+        if (registry is null) return 0;
+        registry.Sweep(System.Diagnostics.Stopwatch.GetTimestamp());
+        return registry.Count;
     }
 
     // Só abre o endereço (hoje, a página de privacidade do microfone do Windows). Se o sistema não souber abrir, não há o que fazer: a tela já diz onde ir.

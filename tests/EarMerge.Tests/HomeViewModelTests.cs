@@ -30,6 +30,25 @@ public sealed class HomeViewModelTests
     }
 
     [Fact]
+    public void Descricao_do_cartao_junta_estado_e_aviso_para_o_leitor_de_tela()
+    {
+        var rig = new Rig();
+        rig.Receiver.IsActive = true;
+        rig.Receiving = 2;
+        rig.Home.Refresh();
+
+        Assert.Equal("Recebendo: 2 emissores", rig.Home.ReceiveCardHelp);
+        Assert.Equal(HomeViewModel.StopReceptionHint, rig.Home.SendCardHelp);
+
+        rig.Receiver.IsActive = false;
+        rig.Receiving = null;
+        rig.Home.Refresh();
+
+        Assert.Null(rig.Home.ReceiveCardHelp);
+        Assert.Null(rig.Home.SendCardHelp);
+    }
+
+    [Fact]
     public void Site_barrado_pelo_filtro_avisa_em_vez_de_sumir()
     {
         var rig = new Rig(site: "http://exemplo.invalid");
