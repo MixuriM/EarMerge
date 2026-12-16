@@ -634,7 +634,20 @@ Continua não verificado: Windows 10 (fundo sólido), alto contraste e escalas n
 - Decisão do Marcos (16/12/2026): trocar o botão. Saiu "Esquecer pendência" com o diálogo, `SenderSession.ForgetPendingMutes()` e `OutputMuteGuard.ForgetAll()`. Entrou "Ocultar aviso" (`SendViewModel.HideMuteAbsentCommand`), sem diálogo: só esconde o cartão. A pendência continua gravada e o app devolve o som quando o fone reaparecer, igual a antes. O cartão fica escondido até o app abrir de novo, ou até a pendência acabar ou virar falha de verdade; uma pendência nova mostra o cartão outra vez. O texto do cartão agora diz que dá para ocultar o aviso.
 - Limite conhecido: um fone que nunca mais volta deixa a pendência no arquivo para sempre, e o cartão reaparece a cada abertura do app. Não há expiração (decisão mantida). Se isso incomodar, o ajuste é guardar o "oculto" em disco.
 - Testes: 945 para 942 (5 removidos, 2 novos: ocultar mantém a pendência e o retry; o aviso ocultado volta com pendência nova). Nenhum abre áudio, mexe no mudo real nem grava no `%LOCALAPPDATA%` real.
-- Não verificado: o botão "Ocultar aviso" a olho no app real, e o som do G2b de ouvido.
+- Não verificado nesta rodada: o botão "Ocultar aviso" a olho no app real, e o som do G2b de ouvido (os dois foram vistos depois, na subseção seguinte).
+
+### Reteste do G2 com o botão "Ocultar aviso" (16/12/2026)
+
+- Data: 16/12/2026, a partir das 17:59. Máquina: Notebook-Marcos, Windows 11 Pro 10.0.26300. Saída do notebook: Alto-falantes (Realtek), driver não verificado. Fone: i2GO Air Buds 400 (Bluetooth), desligado no começo (estado `Unplugged` no Windows), driver não verificado. Build Release de 13:24, mais novo que o último commit em `src` (13:02). O Marcos pediu que eu testasse o que não precisa de áudio; o passo 4 e o som de ouvido foram dele.
+- Montagem: o fone não tinha pendência no disco, e criar uma de verdade exige "Iniciar envio" (abre áudio). Com a autorização do Marcos, gravei à mão o `%LOCALAPPDATA%\EarMerge\mudo-pendente.json` com o identificador do i2GO (lido do registro do Windows, sem mexer no som) e mudo original "não". Abri o `EarMerge.App.exe` e li a tela por automação de interface (sem usar o mouse dele); as capturas e os scripts ficaram fora do repositório. Fechei só os processos que abri.
+- G2d: passou. Aberto como Receptor com o fone desligado, a tela Receber veio sem faixa amarela, e o log registrou `não restaurei, dispositivo ausente (dispositivo não está ativo (Unplugged)); continua pendente até ele voltar`.
+- G2c passo 1: passou. "Ocultar aviso" fez o cartão sumir na hora, sem diálogo.
+- G2c passo 2: passou. Trocar para Receptor e voltar para Emissor manteve o cartão escondido.
+- G2c passo 3: passou. O `mudo-pendente.json` continuou existindo depois de ocultar.
+- G2c passo 5: passou. Depois de fechar e abrir o app, ir para Emissor mostrou o cartão de novo.
+- G2c passo 4: passou, feito pelo Marcos com o app aberto e parado. Ao ligar o fone, o cartão sumiu e o som saiu sem mudo (relato dele, passos 1 a 3 da conferência). No log, às 25:01.099 e 25:01.405 houve duas tentativas que falharam (fone ainda ausente) e às 25:01.725 saiu `restaurado (não mudo), entrada apagada`; o arquivo sumiu e o estado do i2GO no Windows passou a ativo. Tempo entre o fone ficar ativo e a devolução: não medido (só sei que a devolução veio cerca de 0,6 s depois da primeira tentativa).
+- G2b, som de ouvido: o Marcos respondeu "sim" (tocou algo no fone e ouviu, sem mudo).
+- Continua não verificado: a pendência criada por mim à mão tem o mesmo formato do app, mas não nasceu de um envio real; outro fone Bluetooth; fone que nunca volta; o volume zerado do i2GO (observação da seção acima, sem teste, decisão do Marcos de não investigar agora). A faixa amarela com o fone ligado e a devolução falhando só tem teste automático.
 
 ### Volume do fone zerado depois do G2c (16/12/2026, não investigado)
 
