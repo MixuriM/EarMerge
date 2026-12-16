@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Mockup da Home do EarMerge</title>
+<!--
+  Fonte do mockup da Home (Etapa 6, parte 3c). Os PNG de docs/design/telas/home-*.png e
+  configuracoes-geral-*.png saem daqui (ver gerar-home.py). Não é código do app: é só desenho.
+  Parâmetros na URL: tema=escuro|claro, w, h, sessao=0|1, caixa=1|0, win10=0|1, vista=home|geral, cheia=0|1.
+  Cores e medidas: docs/etapa-5-resultados.md. Fonte: Segoe UI Variable (a do app). Ícones: traços simples
+  desenhados só para o mockup, no app entram os Fluent. Textos são proposta, a aprovar pelo Marcos.
+-->
+<style>
+  :root { --f: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", sans-serif; }
+  .escuro {
+    --bg: #202020; --card: rgba(255,255,255,.05); --cardline: rgba(255,255,255,.075);
+    --t1: #FFFFFF; --t2: rgba(255,255,255,.773); --accent: #2DD4BF; --onaccent: #000000;
+    --ctl: rgba(255,255,255,.06); --ctlline: rgba(255,255,255,.38); --sep: rgba(255,255,255,.08);
+    --ok: #6CCB5F; --tint: rgba(45,212,191,.14); --navline: rgba(255,255,255,.1);
+  }
+  .claro {
+    --bg: #F3F3F3; --card: rgba(255,255,255,.7); --cardline: rgba(0,0,0,.06);
+    --t1: rgba(0,0,0,.894); --t2: rgba(0,0,0,.62); --accent: #0F766E; --onaccent: #FFFFFF;
+    --ctl: rgba(255,255,255,.7); --ctlline: rgba(0,0,0,.45); --sep: rgba(0,0,0,.08);
+    --ok: #0F7B0F; --tint: rgba(15,118,110,.1); --navline: rgba(0,0,0,.08);
+  }
+  .claro.win10 { --bg: #FAFAFA; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: var(--f); color: var(--t1); background: var(--bg); font-size: 14px; line-height: 20px; }
+  svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .win { width: 100vw; min-height: 100vh; position: relative; }
+  .vista-fixa .win { height: 100vh; overflow: hidden; }
+  .titlebar { height: 32px; display: flex; align-items: center; gap: 8px; padding: 0 12px; font-size: 12px; line-height: 16px; color: var(--t2); }
+  .titlebar img { width: 16px; height: 16px; }
+  .nav { position: absolute; top: 68px; left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: flex-start; }
+  .alt { display: flex; gap: 2px; padding: 2px; border: 1px solid var(--navline); border-radius: 4px; background: var(--card); }
+  .alt div { height: 38px; padding: 0 16px; display: flex; align-items: center; gap: 8px; font-weight: 600; border-radius: 4px; }
+  .alt div.sel { background: var(--accent); color: var(--onaccent); }
+  .gear { width: 36px; height: 36px; margin: 4px 0 0; display: flex; align-items: center; justify-content: center; border-radius: 4px; }
+  .gear.sel { background: var(--accent); color: var(--onaccent); }
+  .page { padding: 128px 32px 32px; max-width: 1344px; margin: 0 auto; }
+  .hero { display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .hero img { height: 32px; display: block; }
+  .hero p { margin: 8px 0 0; color: var(--t2); font-size: 14px; line-height: 20px; }
+  .roles { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 12px; }
+  .card { background: var(--card); border: 1px solid var(--cardline); border-radius: 8px; }
+  .role { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .role .top { display: flex; gap: 12px; }
+  .ico { width: 40px; height: 40px; border-radius: 8px; background: var(--tint); color: var(--accent); display: flex; align-items: center; justify-content: center; flex: none; }
+  .ico svg { width: 24px; height: 24px; }
+  .role h2 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; }
+  .role .d { margin: 0; color: var(--t2); }
+  .role .act { display: flex; align-items: center; gap: 12px; }
+  .role .estado { white-space: nowrap; display: flex; align-items: center; gap: 8px; color: var(--ok); font-weight: 600; }
+  .role .nota { color: var(--t2); font-size: 12px; line-height: 16px; }
+  .btn { white-space: nowrap; height: 32px; padding: 0 16px; display: inline-flex; align-items: center; gap: 8px; font-weight: 600; border: 1px solid var(--ctlline); border-radius: 4px; background: var(--ctl); }
+  .btn.pri { background: var(--accent); color: var(--onaccent); border-color: var(--accent); }
+  .btn svg { width: 16px; height: 16px; }
+  .caixa { display: flex; align-items: center; gap: 8px; margin-top: 12px; height: 24px; }
+  .cb { width: 20px; height: 20px; border-radius: 4px; border: 1px solid var(--ctlline); display: flex; align-items: center; justify-content: center; }
+  .cb.on { background: var(--accent); border-color: var(--accent); color: var(--onaccent); }
+  .cb svg { width: 14px; height: 14px; stroke-width: 2; }
+  h3 { margin: 32px 0 12px; font-size: 20px; line-height: 28px; font-weight: 600; }
+  .passos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .passo { padding: 16px; }
+  .passo .n { width: 28px; height: 28px; border-radius: 14px; background: var(--accent); color: var(--onaccent); font-weight: 600; display: flex; align-items: center; justify-content: center; }
+  .passo b { display: block; margin: 12px 0 4px; font-weight: 600; }
+  .passo span { color: var(--t2); display: block; }
+  .lista .linha { display: flex; gap: 12px; padding: 12px 16px; }
+  .lista .linha + .linha { border-top: 1px solid var(--sep); }
+  .lista svg { color: var(--t2); margin-top: 0; }
+  .lista b { font-weight: 600; }
+  .lista span { color: var(--t2); display: block; }
+  .links { display: flex; gap: 12px; padding: 16px; }
+  .rodape { height: 8px; }
+  /* Configurações, cartão Geral */
+  .cfg { padding-top: 128px; }
+  .cfg h1 { margin: 0 0 16px; font-size: 28px; line-height: 36px; font-weight: 600; }
+  .cfg .card { padding: 16px; }
+  .cfg h4 { margin: 0 0 8px; font-size: 14px; line-height: 20px; font-weight: 600; }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 8px 0; }
+  .row + .row { border-top: 1px solid var(--sep); }
+  .row .l { display: block; }
+  .row .s { display: block; color: var(--t2); font-size: 12px; line-height: 16px; margin-top: 2px; }
+  .row.novo { background: var(--tint); margin: 0 -16px; padding: 8px 16px; border-top-color: transparent; }
+  .sw { width: 40px; height: 20px; border-radius: 10px; border: 1px solid var(--ctlline); position: relative; flex: none; }
+  .sw::after { content: ""; position: absolute; top: 4px; left: 4px; width: 10px; height: 10px; border-radius: 5px; background: var(--t2); }
+  .sw.on { background: var(--accent); border-color: var(--accent); }
+  .sw.on::after { left: 24px; background: var(--onaccent); width: 12px; height: 12px; top: 3px; }
+</style>
+</head>
+<body>
+<div class="win">
+  <div class="titlebar"><img id="appico" alt=""><span>EarMerge</span></div>
+  <div class="nav">
+    <div class="alt">
+      <div><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M3 19h18"/></svg>Emissor</div>
+      <div><svg viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg>Receptor</div>
+    </div>
+    <div class="gear" id="gear"><svg viewBox="0 0 24 24" style="stroke-width:1.4"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></div>
+  </div>
+
+  <!-- Vista Home -->
+  <div class="page" id="home">
+    <div class="hero">
+      <img id="logo" alt="EarMerge">
+      <p>Junta o som de vários computadores em um único fone.</p>
+    </div>
+    <div class="roles">
+      <div class="card role" id="r-enviar">
+        <div class="top">
+          <div class="ico"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M3 19h18"/></svg></div>
+          <div><h2>Enviar</h2><p class="d">Este computador manda o som dele para o PC que tem o fone.</p></div>
+        </div>
+        <div class="act" id="a-enviar"><span class="btn">Escolher</span></div>
+      </div>
+      <div class="card role" id="r-receber">
+        <div class="top">
+          <div class="ico"><svg viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg></div>
+          <div><h2>Receber</h2><p class="d">Este PC toca o som que chega dos outros computadores no fone dele.</p></div>
+        </div>
+        <div class="act" id="a-receber"><span class="btn">Escolher</span></div>
+      </div>
+    </div>
+    <div class="caixa"><span class="cb" id="cb"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span>Mostrar esta tela ao abrir</span></div>
+
+    <div id="abaixo">
+      <h3>Como funciona</h3>
+      <div class="passos">
+        <div class="card passo"><div class="n">1</div><b>No PC do fone, escolha Receber</b><span>O app mostra o endereço do PC na rede (IP e porta). Anote.</span></div>
+        <div class="card passo"><div class="n">2</div><b>No notebook, escolha Enviar</b><span>Digite o endereço do PC e clique em Iniciar envio.</span></div>
+        <div class="card passo"><div class="n">3</div><b>Ouça tudo em um fone</b><span>O som do notebook toca no PC. A saída do notebook fica silenciada enquanto envia.</span></div>
+      </div>
+
+      <h3>Antes de começar</h3>
+      <div class="card lista">
+        <div class="linha"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/></svg><div><b>Windows 10 (build 20348 ou superior) ou Windows 11</b><span>Nos dois computadores.</span></div></div>
+        <div class="linha"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/></svg><div><b>Os dois computadores na mesma rede</b><span>Se o Enviar ficar sem resposta, o firewall do PC que recebe pode estar bloqueando a porta UDP.</span></div></div>
+        <div class="linha"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/></svg><div><b>Microfone de retorno (opcional)</b><span>Precisa do VB-Cable no notebook. Você instala pela página oficial da VB-Audio: o EarMerge não instala nada.</span></div></div>
+      </div>
+
+      <h3>Links</h3>
+      <div class="card links">
+        <span class="btn"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg>Abrir o GitHub</span>
+        <span class="btn"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg>Relatar um problema</span>
+      </div>
+      <div class="rodape"></div>
+    </div>
+  </div>
+
+  <!-- Vista Configurações, só o cartão Geral -->
+  <div class="page cfg" id="cfg" style="display:none">
+    <h1>Configurações</h1>
+    <div class="card">
+      <h4>Geral</h4>
+      <div class="row"><span><span class="l">Iniciar com o Windows</span><span class="s">Abre o EarMerge quando você entra no Windows. Não pede administrador.</span></span><span class="sw"></span></div>
+      <div class="row"><span><span class="l">Iniciar minimizado na bandeja</span><span class="s">Só vale quando o Windows abre o EarMerge.</span></span><span class="sw"></span></div>
+      <div class="row novo"><span><span class="l">Mostrar a tela inicial ao abrir</span><span class="s">Desligado: o app abre direto no último papel usado (Enviar ou Receber). Sem último papel, a tela inicial aparece mesmo assim.</span></span><span class="sw on"></span></div>
+      <div class="row"><span><span class="l">Fechar a janela minimiza para a bandeja</span><span class="s">Sair de verdade é pelo menu da bandeja.</span></span><span class="sw on"></span></div>
+      <div class="row"><span><span class="l">Atualização automática</span><span class="s">Baixa e instala versões novas do EarMerge.</span></span><span class="sw on"></span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const q = new URLSearchParams(location.search);
+  const tema = q.get('tema') || 'escuro', sessao = q.get('sessao') === '1', caixa = q.get('caixa') !== '0';
+  const vista = q.get('vista') || 'home', cheia = q.get('cheia') === '1';
+  document.documentElement.className = tema + (q.get('win10') === '1' ? ' win10' : '') + (cheia ? '' : ' vista-fixa');
+  document.body.className = document.documentElement.className;
+  const dir = '../../';
+  document.getElementById('appico').src = dir + 'icones/app/earmerge-app-16.png';
+  document.getElementById('logo').src = dir + 'logo/earmerge-horizontal-colorida' + (tema === 'escuro' ? '-fundo-escuro' : '') + '.svg';
+  if (caixa) document.getElementById('cb').classList.add('on');
+  const check = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>';
+  if (sessao) {
+    document.getElementById('a-receber').innerHTML = '<span class="btn pri">Abrir Receber</span><span class="estado">' + check + 'Recebendo: 2 emissores</span>';
+    document.getElementById('a-enviar').innerHTML = '<span class="btn">Escolher</span><span class="nota">Para a recepção antes de trocar.</span>';
+  }
+  if (vista === 'geral') {
+    document.getElementById('home').style.display = 'none';
+    document.getElementById('cfg').style.display = 'block';
+    document.getElementById('gear').classList.add('sel');
+  }
+  // Com marcas=1, desenha 2 pixels de medida (coluna 0 magenta no fim da página, coluna 1 ciano no fim da caixa)
+  // que o gerar-home.py lê no PNG, porque o Edge headless não devolve texto no terminal.
+  if (q.get('marcas') === '1') window.addEventListener('load', () => setTimeout(() => {
+    const pg = document.querySelector(vista === 'geral' ? '#cfg' : '#home').getBoundingClientRect().bottom;
+    const cx = document.querySelector('.caixa').getBoundingClientRect().bottom;
+    [[0, pg - 1, '#ff00ff'], [1, cx - 1, '#00ffff']].forEach(([x, y, c]) => {
+      const d = document.createElement('div');
+      d.style.cssText = `position:absolute;left:${x}px;top:${Math.round(y)}px;width:1px;height:1px;background:${c};z-index:99`;
+      document.body.appendChild(d);
+    });
+  }, 300));
+</script>
+</body>
+</html>
