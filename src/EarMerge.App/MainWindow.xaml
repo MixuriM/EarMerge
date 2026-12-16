@@ -86,8 +86,26 @@
                 </StackPanel>
             </Border>
 
-            <ui:Button Grid.Column="2" MinWidth="32" MinHeight="32" Padding="6"
+            <StackPanel Grid.Column="2" Orientation="Horizontal">
+            <!-- Botão visível para a Home (pedido do Marcos, 16/12/2026): some na própria Home. A logo no alto da janela também leva à Home. -->
+            <ui:Button MinWidth="32" MinHeight="32" Padding="6" Margin="0,0,4,0" Appearance="Transparent"
                        FocusVisualStyle="{StaticResource FocusRing}" KeyboardNavigation.TabIndex="2"
+                       AutomationProperties.Name="Voltar para a tela inicial" ToolTip="Tela inicial"
+                       Command="{Binding GoHomeCommand}">
+                <ui:Button.Style>
+                    <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+                        <Setter Property="Visibility" Value="Visible" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Page}" Value="{x:Static vm:ShellPage.Home}">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ui:Button.Style>
+                <ui:SymbolIcon Symbol="Home24" FontSize="20" />
+            </ui:Button>
+            <ui:Button x:Name="SettingsButton" MinWidth="32" MinHeight="32" Padding="6"
+                       FocusVisualStyle="{StaticResource FocusRing}" KeyboardNavigation.TabIndex="3"
                        AutomationProperties.Name="Configurações" ToolTip="Configurações"
                        Command="{Binding OpenSettingsCommand}">
                 <ui:Button.Style>
@@ -102,6 +120,7 @@
                 </ui:Button.Style>
                 <ui:SymbolIcon Symbol="Settings24" FontSize="20" />
             </ui:Button>
+            </StackPanel>
         </Grid>
 
         <Grid Grid.Row="2">
