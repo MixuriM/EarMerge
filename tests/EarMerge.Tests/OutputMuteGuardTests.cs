@@ -126,39 +126,6 @@ public class OutputMuteGuardTests
     }
 
     [Fact]
-    public void ForgetAll_apaga_a_pendencia_sem_mexer_no_mudo()
-    {
-        var c = new Cenario();
-        c.NovaGuarda().Engage();
-        c.Devices.Muted.Remove(A);
-        var g = c.NovaGuarda();
-        g.RestorePending();
-        var chamadas = c.Devices.SetCalls;
-
-        Assert.Equal(0, g.ForgetAll());
-
-        Assert.Empty(c.Store.Disco);
-        Assert.Empty(g.Unrestored());
-        Assert.Equal(chamadas, c.Devices.SetCalls); // nenhum SetMute: o mudo não foi tocado
-    }
-
-    [Fact]
-    public void ForgetAll_com_falha_ao_gravar_mantem_a_pendencia()
-    {
-        var c = new Cenario();
-        c.NovaGuarda().Engage();
-        c.Devices.Muted.Remove(A);
-        var g = c.NovaGuarda();
-        g.RestorePending();
-        c.Store.FalhaAoGravar = true;
-
-        Assert.Equal(1, g.ForgetAll());
-
-        Assert.True(c.Store.Disco.ContainsKey(A));
-        Assert.Single(g.Unrestored());
-    }
-
-    [Fact]
     public void Release_devolve_o_estado_e_apaga_a_entrada()
     {
         var c = new Cenario();

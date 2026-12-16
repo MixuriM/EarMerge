@@ -124,37 +124,6 @@ public sealed class OutputMuteGuard(IMuteDevices devices, IPendingMuteStore stor
         }
     }
 
-    /// <summary>
-    /// Apaga todas as pendências SEM mexer no mudo, a pedido do usuário (dispositivo que ele não vai mais usar). Só para quando não há silenciamento em curso: chamar durante um envio
-    /// tiraria do arquivo o dispositivo que está silenciado agora. Devolve quantas continuam (falha ao gravar ou ao ler o arquivo).
-    /// </summary>
-    public int ForgetAll()
-    {
-        lock (_lock)
-        {
-            if (!EnsureLoaded()) return UnknownPending;
-            if (_pending.Count == 0) return 0;
-
-            var names = string.Join(", ", _pending.Keys.Select(devices.DescribeDevice));
-            var backup = new Dictionary<string, bool>(_pending);
-            _pending.Clear();
-            try
-            {
-                store.Save(_pending);
-            }
-            catch (Exception e)
-            {
-                foreach (var (id, original) in backup) _pending[id] = original;
-                log($"não consegui esquecer a pendência ({e.GetType().Name}: {e.Message}); continua pendente");
-                return _pending.Count;
-            }
-
-            _absent.Clear();
-            log($"pendência esquecida a pedido do usuário: {names}");
-            return 0;
-        }
-    }
-
     // Se o arquivo não pôde ser lido por outro motivo que não corrupção, pode haver pendência desconhecida: não silenciar.
     private bool EnsureLoaded()
     {
