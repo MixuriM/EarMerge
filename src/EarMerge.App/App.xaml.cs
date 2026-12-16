@@ -96,7 +96,7 @@ public partial class App : Application
                 sp.GetRequiredService<SettingsService>(),
                 () => sp.GetRequiredService<ReceiverSession>() is { State: ReceiverState.Running } receiver ? receiver.Registry?.Count ?? 0 : null,
                 () => sp.GetRequiredService<SenderSession>().State is SenderSessionState.Starting or SenderSessionState.Running,
-                OpenUri))
+                uri => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(uri) { UseShellExecute = true })?.Dispose())) // sem catch: a Home mostra o erro
             .AddSingleton(sp => new SettingsViewModel(
                 sp.GetRequiredService<SettingsService>(),
                 sp.GetRequiredService<ReceiverSession>(),

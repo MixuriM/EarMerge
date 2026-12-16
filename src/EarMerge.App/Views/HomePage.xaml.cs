@@ -18,7 +18,18 @@ public partial class HomePage : UserControl
     {
         InitializeComponent();
         _timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = RefreshInterval };
-        _timer.Tick += (_, _) => Model?.Refresh();
+        _timer.Tick += (_, _) =>
+        {
+            try
+            {
+                Model?.Refresh();
+            }
+            catch (Exception e) when (e is not OutOfMemoryException)
+            {
+                _timer.Stop(); // uma falha na leitura do estado não pode derrubar a janela a cada 250 ms; os cartões ficam como estavam
+                System.Diagnostics.Debug.WriteLine($"HomePage.Refresh: {e}");
+            }
+        };
         Loaded += (_, _) => UpdateTimer();
         Unloaded += (_, _) => _timer.Stop();
         IsVisibleChanged += (_, _) => UpdateTimer();

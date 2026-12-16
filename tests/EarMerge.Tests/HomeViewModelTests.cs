@@ -13,6 +13,32 @@ public sealed class HomeViewModelTests
         public bool Stop() { IsActive = false; return true; }
     }
 
+    [Fact]
+    public void Lancador_que_falha_vira_aviso_na_Home_e_um_link_bom_limpa_o_aviso()
+    {
+        var falha = true;
+        var shell = new ShellViewModel(null, [], new Dictionary<AppRole, IRoleSession>(), _ => true);
+        var home = new HomeViewModel(shell, new SettingsService(new FakeStore(), AppSettings.Defaults), () => null, () => false,
+            _ => { if (falha) throw new System.ComponentModel.Win32Exception("sem navegador"); });
+
+        home.OpenGitHubCommand.Execute(null);
+        Assert.Contains(ProjectLinks.Repository, home.LinkError);
+
+        falha = false;
+        home.OpenGitHubCommand.Execute(null);
+        Assert.Null(home.LinkError);
+    }
+
+    [Fact]
+    public void Site_barrado_pelo_filtro_avisa_em_vez_de_sumir()
+    {
+        var rig = new Rig(site: "http://exemplo.invalid");
+        rig.Home.OpenSiteCommand.Execute(null);
+
+        Assert.NotNull(rig.Home.LinkError);
+        Assert.Empty(rig.Opened);
+    }
+
     private sealed class Rig
     {
         public Sessao Sender = new(false), Receiver = new(false);
