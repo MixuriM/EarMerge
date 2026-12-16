@@ -636,6 +636,15 @@ Continua não verificado: Windows 10 (fundo sólido), alto contraste e escalas n
 - Testes: 945 para 942 (5 removidos, 2 novos: ocultar mantém a pendência e o retry; o aviso ocultado volta com pendência nova). Nenhum abre áudio, mexe no mudo real nem grava no `%LOCALAPPDATA%` real.
 - Não verificado: o botão "Ocultar aviso" a olho no app real, e o som do G2b de ouvido.
 
+### Volume do fone zerado depois do G2c (16/12/2026, não investigado)
+
+- Relato do Marcos (prints das 13:35): com o botão "Ocultar aviso" o cartão sumiu e depois o fone voltou sem mudo, "porém com o volume zerado, visto que antes estava em 100%". O controle rápido do Windows mostrou o volume do i2GO em 0, sem mudo.
+- O que se sabe: o código só grava `AudioEndpointVolume.Mute` e confere o resultado (`CoreAudioMuteDevices`); uma busca por volume em `src` não acha escrita de volume. O log só tem linhas de mudo ("silenciado", "restaurado (não mudo), entrada apagada"). A devolução desse dia saiu às 13:35:52, na abertura seguinte do app, e não com o app aberto e parado, então o passo 4 do G2c (fone ligado com o app aberto) não foi exercitado.
+- O que o Marcos testou sem o app: desligar e ligar o fone devolve o estado do jeito que ele deixou antes de desligar, inclusive o volume. Isso enfraquece a hipótese de volume absoluto do Bluetooth (AVRCP) zerando na reconexão. Uma busca superficial na web (só fóruns, sem fonte oficial) achou relatos parecidos, mas nenhum com o caso exato.
+- Causa: **não determinada**. Não se sabe quando o volume virou 0 (possíveis momentos: o período mudo e desconectado entre 12:46 e 13:35, ação manual ou dos botões do fone, ou o app). Não há prova de que o EarMerge alterou o volume, nem de que não alterou.
+- Decisão do Marcos (16/12/2026): não fazer o teste de isolamento agora; se o problema atrapalhar no uso, ele testa e tenta resolver. Nada foi alterado no código.
+- Teste que separaria as causas, se for retomado: com o i2GO em 100% e sem mudo, iniciar o envio com ele como saída, anotar o volume durante o envio, parar o envio e anotar o volume de novo. Se fechar em 0, é do app ou da interação do mudo com o fone; se fechar em 100%, não reproduziu. A decisão D1 ("nunca volume") só seria reaberta com esse resultado em mãos.
+
 ### Decisões do Marcos em 16/12/2026
 
 - **Sem papel inicial, com uma Home.** O app não abre mais em Receptor nem em Emissor: abre numa tela inicial, pensada como uma página de boas-vindas curta (referência citada por ele: a do VS Code), de onde ele escolhe o que fazer. Depois o Marcos pediu uma Home mais elaborada, com a opção de não mostrá-la ao abrir, na própria Home e nas Configurações, e aprovou o formato descrito em seguida. Substitui a escolha minha "papel inicial Receptor".
