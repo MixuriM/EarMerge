@@ -471,7 +471,7 @@ public sealed partial class ReceiveViewModel : ObservableObject
         (NoticeTitle, NoticeText) = Notice switch
         {
             NoticeKind.Silence => ("Emissores em silêncio", "É normal quando o outro dispositivo não está tocando nada. O áudio volta sozinho assim que algo tocar."),
-            NoticeKind.NoSignal => ("Emissores sem sinal", $"Nenhum pacote chegou há mais de 10 segundos. Confira se o emissor continua aberto, se os dois PCs estão na mesma rede e se o Firewall do Windows permite a porta {Port}."),
+            NoticeKind.NoSignal => ("Emissores sem sinal", $"Nenhum pacote chegou há mais de 10 segundos. Confira se o emissor continua aberto, se os dois computadores estão na mesma rede e se o Firewall do Windows permite a porta {Port}."),
             _ => ((string?)null, (string?)null),
         };
 
