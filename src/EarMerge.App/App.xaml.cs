@@ -121,10 +121,10 @@ public partial class App : Application
         if (unrestored > 0 && openRole != AppRole.Sender
             && !(_sender.UnrestoredDevices.Count == unrestored && _sender.UnrestoredDevices.All(d => d.Absent)))
             notices.Add("O som deste dispositivo pode continuar mudo: um envio anterior não terminou direito e o EarMerge não conseguiu devolver o som. Tire o mudo da saída na janela Som do Windows.");
-        // Saída desconectada que volta com o app aberto e parado: tenta devolver o mudo de novo. Na thread da interface, a mesma do início do envio.
         // O último papel usado é gravado quando o usuário escolhe um papel (depois de confirmar a troca, se havia sessão).
         var settingsForRole = _services.GetRequiredService<SettingsService>();
         _services.GetRequiredService<ShellViewModel>().RoleChosen += role => settingsForRole.Update(s => s with { LastRole = role });
+        // Saída desconectada que volta com o app aberto e parado: tenta devolver o mudo de novo. Na thread da interface, a mesma do início do envio.
         _services.GetRequiredService<DeviceCatalog>().Changed += () => Dispatcher.BeginInvoke(() => _sender.RetryPendingMutes());
         var settingsService = _services.GetRequiredService<SettingsService>();
         var receiver = _services.GetRequiredService<ReceiverSession>();
