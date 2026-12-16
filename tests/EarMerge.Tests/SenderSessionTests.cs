@@ -251,32 +251,6 @@ public class SenderSessionTests
     }
 
     [Fact]
-    public async Task Esquecer_a_pendencia_apaga_o_arquivo_sem_tocar_no_mudo()
-    {
-        using var rig = await Running();
-        rig.Devices.Absent = true;
-        rig.Session.Stop();
-        rig.Log.Clear();
-
-        Assert.Equal(0, rig.Session.ForgetPendingMutes());
-
-        Assert.Empty(rig.Store.Disk);
-        Assert.Equal(0, rig.Session.UnrestoredMutes);
-        Assert.True(rig.Devices.Muted["fone"]); // continua como estava
-        Assert.DoesNotContain(rig.Log, l => l.StartsWith("mudo ")); // nenhum SetMute
-    }
-
-    [Fact]
-    public async Task Esquecer_a_pendencia_com_envio_rodando_nao_apaga_nada()
-    {
-        using var rig = await Running();
-
-        rig.Session.ForgetPendingMutes();
-
-        Assert.True(rig.Store.Disk.ContainsKey("fone")); // é a entrada do dispositivo silenciado agora
-    }
-
-    [Fact]
     public async Task Restauracao_que_falha_conta_a_pendencia_e_nao_lanca()
     {
         using var rig = await Running();

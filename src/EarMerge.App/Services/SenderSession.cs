@@ -133,25 +133,6 @@ public sealed class SenderSession : IDisposable
         return Restore(null);
     }
 
-    /// <summary>
-    /// Apaga a pendência SEM mexer no mudo, a pedido do usuário (saída que ele não vai mais usar). Recusa com envio em curso: aquela entrada é a do dispositivo silenciado agora.
-    /// Devolve quantas pendências continuam. Nunca lança exceção.
-    /// </summary>
-    public int ForgetPendingMutes()
-    {
-        if (State is SenderSessionState.Starting or SenderSessionState.Running) return UnrestoredMutes;
-        try
-        {
-            var guard = _parts.CreateGuard(AddLog);
-            return Record(guard, guard.ForgetAll());
-        }
-        catch (Exception e) when (e is not OutOfMemoryException)
-        {
-            AddLog($"AVISO: falha ao esquecer a pendência do mudo: {e.GetType().Name}: {e.Message}");
-            return UnrestoredMutes;
-        }
-    }
-
     private int Record(OutputMuteGuard guard, int left)
     {
         Volatile.Write(ref _unrestored, left);
