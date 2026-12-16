@@ -649,6 +649,14 @@ Continua não verificado: Windows 10 (fundo sólido), alto contraste e escalas n
 - G2b, som de ouvido: o Marcos respondeu "sim" (tocou algo no fone e ouviu, sem mudo).
 - Continua não verificado: a pendência criada por mim à mão tem o mesmo formato do app, mas não nasceu de um envio real; outro fone Bluetooth; fone que nunca volta; o volume zerado do i2GO (observação da seção acima, sem teste, decisão do Marcos de não investigar agora). A faixa amarela com o fone ligado e a devolução falhando só tem teste automático.
 
+### Reteste dos achados B1, B3 e B5 da parte 3a (16/12/2026)
+
+- Data: 16/12/2026. Máquina: Notebook-Marcos, Windows 11 Pro 10.0.26300, driver de áudio não verificado. O Marcos fez os testes (roteiro na seção 6I do cofre) e relatou só "tudo certo" (B1) e "deu certo" (B3 e B5), sem prints. Eu não vi as telas.
+- B1: passou. Não apareceu "PC" nem "notebook" nas telas Enviar e Receber.
+- B3: passou. O botão "Abrir a janela Som" da faixa do laço abriu a janela Som clássica (`mmsys.cpl`), onde se muda o dispositivo padrão de comunicação. Isso fecha o achado do S1k de 14/12/2026.
+- B5: passou. O diálogo "Sair do EarMerge?" ficou do tamanho do conteúdo, sem espaço vazio embaixo dos botões.
+- Não verificado: os textos exatos e as medidas do diálogo, Windows 10, alto contraste e escalas na tela Enviar.
+
 ### Volume do fone zerado depois do G2c (16/12/2026, não investigado)
 
 - Relato do Marcos (prints das 13:35): com o botão "Ocultar aviso" o cartão sumiu e depois o fone voltou sem mudo, "porém com o volume zerado, visto que antes estava em 100%". O controle rápido do Windows mostrou o volume do i2GO em 0, sem mudo.
