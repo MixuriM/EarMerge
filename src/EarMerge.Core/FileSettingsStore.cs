@@ -55,7 +55,8 @@ public sealed class FileSettingsStore(string path) : ISettingsStore
                 {
                     w.WriteStartObject();
                     w.WriteNumber("versao", Version);
-                    w.WriteString("papel", s.Role == AppRole.Sender ? "emissor" : "receptor");
+                    w.WriteString("ultimoPapel", s.LastRole switch { AppRole.Sender => "emissor", AppRole.Receiver => "receptor", _ => null });
+                    w.WriteBoolean("mostrarTelaInicial", s.ShowHomeOnStart);
                     w.WriteString("ipDoPc", s.PcAddress);
                     w.WriteNumber("porta", s.Port);
                     w.WriteString("saidaId", s.OutputDeviceId);
@@ -64,7 +65,6 @@ public sealed class FileSettingsStore(string path) : ISettingsStore
                     w.WriteString("tema", s.Theme switch { AppTheme.Light => "claro", AppTheme.Auto => "automatico", _ => "escuro" });
                     w.WriteBoolean("iniciarComWindows", s.StartWithWindows);
                     w.WriteBoolean("iniciarMinimizado", s.StartMinimized);
-                    w.WriteBoolean("retomarUltimoPapel", s.ResumeLastRole);
                     w.WriteBoolean("fecharParaBandeja", s.CloseToTray);
                     w.WriteBoolean("atualizacaoAutomatica", s.AutoUpdate);
                     w.WriteBoolean("mostrarContadoresEnvio", s.ShowPacketCounters);
@@ -97,9 +97,14 @@ public sealed class FileSettingsStore(string path) : ISettingsStore
             return padrao;
         }
 
+        // Arquivo de antes da parte 3c: "papel" vira o último papel usado e "retomarUltimoPapel" vira o oposto de "mostrarTelaInicial". Os campos novos, se existirem, vencem.
+        var papelAntigo = Campo<AppRole?>("papel", null, Papel);
+        var retomarAntigo = Campo<bool?>("retomarUltimoPapel", null, e => Booleano(e) is (true, var v) ? (true, v) : (false, null));
+
         var s = new AppSettings
         {
-            Role = Campo("papel", d.Role, e => Texto(e) switch { "emissor" => (true, AppRole.Sender), "receptor" => (true, AppRole.Receiver), _ => (false, d.Role) }),
+            LastRole = Campo("ultimoPapel", papelAntigo ?? d.LastRole, Papel),
+            ShowHomeOnStart = Campo("mostrarTelaInicial", retomarAntigo is { } retomar ? !retomar : d.ShowHomeOnStart, Booleano),
             PcAddress = Campo("ipDoPc", d.PcAddress, e => Texto(e) is { } t && AppSettings.IsValidAddress(t) ? (true, t) : (false, d.PcAddress)),
             Port = Campo("porta", d.Port, e => e.ValueKind == JsonValueKind.Number && e.TryGetInt32(out var n) && AppSettings.IsValidPort(n) ? (true, n) : (false, d.Port)),
             OutputDeviceId = Campo("saidaId", d.OutputDeviceId, Id),
@@ -108,13 +113,20 @@ public sealed class FileSettingsStore(string path) : ISettingsStore
             Theme = Campo("tema", d.Theme, e => Texto(e) switch { "escuro" => (true, AppTheme.Dark), "claro" => (true, AppTheme.Light), "automatico" => (true, AppTheme.Auto), _ => (false, d.Theme) }),
             StartWithWindows = Campo("iniciarComWindows", d.StartWithWindows, Booleano),
             StartMinimized = Campo("iniciarMinimizado", d.StartMinimized, Booleano),
-            ResumeLastRole = Campo("retomarUltimoPapel", d.ResumeLastRole, Booleano),
             CloseToTray = Campo("fecharParaBandeja", d.CloseToTray, Booleano),
             AutoUpdate = Campo("atualizacaoAutomatica", d.AutoUpdate, Booleano),
             ShowPacketCounters = Campo("mostrarContadoresEnvio", d.ShowPacketCounters, Booleano),
         };
         return new(s, avisos);
     }
+
+    // Nulo é "sem último papel". O resto que não for emissor nem receptor é inválido.
+    private static (bool, AppRole?) Papel(JsonElement e) => e.ValueKind == JsonValueKind.Null ? (true, null) : Texto(e) switch
+    {
+        "emissor" => (true, AppRole.Sender),
+        "receptor" => (true, AppRole.Receiver),
+        _ => (false, null),
+    };
 
     private static string? Texto(JsonElement e) => e.ValueKind == JsonValueKind.String ? e.GetString() : null;
 
