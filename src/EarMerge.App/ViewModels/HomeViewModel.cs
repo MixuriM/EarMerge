@@ -68,6 +68,19 @@ public sealed partial class HomeViewModel : ObservableObject
     [ObservableProperty]
     public partial string? ReceiveHintText { get; private set; }
 
+    /// <summary>Descrição lida ao focar o cartão Enviar (estado e aviso): o Narrador não lê o texto de dentro do botão sozinho.</summary>
+    public string? SendCardHelp => Join(SendStateText, SendHintText);
+
+    /// <summary>Descrição lida ao focar o cartão Receber (estado e aviso).</summary>
+    public string? ReceiveCardHelp => Join(ReceiveStateText, ReceiveHintText);
+
+    private static string? Join(string? a, string? b) => a is null ? b : b is null ? a : $"{a}. {b}";
+
+    partial void OnSendStateTextChanged(string? value) => OnPropertyChanged(nameof(SendCardHelp));
+    partial void OnSendHintTextChanged(string? value) => OnPropertyChanged(nameof(SendCardHelp));
+    partial void OnReceiveStateTextChanged(string? value) => OnPropertyChanged(nameof(ReceiveCardHelp));
+    partial void OnReceiveHintTextChanged(string? value) => OnPropertyChanged(nameof(ReceiveCardHelp));
+
     /// <summary>A caixa "Mostrar esta tela ao abrir": a mesma opção de Configurações (<see cref="AppSettings.ShowHomeOnStart"/>), uma só fonte.</summary>
     [ObservableProperty]
     public partial bool ShowOnStart { get; set; }

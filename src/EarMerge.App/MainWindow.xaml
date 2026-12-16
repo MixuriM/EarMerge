@@ -19,7 +19,7 @@
         <!-- Logo e nome levam à Home (D6, parte 3c). Sem sinal visual de botão, como no mockup; o nome acessível é "Início". O botão fica na área de arrastar da barra, por isso IsHitTestVisibleInChrome. -->
         <ui:TitleBar Grid.Row="0">
             <ui:TitleBar.Header>
-                <Button x:Name="HomeButton" AutomationProperties.Name="Início" Cursor="Arrow"
+                <Button x:Name="HomeButton" AutomationProperties.Name="EarMerge, Início" Cursor="Arrow"
                         shell:WindowChrome.IsHitTestVisibleInChrome="True" FocusVisualStyle="{StaticResource FocusRing}"
                         Background="Transparent" BorderThickness="0" Padding="8,0" VerticalAlignment="Stretch" HorizontalAlignment="Left">
                     <Button.Template>

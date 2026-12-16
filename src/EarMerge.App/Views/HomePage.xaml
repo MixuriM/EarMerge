@@ -62,7 +62,7 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
 
-                <Button Grid.Column="0" Style="{StaticResource HomeRoleCard}" AutomationProperties.Name="Escolher Enviar"
+                <Button Grid.Column="0" Style="{StaticResource HomeRoleCard}" AutomationProperties.Name="Escolher Enviar" AutomationProperties.HelpText="{Binding SendCardHelp}"
                         Command="{Binding SelectRoleCommand}" CommandParameter="{x:Static core:AppRole.Sender}">
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -87,7 +87,7 @@
                     </Grid>
                 </Button>
 
-                <Button Grid.Column="2" Style="{StaticResource HomeRoleCard}" AutomationProperties.Name="Escolher Receber"
+                <Button Grid.Column="2" Style="{StaticResource HomeRoleCard}" AutomationProperties.Name="Escolher Receber" AutomationProperties.HelpText="{Binding ReceiveCardHelp}"
                         Command="{Binding SelectRoleCommand}" CommandParameter="{x:Static core:AppRole.Receiver}">
                     <Grid>
                         <Grid.ColumnDefinitions>

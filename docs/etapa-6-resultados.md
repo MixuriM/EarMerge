@@ -710,7 +710,7 @@ Continua não verificado: Windows 10 (fundo sólido), alto contraste e escalas n
 
 ## Parte 3c: tela Home (16/12/2026)
 
-**Estado:** feita no código e nos testes automáticos (testes: 942 para 1042). **Nada foi aberto em áudio**: o "Iniciar recepção" e o "Iniciar envio" nunca foram acionados no app real, o `settings.json` real não foi alterado e o roteiro H1a a H1m (cofre, seção 6K) é do Marcos. Máquina: a de desenvolvimento do Marcos, Windows 11 Pro 10.0.26300; driver de áudio: não se aplica (nenhum dispositivo foi aberto). Visual conferido só a olho em imagens renderizadas fora da tela e comparadas com as cinco imagens aprovadas.
+**Estado:** feita no código e nos testes automáticos (testes: 942 para 1048). **Nada foi aberto em áudio**: o "Iniciar recepção" e o "Iniciar envio" nunca foram acionados no app real, o `settings.json` real não foi alterado e o roteiro H1a a H1m (cofre, seção 6K) é do Marcos. Máquina: a de desenvolvimento do Marcos, Windows 11 Pro 10.0.26300; driver de áudio: não se aplica (nenhum dispositivo foi aberto). Visual conferido só a olho em imagens renderizadas fora da tela e comparadas com as cinco imagens aprovadas.
 
 ### O que entrou
 
@@ -767,14 +767,16 @@ Links: constantes no código, só https (`ProjectLinks.IsOpenable`), abertos pel
 
 ### Verificação (16/12/2026)
 
-- `dotnet build EarMerge.sln -c Release`: 0 avisos e 0 erros. `dotnet test EarMerge.sln -c Release`: **1042 aprovados, 0 com falha** (linha de base de 942).
+- `dotnet build EarMerge.sln -c Release`: 0 avisos e 0 erros. `dotnet test EarMerge.sln -c Release`: **1048 aprovados, 0 com falha** (linha de base de 942).
 - Testes novos: migração do `settings.json`, `StartupPolicy` (24 combinações), `HomeViewModel`, `ShellViewModel` com a Home, `HomePageTests` (conteúdo, primeira tela sem rolagem em 720 por 440, nomes acessíveis, regiões vivas, ordem de tabulação, links só pelo lançador, caixa grava) e `NeutralWordsTests`. Três testes da `SettingsPageTests` foram ajustados (agora há duas chaves em Geral).
 - Smoke do app real, **sem áudio e sem acionar "Iniciar"**: abri `EarMerge.App.exe`, li a Home por UI Automation (cartões, caixa, botões, "Início"), fui a Configurações (alternador Emissor e Receptor presente e **sem seleção**), voltei com **Voltar** e depois com **Início**, abri uma segunda instância (encerrou sozinha, a primeira ficou viva) e fechei a primeira pela janela. O `settings.json` real (372 bytes) teve o mesmo tamanho, a mesma data de modificação e o mesmo hash SHA-256 antes e depois. Nenhum processo do EarMerge sobrou.
 - Imagens renderizadas (escuro e claro, 720, 900 e 1000, sem sessão e com recepção ativa, e o envio ativo em 1000) ficam em `%TEMP%\EarMerge\home`, fora do repositório. Comparadas a olho com as imagens aprovadas: o mesmo conteúdo e a mesma ordem; diferenças só nas listadas acima.
 
 ### Revisão e o que mudou por ela
 
-Registrada na seção "Revisão (16/12/2026), parte 3c" abaixo, se houver achados corrigidos.
+Duas revisões (code-reviewer e silent-failure-hunter, 16/12/2026). **Corrigido:** erro ao abrir link vira aviso na Home (antes sumia); `SettingsService.Update` captura qualquer exceção de gravação (a troca de papel grava `LastRole` depois de parar a sessão e uma exceção derrubaria o app); o timer da Home para em vez de derrubar a janela se `Refresh` falhar; campos antigos `papel` e `retomarUltimoPapel` só são lidos sem o campo novo (aviso falso a cada abertura); a contagem de emissores da Home varre o registro antes (com a Home aberta a tela Receber não roda e o emissor que sumiu nunca expirava); cartões ganham descrição acessível com estado e aviso; nome acessível da logo virou "EarMerge, Início" (rótulo visível dentro do nome); o teste de palavras neutras corta comentário só fora de aspas. Testes: 1042 para 1048.
+
+**Não corrigido, por decisão ou por escopo:** (1) a migração transforma o `papel` antigo (quase sempre o padrão "receptor", porque a `develop` nunca gravava a troca) em `LastRole`, como manda a D2; com a caixa desligada antes de escolher um papel o app abre no Receber em vez da Home. Alternativa: migrar só "emissor". (2) Estados `Error` de envio e recepção e mudo pendente aparecem como "parado" nos cartões da Home. (3) Falha ao gravar `ShowHomeOnStart` e `LastRole` só vai ao log, sem aviso na Home. (4) `TryStop` não registra a exceção. (5) Os pincéis novos da Home não têm versão própria de alto contraste (não verificado).
 
 ### Não verificado
 

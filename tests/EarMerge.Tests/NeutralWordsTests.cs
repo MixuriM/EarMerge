@@ -23,6 +23,26 @@ public class NeutralWordsTests
         folders.SelectMany(f => Directory.EnumerateFiles(Path.Combine(Root(), f), pattern, SearchOption.AllDirectories))
             .Where(p => !p.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") && !p.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"));
 
+    // Corta o comentário de fim de linha só quando o "//" está fora de aspas (um "https://" dentro de texto não é comentário).
+    private static string SemComentario(string linha)
+    {
+        var dentro = false;
+        for (var i = 0; i < linha.Length - 1; i++)
+        {
+            if (linha[i] == '\\' && dentro) { i++; continue; }
+            if (linha[i] == '"') dentro = !dentro;
+            else if (!dentro && linha[i] == '/' && linha[i + 1] == '/') return linha[..i];
+        }
+
+        return linha;
+    }
+
+    [Fact]
+    public void Corte_de_comentario_respeita_aspas()
+    {
+        Assert.Equal("var a = \"Veja https://x no PC\"; ", SemComentario("var a = \"Veja https://x no PC\"; // fim"));
+    }
+
     [Fact]
     public void Literais_de_texto_do_codigo_nao_usam_PC_nem_notebook()
     {
@@ -34,7 +54,7 @@ public class NeutralWordsTests
             {
                 var linha = linhas[i].TrimStart();
                 if (linha.StartsWith("//")) continue;
-                var semComentario = linhas[i].Split("//")[0];
+                var semComentario = SemComentario(linhas[i]);
                 foreach (Match m in CsLiteral.Matches(semComentario))
                     if (Forbidden.IsMatch(m.Value)) achados.Add($"{Path.GetFileName(arquivo)}:{i + 1}: {m.Value}");
             }
