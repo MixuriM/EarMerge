@@ -43,6 +43,11 @@ public sealed class ThemeService
         if (_watched is not null) SystemThemeWatcher.UnWatch(_watched);
         _watched = null;
 
+        // O WPF UI monta botões e chaves (AccentButtonBackground e irmãs) com o destaque que está nos recursos no momento em que troca o tema.
+        // Com o destaque do tema antigo ainda lá, o botão principal e a engrenagem ficavam com a cor do outro tema depois de alternar Claro e Escuro.
+        // Por isso o destaque do tema de destino entra ANTES da troca.
+        ApplyAccent(TargetTheme(choice));
+
         if (SystemParameters.HighContrast)
         {
             // Alto contraste (R1m): o Windows manda nas cores, qualquer que seja a escolha. A base é o Claro ou o Escuro conforme a cor da janela do sistema, e as cores base
@@ -63,22 +68,26 @@ public sealed class ThemeService
         ApplyAccentAndStateColors(ApplicationThemeManager.GetAppTheme());
     }
 
+    // O tema que a escolha vai produzir (alto contraste segue a cor da janela do Windows; Automático segue o tema do Windows).
+    private static ApplicationTheme TargetTheme(AppTheme choice) =>
+        SystemParameters.HighContrast ? (SystemPalette.Current.IsDark ? ApplicationTheme.Dark : ApplicationTheme.Light)
+        : choice == AppTheme.Auto ? (ApplicationThemeManager.GetSystemTheme() == SystemTheme.Light ? ApplicationTheme.Light : ApplicationTheme.Dark)
+        : choice == AppTheme.Light ? ApplicationTheme.Light : ApplicationTheme.Dark;
+
+    private static void ApplyAccent(ApplicationTheme theme)
+    {
+        if (SystemParameters.HighContrast) ApplicationAccentColorManager.Apply(SystemPalette.Current.Highlight, theme);
+        else ApplicationAccentColorManager.Apply(theme == ApplicationTheme.Light ? LightAccent : DarkAccent, theme);
+    }
+
     private void ApplyAccentAndStateColors(ApplicationTheme theme)
     {
         var resources = Application.Current.Resources;
         foreach (var key in _highContrastKeys) resources.Remove(key);
         _highContrastKeys.Clear();
 
-        if (SystemParameters.HighContrast)
-        {
-            var palette = SystemPalette.Current;
-            ApplicationAccentColorManager.Apply(palette.Highlight, theme);
-            _highContrastKeys.AddRange(HighContrastColors.Apply(resources, palette));
-        }
-        else
-        {
-            ApplicationAccentColorManager.Apply(theme == ApplicationTheme.Light ? LightAccent : DarkAccent, theme);
-        }
+        ApplyAccent(theme);
+        if (SystemParameters.HighContrast) _highContrastKeys.AddRange(HighContrastColors.Apply(resources, SystemPalette.Current));
 
         var merged = resources.MergedDictionaries;
         if (_stateColors is not null) merged.Remove(_stateColors);

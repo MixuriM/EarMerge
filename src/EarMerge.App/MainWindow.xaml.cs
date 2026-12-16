@@ -144,7 +144,7 @@ public partial class MainWindow : FluentWindow
             case RadioButton { IsChecked: false, Command: { } comando } segmento when comando.CanExecute(segmento.CommandParameter):
                 comando.Execute(segmento.CommandParameter);
                 break;
-            case Wpf.Ui.Controls.Button when viewModel.Page != ShellPage.Settings:
+            case Wpf.Ui.Controls.Button botao when ReferenceEquals(botao, SettingsButton) && viewModel.Page != ShellPage.Settings:
                 viewModel.OpenSettingsCommand.Execute(null);
                 break;
         }
