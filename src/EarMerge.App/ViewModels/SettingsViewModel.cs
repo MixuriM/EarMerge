@@ -71,6 +71,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         shell.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(ShellViewModel.Role)) OnPropertyChanged(nameof(IsReceiver));
+            if (e.PropertyName is nameof(ShellViewModel.Role) or nameof(ShellViewModel.Page) or nameof(ShellViewModel.SettingsFromHome)) OnPropertyChanged(nameof(ShowReceiverSections));
         };
         ResetFields();
         Refresh();
@@ -89,6 +90,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// <summary>O papel é Receptor: só ele mostra Dispositivos e Atraso do receptor (decisão 5 da Etapa 5).</summary>
     public bool IsReceiver => _shell.Role == AppRole.Receiver;
 
+    /// <summary>Dispositivos e Atraso aparecem para o Receptor e, nas Configurações abertas da Home, para todos (parte 3c, D6): cada seção traz o papel no título.</summary>
+    public bool ShowReceiverSections => _shell.SettingsFromHome || IsReceiver;
+
     public ObservableCollection<DeviceChoice> Outputs { get; } = [];
 
     public ObservableCollection<DeviceChoice> Microphones { get; } = [];
@@ -101,6 +105,10 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     [ObservableProperty]
     public partial bool ShowPacketCounters { get; set; }
+
+    /// <summary>"Mostrar a tela inicial ao abrir": a mesma opção da caixa da Home, uma só fonte (<see cref="AppSettings.ShowHomeOnStart"/>).</summary>
+    [ObservableProperty]
+    public partial bool ShowHomeOnStart { get; set; }
 
     [ObservableProperty]
     public partial string PortText { get; set; } = "";
@@ -140,6 +148,11 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// <summary>Falha de copiar ou de abrir a pasta de logs (aviso, nunca exceção). Fica até a próxima tentativa que der certo.</summary>
     [ObservableProperty]
     public partial string? DiagnosticWarning { get; private set; }
+
+    partial void OnShowHomeOnStartChanged(bool value)
+    {
+        if (!_applying) _settings.Update(s => s with { ShowHomeOnStart = value });
+    }
 
     partial void OnShowPacketCountersChanged(bool value)
     {
@@ -293,6 +306,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         try
         {
             ShowPacketCounters = current.ShowPacketCounters;
+            ShowHomeOnStart = current.ShowHomeOnStart;
             Theme = current.Theme;
             if (!_portPending && PortError is null) PortText = current.Port.ToString(CultureInfo.InvariantCulture);
             if (!_delayPending && DelayError is null) DelayValue = current.ReceiverDelayMs;
@@ -316,6 +330,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             PortText = current.Port.ToString(CultureInfo.InvariantCulture);
             DelayValue = current.ReceiverDelayMs;
             ShowPacketCounters = current.ShowPacketCounters;
+            ShowHomeOnStart = current.ShowHomeOnStart;
             Theme = current.Theme;
         }
         finally

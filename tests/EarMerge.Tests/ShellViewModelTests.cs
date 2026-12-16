@@ -111,7 +111,7 @@ public sealed class ShellViewModelTests
         }
     }
 
-    private static (ShellViewModel Vm, List<RoleSwitchPrompt> Asked, FakeRoleSession Sender, FakeRoleSession Receiver) ComSessoes(AppRole papel, bool emissorAtivo, bool receptorAtivo, bool confirma, bool emissorPara = true)
+    private static (ShellViewModel Vm, List<RoleSwitchPrompt> Asked, FakeRoleSession Sender, FakeRoleSession Receiver) ComSessoes(AppRole? papel, bool emissorAtivo, bool receptorAtivo, bool confirma, bool emissorPara = true)
     {
         var asked = new List<RoleSwitchPrompt>();
         var sender = new FakeRoleSession(emissorAtivo, emissorPara);
@@ -252,5 +252,194 @@ public sealed class ShellViewModelTests
 
         Assert.Equal(ShellPage.Settings, vm.Page);
         Assert.Equal(1, pedidos);
+    }
+    // Home (Etapa 6, parte 3c): sem papel escolhido, sem alternador, escolha de papel a partir dela com o diálogo de troca que já existe.
+    [Fact]
+    public void Sem_papel_abre_na_Home_com_o_alternador_oculto()
+    {
+        var vm = new ShellViewModel(null, []);
+
+        Assert.Null(vm.Role);
+        Assert.Equal(ShellPage.Home, vm.Page);
+        Assert.False(vm.IsAlternatorVisible);
+    }
+
+    [Fact]
+    public void Escolher_um_papel_na_Home_sem_sessao_e_direto_avisa_o_papel_escolhido_e_o_alternador_volta()
+    {
+        var (vm, asked, _, _) = ComSessoes(null, emissorAtivo: false, receptorAtivo: false, confirma: false);
+        var escolhidos = new List<AppRole>();
+        vm.RoleChosen += escolhidos.Add;
+
+        vm.SelectRoleCommand.Execute(AppRole.Sender);
+
+        Assert.Equal(AppRole.Sender, vm.Role);
+        Assert.Equal(ShellPage.Send, vm.Page);
+        Assert.True(vm.IsAlternatorVisible);
+        Assert.Empty(asked);
+        Assert.Equal([AppRole.Sender], escolhidos);
+    }
+
+    [Fact]
+    public void Home_com_recepcao_ativa_escolher_o_outro_papel_pede_confirmacao_e_confirmar_para_e_troca()
+    {
+        var (vm, asked, _, receiver) = ComSessoes(null, emissorAtivo: false, receptorAtivo: true, confirma: true);
+        var escolhidos = new List<AppRole>();
+        vm.RoleChosen += escolhidos.Add;
+
+        Assert.Equal(AppRole.Receiver, vm.ActiveRole);
+        vm.SelectRoleCommand.Execute(AppRole.Sender);
+
+        Assert.Equal("Parar a recepção e trocar para Emissor?", Assert.Single(asked).Title);
+        Assert.Equal(1, receiver.Stops);
+        Assert.Equal(ShellPage.Send, vm.Page);
+        Assert.Equal([AppRole.Sender], escolhidos);
+    }
+
+    [Fact]
+    public void Home_com_envio_ativo_escolher_o_outro_papel_pede_confirmacao_de_parar_o_envio()
+    {
+        var (vm, asked, sender, _) = ComSessoes(null, emissorAtivo: true, receptorAtivo: false, confirma: true);
+
+        vm.SelectRoleCommand.Execute(AppRole.Receiver);
+
+        Assert.Equal("Parar o envio e trocar para Receptor?", Assert.Single(asked).Title);
+        Assert.Equal(1, sender.Stops);
+        Assert.Equal(ShellPage.Receive, vm.Page);
+    }
+
+    [Fact]
+    public void Home_cancelar_mantem_a_Home_a_sessao_e_nao_grava_papel()
+    {
+        var (vm, asked, _, receiver) = ComSessoes(null, emissorAtivo: false, receptorAtivo: true, confirma: false);
+        var escolhidos = new List<AppRole>();
+        vm.RoleChosen += escolhidos.Add;
+
+        vm.SelectRoleCommand.Execute(AppRole.Sender);
+
+        Assert.Single(asked);
+        Assert.Equal(0, receiver.Stops);
+        Assert.True(receiver.IsActive);
+        Assert.Equal(ShellPage.Home, vm.Page);
+        Assert.Null(vm.Role);
+        Assert.Empty(escolhidos);
+    }
+
+    [Fact]
+    public void Home_falha_ao_parar_o_envio_nao_troca_o_papel_e_a_tela_avisa()
+    {
+        var (vm, _, sender, _) = ComSessoes(null, emissorAtivo: true, receptorAtivo: false, confirma: true, emissorPara: false);
+        var escolhidos = new List<AppRole>();
+        vm.RoleChosen += escolhidos.Add;
+
+        vm.SelectRoleCommand.Execute(AppRole.Receiver);
+
+        Assert.Equal(1, sender.Stops);
+        Assert.Equal(ShellPage.Home, vm.Page);
+        Assert.Null(vm.Role);
+        Assert.Equal([ShellViewModel.SwitchFailedText], vm.Notices);
+        Assert.Empty(escolhidos);
+    }
+
+    [Fact]
+    public void Home_clicar_no_cartao_do_papel_ativo_so_volta_a_tela_dele_sem_perguntar()
+    {
+        var (vm, asked, _, receiver) = ComSessoes(null, emissorAtivo: false, receptorAtivo: true, confirma: false);
+
+        vm.SelectRoleCommand.Execute(AppRole.Receiver);
+
+        Assert.Empty(asked);
+        Assert.Equal(0, receiver.Stops);
+        Assert.Equal(ShellPage.Receive, vm.Page);
+        Assert.True(receiver.IsActive);
+    }
+
+    [Theory]
+    [InlineData(AppRole.Receiver, ShellPage.Receive)]
+    [InlineData(AppRole.Sender, ShellPage.Send)]
+    public void Logo_leva_a_Home_sem_parar_a_sessao_e_o_papel_continua(AppRole papel, ShellPage pagina)
+    {
+        var (vm, asked, sender, receiver) = ComSessoes(papel, emissorAtivo: papel == AppRole.Sender, receptorAtivo: papel == AppRole.Receiver, confirma: false);
+        Assert.Equal(pagina, vm.Page);
+
+        vm.GoHomeCommand.Execute(null);
+
+        Assert.Equal(ShellPage.Home, vm.Page);
+        Assert.Equal(papel, vm.Role);
+        Assert.False(vm.IsAlternatorVisible);
+        Assert.Empty(asked);
+        Assert.Equal(0, sender.Stops + receiver.Stops);
+        Assert.Equal(papel, vm.ActiveRole);
+    }
+
+    [Fact]
+    public void Logo_dentro_de_configuracoes_leva_a_Home()
+    {
+        var vm = Novo(AppRole.Receiver);
+        vm.OpenSettingsCommand.Execute(null);
+
+        vm.GoHomeCommand.Execute(null);
+
+        Assert.Equal(ShellPage.Home, vm.Page);
+        Assert.False(vm.SettingsFromHome);
+    }
+
+    [Fact]
+    public void Configuracoes_aberta_da_Home_mostra_todas_as_secoes_e_o_Voltar_leva_a_Home()
+    {
+        var vm = new ShellViewModel(null, []);
+
+        vm.OpenSettingsCommand.Execute(null);
+        Assert.Equal(ShellPage.Settings, vm.Page);
+        Assert.True(vm.SettingsFromHome);
+        Assert.True(vm.IsAlternatorVisible); // o alternador aparece, sem seleção (nenhuma página de papel)
+
+        vm.OpenSettingsCommand.Execute(null); // engrenagem de novo: continua de onde veio
+        Assert.True(vm.SettingsFromHome);
+
+        vm.CloseSettingsCommand.Execute(null);
+        Assert.Equal(ShellPage.Home, vm.Page);
+        Assert.False(vm.SettingsFromHome);
+    }
+
+    [Theory]
+    [InlineData(AppRole.Receiver, ShellPage.Receive)]
+    [InlineData(AppRole.Sender, ShellPage.Send)]
+    public void Configuracoes_aberta_da_pagina_do_papel_nao_e_da_Home_e_o_Voltar_volta_para_ela(AppRole papel, ShellPage pagina)
+    {
+        var vm = Novo(papel);
+
+        vm.OpenSettingsCommand.Execute(null);
+        Assert.False(vm.SettingsFromHome);
+
+        vm.CloseSettingsCommand.Execute(null);
+        Assert.Equal(pagina, vm.Page);
+    }
+
+    [Fact]
+    public void Configuracoes_aberta_da_Home_com_papel_lembrado_volta_a_Home_e_nao_ao_papel()
+    {
+        var vm = Novo(AppRole.Receiver);
+        vm.GoHomeCommand.Execute(null);
+
+        vm.OpenSettingsCommand.Execute(null);
+        vm.CloseSettingsCommand.Execute(null);
+
+        Assert.Equal(ShellPage.Home, vm.Page);
+    }
+
+    [Fact]
+    public void Escolher_papel_dentro_de_configuracoes_aberta_da_Home_vai_para_o_papel_e_avisa()
+    {
+        var vm = new ShellViewModel(null, []);
+        var escolhidos = new List<AppRole>();
+        vm.RoleChosen += escolhidos.Add;
+        vm.OpenSettingsCommand.Execute(null);
+
+        vm.SelectRoleCommand.Execute(AppRole.Receiver);
+
+        Assert.Equal(ShellPage.Receive, vm.Page);
+        Assert.False(vm.SettingsFromHome);
+        Assert.Equal([AppRole.Receiver], escolhidos);
     }
 }

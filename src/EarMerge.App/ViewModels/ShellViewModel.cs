@@ -5,7 +5,7 @@ using EarMerge.Core;
 
 namespace EarMerge.App.ViewModels;
 
-public enum ShellPage { Receive, Send, Settings }
+public enum ShellPage { Home, Receive, Send, Settings }
 
 /// <summary>A sessão de um papel, como o alternador a vê (Etapa 6, parte 3b, D8): o app liga a <c>SenderSession</c> e a <c>ReceiverSession</c>, os testes usam falsas.</summary>
 public interface IRoleSession
@@ -21,8 +21,9 @@ public interface IRoleSession
 public sealed record RoleSwitchPrompt(string Title, string Message, string ActionText, string SafeText);
 
 /// <summary>
-/// Navegação da janela: o papel (Receptor mostra Receber, Emissor mostra Enviar) e a engrenagem de Configurações. Trocar de papel com o envio ou a recepção rodando pede confirmação,
+/// Navegação da janela: a Home (sem papel escolhido), o papel (Receptor mostra Receber, Emissor mostra Enviar) e a engrenagem de Configurações. Trocar de papel com o envio ou a recepção rodando pede confirmação,
 /// para a sessão e só então troca (D8 da parte 3b); Cancelar, ou a sessão que não conseguiu parar direito, deixa tudo como estava e o alternador volta ao papel atual.
+/// Na Home o papel é o escolhido nesta execução (nulo até escolher; o último papel usado de execuções anteriores fica nas configurações) e o alternador some (parte 3c, D6).
 /// </summary>
 public sealed partial class ShellViewModel : ObservableObject
 {
@@ -30,8 +31,9 @@ public sealed partial class ShellViewModel : ObservableObject
 
     private readonly IReadOnlyDictionary<AppRole, IRoleSession> _sessions;
     private readonly Func<RoleSwitchPrompt, bool> _confirm;
+    private ShellPage _settingsReturn = ShellPage.Home;
 
-    public ShellViewModel(AppRole role, IReadOnlyList<string> notices, IReadOnlyDictionary<AppRole, IRoleSession>? sessions = null, Func<RoleSwitchPrompt, bool>? confirm = null)
+    public ShellViewModel(AppRole? role, IReadOnlyList<string> notices, IReadOnlyDictionary<AppRole, IRoleSession>? sessions = null, Func<RoleSwitchPrompt, bool>? confirm = null)
     {
         Notices = new ObservableCollection<string>(notices);
         _sessions = sessions ?? new Dictionary<AppRole, IRoleSession>();
@@ -54,21 +56,48 @@ public sealed partial class ShellViewModel : ObservableObject
             "A recepção vai parar: o áudio dos emissores deixa de tocar aqui e o retorno do microfone fecha. Depois o EarMerge mostra a tela Enviar.",
             "Parar a recepção e trocar", "Cancelar");
 
+    /// <summary>O usuário escolheu um papel (depois de confirmar a troca, se havia sessão). O app grava como último papel usado.</summary>
+    public event Action<AppRole>? RoleChosen;
+
     [ObservableProperty]
-    public partial AppRole Role { get; set; }
+    public partial AppRole? Role { get; set; }
 
     [ObservableProperty]
     public partial ShellPage Page { get; set; }
 
-    partial void OnRoleChanged(AppRole value) => Page = PageFor(value);
+    partial void OnRoleChanged(AppRole? value) => Page = PageFor(value);
 
-    // Também sai de Configurações quando o papel clicado já é o atual.
+    partial void OnPageChanged(ShellPage value)
+    {
+        OnPropertyChanged(nameof(IsAlternatorVisible));
+        OnPropertyChanged(nameof(SettingsFromHome));
+    }
+
+    /// <summary>O alternador Emissor e Receptor aparece em toda tela menos na Home (D6).</summary>
+    public bool IsAlternatorVisible => Page != ShellPage.Home;
+
+    /// <summary>Configurações foi aberta a partir da Home: mostra todas as seções, cada uma rotulada pelo papel (D6).</summary>
+    public bool SettingsFromHome => Page == ShellPage.Settings && _settingsReturn == ShellPage.Home;
+
+    /// <summary>O papel cuja sessão está rodando, ou nulo. A troca só acontece depois de parar, então há no máximo um.</summary>
+    public AppRole? ActiveRole
+    {
+        get
+        {
+            foreach (var (role, session) in _sessions)
+                if (session.IsActive) return role;
+            return null;
+        }
+    }
+
+    // Também sai de Configurações e da Home quando o papel clicado já é o atual ou o da sessão que roda (sem pedir confirmação).
     [RelayCommand]
     private void SelectRole(AppRole role)
     {
-        if (role != Role && _sessions.TryGetValue(Role, out var active) && active.IsActive)
+        if (ActiveRole is { } running && running != role)
         {
-            if (!_confirm(PromptFor(Role, role)))
+            var active = _sessions[running];
+            if (!_confirm(PromptFor(running, role)))
             {
                 OnPropertyChanged(nameof(Page)); // o alternador relê o papel atual: o botão clicado não fica marcado
                 return;
@@ -84,7 +113,12 @@ public sealed partial class ShellViewModel : ObservableObject
 
         Role = role;
         Page = PageFor(role);
+        RoleChosen?.Invoke(role);
     }
+
+    /// <summary>Logo e nome no alto da janela (nome acessível "Início"): volta à Home sem parar nenhuma sessão.</summary>
+    [RelayCommand]
+    private void GoHome() => Page = ShellPage.Home;
 
     // Exceção ao parar conta como falha: o papel não troca e o aviso aparece, em vez de a janela cair com a sessão em estado incerto.
     private static bool TryStop(IRoleSession session)
@@ -110,17 +144,25 @@ public sealed partial class ShellViewModel : ObservableObject
     [RelayCommand]
     private void OpenPortSettings()
     {
-        Page = ShellPage.Settings;
+        EnterSettings();
         PortFocusRequested?.Invoke();
     }
 
-    // A engrenagem só abre Configurações: clicar nela de novo não sai. Para sair, o botão Voltar ou outro papel.
+    // A engrenagem só abre Configurações: clicar nela de novo não sai. Para sair, o botão Voltar, o logo ou outro papel.
     [RelayCommand]
-    private void OpenSettings() => Page = ShellPage.Settings;
+    private void OpenSettings() => EnterSettings();
 
-    /// <summary>Botão Voltar de Configurações: volta à página do papel atual.</summary>
+    // Guarda de onde veio (Home ou a página do papel), para o Voltar e para as seções da tela. Já dentro de Configurações não muda nada.
+    private void EnterSettings()
+    {
+        if (Page != ShellPage.Settings) _settingsReturn = Page;
+        Page = ShellPage.Settings;
+        OnPropertyChanged(nameof(SettingsFromHome));
+    }
+
+    /// <summary>Botão Voltar de Configurações: volta à Home ou à página do papel, de onde Configurações foi aberta.</summary>
     [RelayCommand]
-    private void CloseSettings() => Page = PageFor(Role);
+    private void CloseSettings() => Page = _settingsReturn;
 
-    private static ShellPage PageFor(AppRole role) => role == AppRole.Sender ? ShellPage.Send : ShellPage.Receive;
+    private static ShellPage PageFor(AppRole? role) => role switch { AppRole.Sender => ShellPage.Send, AppRole.Receiver => ShellPage.Receive, _ => ShellPage.Home };
 }

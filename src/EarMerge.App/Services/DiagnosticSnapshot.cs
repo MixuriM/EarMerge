@@ -8,7 +8,7 @@ namespace EarMerge.App.Services;
 /// </summary>
 public static class DiagnosticSnapshot
 {
-    public static DiagnosticInfo Collect(string appVersion, Version windows, AppRole role, AppSettings settings, ReceiverSession receiver, SenderSession sender, IReadOnlyList<string> logTail)
+    public static DiagnosticInfo Collect(string appVersion, Version windows, AppRole? role, AppSettings settings, ReceiverSession receiver, SenderSession sender, IReadOnlyList<string> logTail)
     {
         var counters = new List<string>(receiver.Counters());
         if (sender.State is SenderSessionState.Starting or SenderSessionState.Running || sender.Sent > 0)
@@ -17,7 +17,7 @@ public static class DiagnosticSnapshot
         return new DiagnosticInfo(
             appVersion,
             $"{windows.Major}.{windows.Minor} (build {windows.Build})",
-            role == AppRole.Sender ? "Emissor" : "Receptor",
+            role switch { AppRole.Sender => "Emissor", AppRole.Receiver => "Receptor", _ => "nenhum (tela inicial)" },
             settings.Port,
             settings.ReceiverDelayMs,
             settings.Theme switch { AppTheme.Light => "Claro", AppTheme.Auto => "Automático", _ => "Escuro" },
