@@ -1,0 +1,247 @@
+<UserControl x:Class="EarMerge.App.Views.HomePage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:ctl="clr-namespace:EarMerge.App.Controls"
+             xmlns:core="clr-namespace:EarMerge.Core;assembly=EarMerge.Core"
+             xmlns:vm="clr-namespace:EarMerge.App.ViewModels">
+    <UserControl.Resources>
+        <Style x:Key="SectionHeading" TargetType="TextBlock" BasedOn="{StaticResource Text.Subtitle}">
+            <Setter Property="Margin" Value="0,32,0,12" />
+        </Style>
+        <Style x:Key="CardTitle" TargetType="TextBlock" BasedOn="{StaticResource Text.BodyStrong}">
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="LineHeight" Value="24" />
+        </Style>
+        <Style x:Key="TextBlockWrap" TargetType="TextBlock" BasedOn="{StaticResource Text.Caption}">
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style x:Key="InfoCard" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource CardBackground}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="{StaticResource Radius4}" />
+        </Style>
+        <Style x:Key="RowSeparator" TargetType="Border">
+            <Setter Property="Height" Value="1" />
+            <Setter Property="Background" Value="{DynamicResource CardBorderBrush}" />
+        </Style>
+        <Style x:Key="StepNumber" TargetType="Border">
+            <Setter Property="Width" Value="24" />
+            <Setter Property="Height" Value="24" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+        </Style>
+        <Style x:Key="LinkButton" TargetType="ui:Button" BasedOn="{StaticResource AppButton}">
+            <Setter Property="Margin" Value="0,0,12,0" />
+        </Style>
+
+        <!-- Ícone de linha de "Antes de começar" e "Se não conectar". -->
+        <Style x:Key="RowIcon" TargetType="ui:SymbolIcon">
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="Margin" Value="0,2,12,0" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        </Style>
+    </UserControl.Resources>
+
+    <!-- Home (Etapa 6, parte 3c). Primeira tela sem rolagem a partir de 720 por 440: logo, nome, frase, dois cartões e a caixa. Abaixo, rolando: Como funciona, Antes de começar, Se não conectar e Links.
+         Conteúdo todo fixo, sem rede. Ordem de tabulação: engrenagem e logo (janela), cartão Enviar, cartão Receber, caixa, botão do VB-Cable, Links. -->
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+        <StackPanel Margin="32,8,32,32">
+            <Image Source="{DynamicResource HomeLogo}" Width="184" HorizontalAlignment="Center" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"
+                   AutomationProperties.Name="EarMerge" AutomationProperties.HeadingLevel="Level1" />
+            <TextBlock Style="{StaticResource Text.Caption}" HorizontalAlignment="Center" TextAlignment="Center" Margin="0,8,0,0"
+                       Text="Junta o som de vários computadores em um único fone." />
+
+            <Grid Margin="0,20,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Button Grid.Column="0" Style="{StaticResource HomeRoleCard}" AutomationProperties.Name="Escolher Enviar"
+                        Command="{Binding SelectRoleCommand}" CommandParameter="{x:Static core:AppRole.Sender}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Column="0" Width="40" Height="40" Margin="0,0,12,0" CornerRadius="{StaticResource Radius4}" Background="{DynamicResource HomeIconTileBrush}" VerticalAlignment="Top">
+                            <ui:SymbolIcon Symbol="Laptop24" FontSize="20" Foreground="{DynamicResource AccentFillColorDefaultBrush}" />
+                        </Border>
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Style="{StaticResource CardTitle}" Text="Enviar" />
+                            <TextBlock Style="{StaticResource TextBlockWrap}" Text="Este computador manda o som dele para o computador que tem o fone." />
+                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0" Visibility="{Binding SendStateText, Converter={StaticResource NullToCollapsed}}">
+                                <ui:SymbolIcon Symbol="CheckmarkCircle24" FontSize="16" Margin="0,0,6,0" Foreground="{DynamicResource StateActiveBrush}" />
+                                <TextBlock Style="{StaticResource Text.BodyStrong}" Foreground="{DynamicResource StateActiveBrush}" Text="{Binding SendStateText}" ctl:Live.Setting="Polite" />
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource TextBlockWrap}" Margin="0,8,0,0" Text="{Binding SendHintText}" ctl:Live.Setting="Polite"
+                                       Visibility="{Binding SendHintText, Converter={StaticResource NullToCollapsed}}" />
+                        </StackPanel>
+                        <ui:SymbolIcon Grid.Column="2" Symbol="ChevronRight24" FontSize="16" Margin="12,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    </Grid>
+                </Button>
+
+                <Button Grid.Column="2" Style="{StaticResource HomeRoleCard}" AutomationProperties.Name="Escolher Receber"
+                        Command="{Binding SelectRoleCommand}" CommandParameter="{x:Static core:AppRole.Receiver}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Column="0" Width="40" Height="40" Margin="0,0,12,0" CornerRadius="{StaticResource Radius4}" Background="{DynamicResource HomeIconTileBrush}" VerticalAlignment="Top">
+                            <ui:SymbolIcon Symbol="Headphones24" FontSize="20" Foreground="{DynamicResource AccentFillColorDefaultBrush}" />
+                        </Border>
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Style="{StaticResource CardTitle}" Text="Receber" />
+                            <TextBlock Style="{StaticResource TextBlockWrap}" Text="Este computador toca, no fone dele, o som que chega dos outros." />
+                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0" Visibility="{Binding ReceiveStateText, Converter={StaticResource NullToCollapsed}}">
+                                <ui:SymbolIcon Symbol="CheckmarkCircle24" FontSize="16" Margin="0,0,6,0" Foreground="{DynamicResource StateActiveBrush}" />
+                                <TextBlock Style="{StaticResource Text.BodyStrong}" Foreground="{DynamicResource StateActiveBrush}" Text="{Binding ReceiveStateText}" ctl:Live.Setting="Polite" />
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource TextBlockWrap}" Margin="0,8,0,0" Text="{Binding ReceiveHintText}" ctl:Live.Setting="Polite"
+                                       Visibility="{Binding ReceiveHintText, Converter={StaticResource NullToCollapsed}}" />
+                        </StackPanel>
+                        <ui:SymbolIcon Grid.Column="2" Symbol="ChevronRight24" FontSize="16" Margin="12,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    </Grid>
+                </Button>
+            </Grid>
+
+            <CheckBox x:Name="ShowOnStartBox" Margin="0,12,0,0" MinHeight="24" Content="Mostrar esta tela ao abrir" IsChecked="{Binding ShowOnStart, Mode=TwoWay}"
+                      FocusVisualStyle="{StaticResource FocusRing}" AutomationProperties.Name="Mostrar esta tela ao abrir" />
+
+            <!-- Como funciona: sem fundo nem contorno, para os passos não parecerem clicáveis como os cartões de papel. -->
+            <TextBlock Style="{StaticResource SectionHeading}" Text="Como funciona" AutomationProperties.HeadingLevel="Level2" />
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <Border Style="{StaticResource StepNumber}"><TextBlock Style="{StaticResource Text.BodyStrong}" Text="1" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}" /></Border>
+                    <TextBlock Style="{StaticResource Text.BodyStrong}" Margin="0,8,0,4" TextWrapping="Wrap" Text="No computador do fone, escolha Receber" />
+                    <TextBlock Style="{StaticResource TextBlockWrap}" Text="O app mostra o endereço deste computador na rede (IP e porta). Anote." />
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                    <Border Style="{StaticResource StepNumber}"><TextBlock Style="{StaticResource Text.BodyStrong}" Text="2" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}" /></Border>
+                    <TextBlock Style="{StaticResource Text.BodyStrong}" Margin="0,8,0,4" TextWrapping="Wrap" Text="No outro computador, escolha Enviar" />
+                    <TextBlock Style="{StaticResource TextBlockWrap}" Text="Digite o endereço do computador que recebe e clique em Iniciar envio." />
+                </StackPanel>
+                <StackPanel Grid.Column="4">
+                    <Border Style="{StaticResource StepNumber}"><TextBlock Style="{StaticResource Text.BodyStrong}" Text="3" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource TextOnAccentFillColorPrimaryBrush}" /></Border>
+                    <TextBlock Style="{StaticResource Text.BodyStrong}" Margin="0,8,0,4" TextWrapping="Wrap" Text="Ouça tudo em um fone" />
+                    <TextBlock Style="{StaticResource TextBlockWrap}" Text="O som do computador que envia toca no computador que recebe. A saída do computador que envia fica silenciada enquanto envia." />
+                </StackPanel>
+            </Grid>
+
+            <!-- Antes de começar -->
+            <TextBlock Style="{StaticResource SectionHeading}" Text="Antes de começar" AutomationProperties.HeadingLevel="Level2" />
+            <Border Style="{StaticResource InfoCard}">
+                <StackPanel>
+                    <Grid Margin="16,12,16,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <ui:SymbolIcon Grid.Column="0" Symbol="Wifi124" Style="{StaticResource RowIcon}" />
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Style="{StaticResource Text.BodyStrong}" Text="Os dois computadores na mesma rede" />
+                            <TextBlock Style="{StaticResource TextBlockWrap}" Text="Wi-Fi ou cabo, na mesma rede local." />
+                        </StackPanel>
+                    </Grid>
+                    <Border Style="{StaticResource RowSeparator}" />
+                    <Grid Margin="16,12,16,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <ui:SymbolIcon Grid.Column="0" Symbol="Mic24" Style="{StaticResource RowIcon}" />
+                        <StackPanel Grid.Column="1">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Style="{StaticResource Text.BodyStrong}" Text="Microfone de retorno" />
+                                <Border Margin="8,0,0,0" Padding="6,0" CornerRadius="{StaticResource Radius4}" VerticalAlignment="Center"
+                                        Background="{DynamicResource ControlFillColorDefaultBrush}" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1">
+                                    <TextBlock Style="{StaticResource Text.Caption}" Text="Opcional" />
+                                </Border>
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource TextBlockWrap}"
+                                       Text="Para usar o microfone do computador que recebe nas chamadas do computador que envia. Precisa do VB-Cable, que você instala pela página oficial da VB-Audio: o EarMerge não instala nada." />
+                            <ui:Button Style="{StaticResource AppButton}" Margin="0,8,0,0" HorizontalAlignment="Left" Content="Abrir página do VB-Cable"
+                                       Icon="{ui:SymbolIcon Open24}" Command="{Binding OpenCablePageCommand}" AutomationProperties.Name="Abrir página do VB-Cable" />
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Se não conectar -->
+            <TextBlock Style="{StaticResource SectionHeading}" Text="Se não conectar" AutomationProperties.HeadingLevel="Level2" />
+            <Border Style="{StaticResource InfoCard}">
+                <StackPanel>
+                    <Grid Margin="16,12,16,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <ui:SymbolIcon Grid.Column="0" Symbol="Shield24" Style="{StaticResource RowIcon}" />
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Style="{StaticResource Text.BodyStrong}" Text="Firewall do computador que recebe" />
+                            <TextBlock Style="{StaticResource TextBlockWrap}" Text="{x:Static vm:HomeViewModel.FirewallText}" />
+                        </StackPanel>
+                    </Grid>
+                    <Border Style="{StaticResource RowSeparator}" />
+                    <Grid Margin="16,12,16,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <ui:SymbolIcon Grid.Column="0" Symbol="Settings24" Style="{StaticResource RowIcon}" />
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Style="{StaticResource Text.BodyStrong}" Text="A mesma porta nos dois computadores" />
+                            <TextBlock Style="{StaticResource TextBlockWrap}" Text="Se mudar a porta nas Configurações de um lado, mude do outro também." />
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Links: o botão do site só existe com o endereço definido (nunca desativado, nunca inventado). -->
+            <TextBlock Style="{StaticResource SectionHeading}" Text="Links" AutomationProperties.HeadingLevel="Level2" />
+            <Border Style="{StaticResource InfoCard}">
+                <WrapPanel Margin="16,12,4,4">
+                    <ui:Button Style="{StaticResource LinkButton}" Margin="0,0,12,8" Command="{Binding OpenSiteCommand}" Visibility="{Binding HasSite, Converter={StaticResource BoolToVisible}}"
+                               AutomationProperties.Name="Abrir o site do EarMerge">
+                        <StackPanel Orientation="Horizontal">
+                            <ui:SymbolIcon Symbol="Globe24" FontSize="16" Margin="0,0,8,0" />
+                            <TextBlock Text="Abrir o site do EarMerge" VerticalAlignment="Center" />
+                            <ui:SymbolIcon Symbol="Open16" FontSize="12" Margin="8,0,0,0" />
+                        </StackPanel>
+                    </ui:Button>
+                    <ui:Button Style="{StaticResource LinkButton}" Margin="0,0,12,8" Command="{Binding OpenGitHubCommand}" AutomationProperties.Name="Abrir o GitHub">
+                        <StackPanel Orientation="Horizontal">
+                            <!-- Logo do GitHub (Octicons mark-github-16, MIT; o logo segue as regras de marca do GitHub: sem mudar cor nem proporção). Decisão do Marcos em 16/12/2026. -->
+                            <Path Width="16" Height="16" Margin="0,0,8,0" Stretch="Uniform" Fill="{DynamicResource TextFillColorPrimaryBrush}"
+                                  Data="M6.766 11.328c-2.063-.25-3.516-1.734-3.516-3.656 0-.781.281-1.625.75-2.188-.203-.515-.172-1.609.063-2.062.625-.078 1.468.25 1.968.703.594-.187 1.219-.281 1.985-.281.765 0 1.39.094 1.953.265.484-.437 1.344-.765 1.969-.687.218.422.25 1.515.046 2.047.5.593.766 1.39.766 2.203 0 1.922-1.453 3.375-3.547 3.64.531.344.89 1.094.89 1.954v1.625c0 .468.391.734.86.547C13.781 14.359 16 11.53 16 8.03 16 3.61 12.406 0 7.984 0 3.563 0 0 3.61 0 8.031a7.88 7.88 0 0 0 5.172 7.422c.422.156.828-.125.828-.547v-1.25c-.219.094-.5.156-.75.156-1.031 0-1.64-.562-2.078-1.609-.172-.422-.36-.672-.719-.719-.187-.015-.25-.093-.25-.187 0-.188.313-.328.625-.328.453 0 .844.281 1.25.86.313.452.64.655 1.031.655s.641-.14 1-.5c.266-.265.47-.5.657-.656" />
+                            <TextBlock Text="Abrir o GitHub" VerticalAlignment="Center" />
+                            <ui:SymbolIcon Symbol="Open16" FontSize="12" Margin="8,0,0,0" />
+                        </StackPanel>
+                    </ui:Button>
+                    <ui:Button Style="{StaticResource LinkButton}" Margin="0,0,12,8" Command="{Binding OpenIssuesCommand}" AutomationProperties.Name="Relatar um problema">
+                        <StackPanel Orientation="Horizontal">
+                            <ui:SymbolIcon Symbol="Bug24" FontSize="16" Margin="0,0,8,0" />
+                            <TextBlock Text="Relatar um problema" VerticalAlignment="Center" />
+                            <ui:SymbolIcon Symbol="Open16" FontSize="12" Margin="8,0,0,0" />
+                        </StackPanel>
+                    </ui:Button>
+                </WrapPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

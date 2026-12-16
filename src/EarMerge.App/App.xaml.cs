@@ -44,6 +44,9 @@ public partial class App : Application
         if (!WindowsVersionCheck.IsSupported(windows))
             notices.Add($"Este Windows ({windows}) é mais antigo que o mínimo do EarMerge: Windows 10 build {WindowsVersionCheck.MinWindows10Build} ou superior, ou Windows 11. O app tenta abrir mesmo assim, sem garantia.");
 
+        // Parte 3c (D3): sem papel inicial. A flag --autostart e "iniciar minimizado" são da parte 4: por enquanto o app sempre abre à mão e visível.
+        var openRole = StartupPolicy.RoleToOpen(fromAutostart: false, minimized: false, loaded.Settings.ShowHomeOnStart, loaded.Settings.LastRole);
+
         // Parte 2a: o receptor (sessão, configurações, endereços, dispositivos e o ReceiveViewModel). Parte 3a: o emissor (SenderSession e SendViewModel).
         _services = new ServiceCollection()
             .AddSingleton<ISettingsStore>(store)
@@ -79,7 +82,7 @@ public partial class App : Application
                 AskInstallCable))
             .AddSingleton<ThemeService>()
             .AddSingleton(sp => new ShellViewModel(
-                sp.GetRequiredService<AppSettings>().Role,
+                openRole,
                 notices,
                 new Dictionary<AppRole, IRoleSession>
                 {
@@ -88,6 +91,12 @@ public partial class App : Application
                 },
                 // Trocar de papel com sessão ativa (D8 da parte 3b): Cancelar é o botão seguro (foco inicial, Enter e Esc).
                 prompt => Views.ConfirmDialog.ShowChoice(Current.MainWindow, prompt.Title, prompt.Message, prompt.ActionText, prompt.SafeText)))
+            .AddSingleton(sp => new HomeViewModel(
+                sp.GetRequiredService<ShellViewModel>(),
+                sp.GetRequiredService<SettingsService>(),
+                () => sp.GetRequiredService<ReceiverSession>() is { State: ReceiverState.Running } receiver ? receiver.Registry?.Count ?? 0 : null,
+                () => sp.GetRequiredService<SenderSession>().State is SenderSessionState.Starting or SenderSessionState.Running,
+                OpenUri))
             .AddSingleton(sp => new SettingsViewModel(
                 sp.GetRequiredService<SettingsService>(),
                 sp.GetRequiredService<ReceiverSession>(),
@@ -108,11 +117,14 @@ public partial class App : Application
         _sender = _services.GetRequiredService<SenderSession>();
         _sender.LogLine += log.Write; // antes da restauração: o que ela disser também vai para o arquivo
         var unrestored = _sender.RestorePendingOnStartup();
-        // A tela Enviar tem o aviso (calmo se a saída só está desconectada, alerta se a devolução falhou). A faixa do topo só entra para quem abre como Receptor e não vê essa tela, e só com falha de verdade.
-        if (unrestored > 0 && loaded.Settings.Role == AppRole.Receiver
+        // A tela Enviar tem o aviso (calmo se a saída só está desconectada, alerta se a devolução falhou). A faixa do topo só entra para quem não abre direto nela (Home ou Receptor), e só com falha de verdade.
+        if (unrestored > 0 && openRole != AppRole.Sender
             && !(_sender.UnrestoredDevices.Count == unrestored && _sender.UnrestoredDevices.All(d => d.Absent)))
             notices.Add("O som deste dispositivo pode continuar mudo: um envio anterior não terminou direito e o EarMerge não conseguiu devolver o som. Tire o mudo da saída na janela Som do Windows.");
         // Saída desconectada que volta com o app aberto e parado: tenta devolver o mudo de novo. Na thread da interface, a mesma do início do envio.
+        // O último papel usado é gravado quando o usuário escolhe um papel (depois de confirmar a troca, se havia sessão).
+        var settingsForRole = _services.GetRequiredService<SettingsService>();
+        _services.GetRequiredService<ShellViewModel>().RoleChosen += role => settingsForRole.Update(s => s with { LastRole = role });
         _services.GetRequiredService<DeviceCatalog>().Changed += () => Dispatcher.BeginInvoke(() => _sender.RetryPendingMutes());
         var settingsService = _services.GetRequiredService<SettingsService>();
         var receiver = _services.GetRequiredService<ReceiverSession>();

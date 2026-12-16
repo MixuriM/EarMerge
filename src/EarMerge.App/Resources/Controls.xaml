@@ -264,6 +264,55 @@
         <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
     </Style>
 
+    <!-- Anel de foco do cartão de papel da Home: turquesa de 2 px por fora do cartão (mockup "Home - estados do cartão"). -->
+    <Style x:Key="HomeCardFocusRing">
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate>
+                    <Rectangle Margin="-3" RadiusX="6" RadiusY="6" StrokeThickness="2"
+                               Stroke="{DynamicResource AccentFillColorDefaultBrush}" SnapsToDevicePixels="True" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Cartão de papel da Home (Enviar e Receber): o cartão inteiro é o botão, sem botão "Escolher". Normal, passar o mouse (fundo realçado e contorno turquesa de 1 px),
+         pressionado (mais escuro e o mesmo contorno) e foco do teclado (anel acima). O realce é uma camada por cima do fundo, para valer nos dois temas sem cor escrita aqui. -->
+    <Style x:Key="HomeRoleCard" TargetType="Button">
+        <Setter Property="OverridesDefaultStyle" Value="True" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource HomeCardFocusRing}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Padding" Value="16" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Stretch" />
+        <Setter Property="SnapsToDevicePixels" Value="True" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid>
+                        <Border x:Name="Root" Background="{DynamicResource CardBackground}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1"
+                                CornerRadius="{StaticResource Radius4}" />
+                        <Border x:Name="Overlay" Background="Transparent" CornerRadius="{StaticResource Radius4}" />
+                        <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Overlay" Property="Background" Value="{DynamicResource HomeCardHoverOverlayBrush}" />
+                            <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Overlay" Property="Background" Value="{DynamicResource HomeCardPressedOverlayBrush}" />
+                            <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style x:Key="NarrowHiddenCaption" TargetType="TextBlock" BasedOn="{StaticResource Text.Caption}">
         <Style.Triggers>
             <Trigger Property="ctl:Layout.IsNarrow" Value="True">

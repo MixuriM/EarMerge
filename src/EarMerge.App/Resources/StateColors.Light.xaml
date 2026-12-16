@@ -17,4 +17,9 @@
     <SolidColorBrush x:Key="StateWarningBrush" Color="{StaticResource StateMicrophoneColor}" />
     <!-- Texto e ícone sobre o preenchimento laranja do selo "Microfone transmitindo" (contraste 11,03 no escuro e 5,02 no claro, docs/etapa-5-resultados.md). -->
     <SolidColorBrush x:Key="StateMicrophoneOnBrush" Color="#FFFFFF" />
+    <!-- Home (parte 3c): logo do tema, realce do cartão de papel (mockup: escurece 4% e 10%, percentuais sem fonte) e fundo do quadrado do ícone (destaque a 18%). Vão aqui por mudarem com o tema. -->
+    <BitmapImage x:Key="HomeLogo" UriSource="pack://application:,,,/EarMerge.App;component/Assets/earmerge-horizontal-claro.png" />
+    <SolidColorBrush x:Key="HomeCardHoverOverlayBrush" Color="#0A000000" />
+    <SolidColorBrush x:Key="HomeCardPressedOverlayBrush" Color="#1A000000" />
+    <SolidColorBrush x:Key="HomeIconTileBrush" Color="#2E0F766E" />
 </ResourceDictionary>

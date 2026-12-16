@@ -61,19 +61,23 @@ public class SettingsPageTests
     private static Wpf.Ui.Controls.TextBox CampoPorta(DependencyObject page) =>
         Descendants<Wpf.Ui.Controls.TextBox>(page).Single(c => c is not NumberBox && AutomationProperties.GetName(c) == "Porta UDP");
 
+    private static ToggleSwitch Chave(DependencyObject page, string nome) =>
+        Descendants<ToggleSwitch>(page).Single(c => AutomationProperties.GetName(c) == nome);
+
     private static List<string> Textos(DependencyObject page) => Descendants<TextBlock>(page).Where(t => t.IsVisible).Select(t => t.Text).ToList();
 
     // Conteúdo por papel ---------------------------------------------------------------------------------------------
 
     [Fact]
-    public void Receptor_mostra_os_cinco_grupos_e_so_a_chave_dos_contadores_em_Geral()
+    public void Receptor_mostra_os_cinco_grupos_e_so_as_duas_chaves_de_Geral()
     {
         Com(AppRole.Receiver, (_, page) =>
         {
             var textos = Textos(page);
-            foreach (var esperado in new[] { "Configurações", "Geral", "Rede", "Tema", "Dispositivos (Receptor)", "Atraso do receptor (jitter buffer)", "Diagnóstico", "Mostrar contadores de pacotes na tela Enviar" })
+            foreach (var esperado in new[] { "Configurações", "Geral", "Rede", "Tema", "Dispositivos (Receptor)", "Atraso do receptor (jitter buffer)", "Diagnóstico", "Mostrar contadores de pacotes na tela Enviar", "Mostrar a tela inicial ao abrir" })
                 Assert.Contains(esperado, textos);
-            Assert.Single(Descendants<ToggleSwitch>(page));
+            // As cinco chaves futuras (iniciar com o Windows e irmãs) não aparecem: só a da tela inicial e a dos contadores.
+            Assert.Equal(["Mostrar a tela inicial ao abrir", "Mostrar contadores de pacotes na tela Enviar"], Descendants<ToggleSwitch>(page).Select(c => AutomationProperties.GetName(c)).Order());
         });
     }
 
@@ -156,8 +160,8 @@ public class SettingsPageTests
     {
         Com(AppRole.Receiver, (_, page) =>
         {
-            var chave = UIElementAutomationPeer.CreatePeerForElement(Descendants<ToggleSwitch>(page).Single());
-            Assert.Equal("Mostrar contadores de pacotes na tela Enviar", chave.GetName());
+            foreach (var nome in new[] { "Mostrar contadores de pacotes na tela Enviar", "Mostrar a tela inicial ao abrir" })
+                Assert.Equal(nome, UIElementAutomationPeer.CreatePeerForElement(Chave(page, nome)).GetName());
 
             var radios = Descendants<RadioButton>(page).ToList();
             Assert.Equal(3, radios.Count);
@@ -298,9 +302,11 @@ public class SettingsPageTests
     {
         Com(AppRole.Receiver, (rig, page) =>
         {
-            var chave = Descendants<ToggleSwitch>(page).Single();
-            chave.IsChecked = true;
+            Chave(page, "Mostrar contadores de pacotes na tela Enviar").IsChecked = true;
             Assert.True(rig.Settings.Current.ShowPacketCounters);
+
+            Chave(page, "Mostrar a tela inicial ao abrir").IsChecked = false;
+            Assert.False(rig.Settings.Current.ShowHomeOnStart);
 
             var claro = Descendants<RadioButton>(page).Single(r => AutomationProperties.GetName(r) == "Claro");
             claro.Command.Execute(claro.CommandParameter);

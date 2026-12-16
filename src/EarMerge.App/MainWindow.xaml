@@ -5,6 +5,7 @@
                  xmlns:core="clr-namespace:EarMerge.Core;assembly=EarMerge.Core"
                  xmlns:views="clr-namespace:EarMerge.App.Views"
                  xmlns:vm="clr-namespace:EarMerge.App.ViewModels"
+                 xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
                  Title="EarMerge" Width="1000" Height="720" MinWidth="720" MinHeight="440"
                  WindowStartupLocation="Manual" ExtendsContentIntoTitleBar="True"
                  Icon="pack://application:,,,/Assets/EarMerge.ico"
@@ -15,10 +16,25 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <ui:TitleBar Grid.Row="0" Title="EarMerge">
-            <ui:TitleBar.Icon>
-                <ui:ImageIcon Source="pack://application:,,,/Assets/EarMerge.ico" />
-            </ui:TitleBar.Icon>
+        <!-- Logo e nome levam à Home (D6, parte 3c). Sem sinal visual de botão, como no mockup; o nome acessível é "Início". O botão fica na área de arrastar da barra, por isso IsHitTestVisibleInChrome. -->
+        <ui:TitleBar Grid.Row="0">
+            <ui:TitleBar.Header>
+                <Button x:Name="HomeButton" AutomationProperties.Name="Início" Cursor="Arrow"
+                        shell:WindowChrome.IsHitTestVisibleInChrome="True" FocusVisualStyle="{StaticResource FocusRing}"
+                        Background="Transparent" BorderThickness="0" Padding="8,0" VerticalAlignment="Stretch" HorizontalAlignment="Left">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border Background="Transparent" Padding="{TemplateBinding Padding}">
+                                <ContentPresenter VerticalAlignment="Center" />
+                            </Border>
+                        </ControlTemplate>
+                    </Button.Template>
+                    <StackPanel Orientation="Horizontal">
+                        <Image Source="pack://application:,,,/Assets/EarMerge.ico" Width="16" Height="16" Margin="0,0,8,0" RenderOptions.BitmapScalingMode="HighQuality" />
+                        <TextBlock Style="{StaticResource Text.Caption}" Text="EarMerge" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </ui:TitleBar.Header>
         </ui:TitleBar>
 
         <!-- Em tela cheia alternador, conteúdo e engrenagem ficam numa coluna de no máximo 1280, centralizada: as bordas se alinham e as faixas vazias dos lados ficam menores (F3). -->
@@ -44,6 +60,7 @@
             </Grid.ColumnDefinitions>
 
             <Border Grid.Column="0" CornerRadius="{StaticResource Radius4}" BorderThickness="1" Padding="2"
+                    Visibility="{Binding IsAlternatorVisible, Converter={StaticResource BoolToVisible}}"
                     BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
                     Background="{DynamicResource ControlFillColorDefaultBrush}"
                     AutomationProperties.Name="Papel" KeyboardNavigation.TabNavigation="Once">
@@ -89,6 +106,9 @@
 
         <Grid Grid.Row="2">
             <!-- O Visibility fica no Grid e não na página: a página tem DataContext próprio (ReceiveViewModel ou SendViewModel) e o binding de Page procuraria nele. -->
+            <Grid Visibility="{Binding Page, Converter={StaticResource EnumEquals}, ConverterParameter=Home}">
+                <views:HomePage x:Name="HomeView" />
+            </Grid>
             <Grid Visibility="{Binding Page, Converter={StaticResource EnumEquals}, ConverterParameter=Receive}">
                 <views:ReceivePage x:Name="ReceiveView" />
             </Grid>
