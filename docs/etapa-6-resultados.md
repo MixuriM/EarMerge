@@ -788,3 +788,9 @@ Visual a olho no app real e no Windows 10; contraste da seta e do contorno no te
 - As cinco chaves futuras de Configurações (e o ícone configurável por dispositivo) seguem fora da tela.
 - Site de download: quando houver endereço, preencher `ProjectLinks.Site`.
 - Acrescentar a atribuição MIT dos Octicons e resolver a regra de marca do GitHub (ou trocar o ícone) antes da release.
+
+### Achados do Marcos na primeira abertura da Home (16/12/2026)
+
+- **Botão para a Home:** a logo já levava à Home, mas sem aparência de botão, e o Marcos pediu um botão. Entrou um botão com ícone de casa ("Voltar para a tela inicial", dica "Tela inicial") ao lado da engrenagem, visível em Enviar, Receber e Configurações e oculto na Home. A logo continua levando à Home. O foco por setas só abre Configurações quando cai na engrenagem (antes, qualquer botão abria, o que o novo botão quebraria).
+- **Tema claro e escuro "cagado":** prints do Marcos mostraram, depois de alternar o tema em Configurações, o botão principal ("Iniciar envio", "Iniciar recepção") e a engrenagem selecionada com o destaque do tema anterior (claro com destaque pálido e texto branco, escuro com destaque escuro). Reproduzido em teste: o WPF UI monta `AccentButtonBackground` e irmãs com o destaque que está nos recursos no momento da troca de tema, e o `ThemeService` aplicava o destaque só depois. Corrigido aplicando o destaque do tema de destino antes da troca (`ThemeServiceTests`). O que o Marcos viu nas outras telas não foi verificado a olho depois da correção; o alto contraste e o tema Automático usam o mesmo caminho e não foram vistos no app real. Testes: 1048 para 1049.
+
