@@ -794,3 +794,29 @@ Visual a olho no app real e no Windows 10; contraste da seta e do contorno no te
 - **Botão para a Home:** a logo já levava à Home, mas sem aparência de botão, e o Marcos pediu um botão. Entrou um botão com ícone de casa ("Voltar para a tela inicial", dica "Tela inicial") ao lado da engrenagem, visível em Enviar, Receber e Configurações e oculto na Home. A logo continua levando à Home. O foco por setas só abre Configurações quando cai na engrenagem (antes, qualquer botão abria, o que o novo botão quebraria).
 - **Tema claro e escuro "cagado":** prints do Marcos mostraram, depois de alternar o tema em Configurações, o botão principal ("Iniciar envio", "Iniciar recepção") e a engrenagem selecionada com o destaque do tema anterior (claro com destaque pálido e texto branco, escuro com destaque escuro). Reproduzido em teste: o WPF UI monta `AccentButtonBackground` e irmãs com o destaque que está nos recursos no momento da troca de tema, e o `ThemeService` aplicava o destaque só depois. Corrigido aplicando o destaque do tema de destino antes da troca (`ThemeServiceTests`). O que o Marcos viu nas outras telas não foi verificado a olho depois da correção; o alto contraste e o tema Automático usam o mesmo caminho e não foram vistos no app real. Testes: 1048 para 1049.
 
+### Parte 3c: testes reais H1a a H1l (Marcos, 20/12/2026)
+
+Máquina: notebook do Marcos, Windows 11 Pro 10.0.26300, app compilado em Release de 16/12/2026 (com a correção do tema e o botão de casa). Driver de áudio não anotado. Fonte: `Testes_H1.docx` (prints e tabelas preenchidas no Obsidian). Eu li as tabelas e vi os prints reduzidos, sem ampliar cada um.
+
+| Teste | Resultado anotado pelo Marcos |
+|---|---|
+| H1a primeira abertura | Passou (Home, alternador oculto, caixa marcada, igual à imagem aprovada) |
+| H1b cartões (mouse, foco, pressionado, soltar fora, Enter e Espaço) | Passou, todas "sim" |
+| H1c caixa da Home e Configurações | Passou (muda na hora nos dois sentidos e continua depois de reabrir) |
+| H1d opção desligada | Passou (abre em Receber, depois em Enviar, e na Home sem último papel) |
+| H1e `settings.json` antigo com `papel` | Passou: sem aviso, sem `.corrompido-*`, formato novo depois de escolher um papel, variação `retomarUltimoPapel: true` abriu em Enviar |
+| H1f conteúdo fixo e rolagem | Passou: sem botão do site, nenhum "PC" ou "notebook" |
+| H1g links | Passou: VB-Cable, GitHub e issues abriram, nenhuma aba extra |
+| H1h Configurações aberta da Home | Passou com uma observação (abaixo) |
+| H1i logo e nome | Passou com uma observação (abaixo) |
+| H1j recepção ativa | Passou, todas "sim" (diálogo com foco em Cancelar, Esc mantém a recepção) |
+| H1k envio ativo | Passou, todas "sim" (som do notebook voltou, sem aviso de mudo pendente) |
+| H1l janela mínima, escalas, alto contraste, teclado, Narrador | Passou, todas "sim" |
+| H1m `--autostart` e minimizado | Não feito, só depois da parte 4 |
+
+Observações do Marcos:
+- **H1h, "Voltar":** abrindo Configurações a partir de um papel, o Voltar volta ao papel, não à Home. É o comportamento programado (`_settingsReturn`: volta à tela de onde veio). A linha da tabela esperava a Home porque o roteiro pede abrir a partir da Home, então não é defeito, mas o roteiro não deixava claro. O botão de casa, que veio depois, é o caminho direto para a Home.
+- **H1i, arrastar pela logo:** clicando e segurando na logo não dá para arrastar a janela, e o Marcos acredita que isso não atrapalha. Arrastar pelo resto da barra de título funciona. É consequência de a logo ser um botão na barra de título.
+
+Não verificado: o que o Narrador falou (o Marcos respondeu só "sim", sem anotar as frases, então os nomes acessíveis "Escolher Enviar", "Escolher Receber" e "Início" não estão confirmados palavra por palavra); as quatro paletas de alto contraste foram só vistas nos prints reduzidos, sem anotação por paleta (os pincéis novos da Home não têm versão própria de alto contraste, risco já registrado); Windows 10; escalas acima de 150% (o print de 175% existe, sem anotação); o "som volta" do H1k é só o que o Marcos ouviu.
+
