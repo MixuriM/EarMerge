@@ -2,7 +2,7 @@
 
 ## [Não lançado]
 
-Configurações, testes reais G1 (20/12/2026, `docs/etapa-6-resultados.md`): as setas do teclado agora escolhem Escuro, Claro ou Automático (antes só moviam o foco; não verificado a olho). "Trocar a porta" não respondeu no teste real e a causa não foi achada. Testes: 1049 para 1050. Segunda rodada: setas do tema e do alternador pelo `PreviewKeyDown`, "Trocar a porta" por `Click`, atraso sem correção silenciosa pelo controle e versão 0.4.0 no diagnóstico; nada disso verificado no app real. Testes: 1050 para 1053.
+Configurações, testes reais G1 (20/12/2026, `docs/etapa-6-resultados.md`): as setas do teclado agora escolhem Escuro, Claro ou Automático (antes só moviam o foco; não verificado a olho). "Trocar a porta" não respondeu no teste real e a causa não foi achada. Testes: 1049 para 1050. Segunda rodada: setas do tema e do alternador pelo `PreviewKeyDown`, "Trocar a porta" por `Click`, atraso sem correção silenciosa pelo controle e versão 0.4.0 no diagnóstico; nada disso verificado no app real. Testes: 1050 para 1053. Terceira rodada: digitar um atraso aceito limpa o aviso de erro sem sair do campo (não verificado no app real). Testes: 1053 para 1054.
 
 Home, achados do Marcos (16/12/2026, `docs/etapa-6-resultados.md`): botão com ícone de casa para voltar à tela inicial (ao lado da engrenagem, oculto na Home) e correção do destaque que ficava com a cor do tema anterior no botão principal e na engrenagem depois de alternar Claro e Escuro. Não verificado a olho depois da correção. Testes: 1048 para 1049.
 
