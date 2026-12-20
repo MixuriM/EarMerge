@@ -169,7 +169,7 @@ public class SettingsPageTests
         Com(AppRole.Receiver, (rig, page) =>
         {
             var campo = Descendants<NumberBox>(page).Single();
-            rig.Vm.DelayValue = 19;
+            rig.Vm.DelayValue = 33; // 19 e 41 o campo corrige sozinho para 20 e 40; 33 é o que sobra de inválido
             rig.Vm.DelayLostFocus();
             Assert.NotNull(rig.Vm.DelayError);
 
@@ -180,16 +180,16 @@ public class SettingsPageTests
             Assert.Null(rig.Vm.DelayError);
             Assert.Equal(30, rig.Settings.Current.ReceiverDelayMs);
 
-            campo.Text = "41";
+            campo.Text = "33";
             rig.Advance(1);
             rig.Vm.Refresh();
             Assert.Equal(30, rig.Settings.Current.ReceiverDelayMs); // texto inválido não grava nem muda o valor
         });
     }
 
-    // G1h (20/12/2026): as setinhas do campo mudam o valor do controle na hora, e o modelo precisa saber sem esperar o campo perder o foco (a ligação era só no LostFocus).
+    // G1h (20/12/2026): as setinhas do campo mudam o valor do controle na hora (a ligação era só no LostFocus) e param em 20 e 40.
     [Fact]
-    public void Setinhas_do_atraso_alem_de_40_e_abaixo_de_20_mostram_o_erro_e_voltar_ao_valido_limpa()
+    public void Setinhas_do_atraso_param_em_20_e_em_40_e_gravam_cada_passo()
     {
         Com(AppRole.Receiver, (rig, page) =>
         {
@@ -205,28 +205,80 @@ public class SettingsPageTests
                 rig.Vm.Refresh();
             }
 
-            campo.Value = 40; // o valor padrão é 30: leva o campo ao limite, como o usuário faria
-            ReceiveScreen.Pump(100);
-            rig.Advance(1);
-            rig.Vm.Refresh();
+            for (var i = 0; i < 4; i++) Clicar(mais); // 30, 35, 40 e a quarta tentativa não passa de 40
+            Assert.Equal(40, campo.Value);
             Assert.Equal(40, rig.Settings.Current.ReceiverDelayMs);
-
-            Clicar(mais); // 45
-            Assert.Equal(45, campo.Value);
-            Assert.NotNull(rig.Vm.DelayError);
-            Assert.Equal(40, rig.Settings.Current.ReceiverDelayMs);
-
-            Clicar(menos); // 40 de novo: limpa o erro
             Assert.Null(rig.Vm.DelayError);
 
-            campo.Value = 20;
+            for (var i = 0; i < 6; i++) Clicar(menos); // 35, 30, 25, 20 e as outras não passam de 20
+            Assert.Equal(20, campo.Value);
+            Assert.Equal(20, rig.Settings.Current.ReceiverDelayMs);
+            Assert.Null(rig.Vm.DelayError);
+        });
+    }
+
+    // G1h (20/12/2026): o campo do atraso não deixa digitar o que nunca seria aceito: só dá para chegar a 20, 25, 30, 35 e 40.
+    [Fact]
+    public void Campo_do_atraso_so_aceita_digitos_que_levam_a_um_valor_aceito()
+    {
+        Com(AppRole.Receiver, (_, page) =>
+        {
+            var campo = Descendants<NumberBox>(page).Single();
+            Assert.Equal(2, campo.MaxLength);
+            Assert.Equal(20, campo.Minimum);
+            Assert.Equal(40, campo.Maximum);
+
+            bool Tratado(string texto)
+            {
+                var args = new TextCompositionEventArgs(Keyboard.PrimaryDevice, new TextComposition(InputManager.Current, campo, texto)) { RoutedEvent = TextCompositionManager.PreviewTextInputEvent };
+                campo.RaiseEvent(args);
+                return args.Handled;
+            }
+
+            void Selecionar(string texto)
+            {
+                campo.Text = texto;
+                campo.CaretIndex = texto.Length;
+            }
+
+            foreach (var proibido in new[] { "-", "a", ",", " ", "1", "5", "9" }) { Selecionar(""); Assert.True(Tratado(proibido), $"'{proibido}' no campo vazio"); }
+
+            Selecionar("3");
+            Assert.True(Tratado("3")); // 33
+            Assert.True(Tratado("1")); // 31
+            Assert.False(Tratado("0")); // 30
+            Assert.False(Tratado("5")); // 35
+
+            Selecionar("4");
+            Assert.True(Tratado("5")); // 45
+            Assert.False(Tratado("0")); // 40
+
+            Selecionar("2");
+            Assert.True(Tratado("9")); // 29
+            Assert.False(Tratado("5")); // 25
+
+            Selecionar("30");
+            Assert.True(Tratado("5")); // 305, mais de dois dígitos
+        });
+    }
+
+    [Fact]
+    public void Texto_incompleto_no_campo_do_atraso_volta_ao_valor_gravado_ao_sair()
+    {
+        Com(AppRole.Receiver, (rig, page) =>
+        {
+            var campo = Descendants<NumberBox>(page).Single();
+            var outro = Descendants<ToggleSwitch>(page).First();
+            campo.Focus();
+            campo.Text = "3"; // incompleto
+            outro.Focus();
             ReceiveScreen.Pump(100);
             rig.Advance(1);
             rig.Vm.Refresh();
-            Clicar(menos); // 15
-            Assert.Equal(15, campo.Value);
-            Assert.NotNull(rig.Vm.DelayError);
-            Assert.Equal(20, rig.Settings.Current.ReceiverDelayMs);
+
+            Assert.Equal("30", campo.Text);
+            Assert.Equal(30, rig.Settings.Current.ReceiverDelayMs);
+            Assert.Null(rig.Vm.DelayError);
         });
     }
 
