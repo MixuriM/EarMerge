@@ -867,3 +867,7 @@ Reteste do Marcos depois da segunda rodada, com prints: "Trocar a porta" agora f
 
 Defeito novo achado no G1h: depois de um valor inválido, digitar um valor aceito (30) não tirava o aviso de erro da tela; só reiniciar o app tirava. Causa: o `NumberBox` só passa o valor ao modelo quando perde o foco, e clicar num espaço vazio da tela não tira o foco do campo (o print mostra o campo ainda focado com 30 e o aviso). Corrigido com `SettingsViewModel.DelayTextEdited`, ligado ao `TextChanged` do campo: texto que já é um atraso aceito vira o valor na hora e segue o caminho normal (grava depois de 500 ms e limpa o aviso). Texto ainda inválido continua sem aviso até sair do campo. Teste novo; **não verificado no app real**. Limite conhecido: o aviso ainda só aparece ao sair do campo, não a cada tecla.
 
+#### Quarta rodada do G1: setinhas do atraso (20/12/2026)
+
+O Marcos viu que, pelas setinhas do campo do atraso, passar de 40 ou ficar abaixo de 20 não mostrava o aviso de erro (voltar a um valor aceito funcionou). Causa, medida em teste com os botões reais do controle: a ligação do valor do `NumberBox` com o modelo só atualizava ao perder o foco (o padrão do controle), então o clique na setinha mudava o campo para 45 e o modelo continuava com 40. Corrigido com `UpdateSourceTrigger=PropertyChanged` na ligação; o teste novo clica nas setinhas (40 para 45 mostra o erro, voltar a 40 limpa, 20 para 15 mostra o erro, e o valor salvo não muda) e falha sem a correção. **Não verificado no app real.**
+
