@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 
@@ -58,6 +59,17 @@ public sealed record AppSettings
     public static bool IsValidPort(int port) => port is >= MinPort and <= MaxPort;
 
     public static bool IsValidDelay(int ms) => ms is >= MinDelayMs and <= MaxDelayMs && (ms - MinDelayMs) % DelayStepMs == 0;
+
+    /// <summary>
+    /// O texto digitado ainda pode virar um atraso aceito (20, 25, 30, 35 ou 40)? Vazio, "2", "3", "4" e os próprios valores aceitos valem; "33", "45", "19", "-60" e letras não.
+    /// A tela usa isto para nem deixar digitar o que nunca seria aceito.
+    /// </summary>
+    public static bool IsDelayPrefix(string text)
+    {
+        for (var ms = MinDelayMs; ms <= MaxDelayMs; ms += DelayStepMs)
+            if (ms.ToString(CultureInfo.InvariantCulture).StartsWith(text, StringComparison.Ordinal)) return true;
+        return false;
+    }
 
     /// <summary>Vazio vale (ainda não informado); fora isso, só IPv4 com quatro partes.</summary>
     public static bool IsValidAddress(string text) =>
