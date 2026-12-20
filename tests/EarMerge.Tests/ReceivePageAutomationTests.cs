@@ -262,6 +262,39 @@ public class ReceivePageAutomationTests
         });
     }
 
+    // G1e (20/12/2026): o aviso de porta em uso aparece DEPOIS de a página abrir (o usuário clica em Iniciar). O botão nasce com o aviso recolhido.
+    [Fact]
+    public void Trocar_a_porta_aciona_o_comando_quando_o_aviso_aparece_depois_da_pagina_aberta()
+    {
+        using var ocupante = new System.Net.Sockets.Socket(System.Net.Sockets.AddressFamily.InterNetwork, System.Net.Sockets.SocketType.Dgram, System.Net.Sockets.ProtocolType.Udp);
+        ocupante.Bind(new System.Net.IPEndPoint(System.Net.IPAddress.Any, 0));
+        using var screen = Ui.Run(() => new ReceiveScreen(port: ((System.Net.IPEndPoint)ocupante.LocalEndPoint!).Port));
+        Ui.Run(() =>
+        {
+            var chamadas = 0;
+            var (page, source) = ReceiveScreen.Mount(screen, 1000);
+            using (source)
+            {
+                page.OpenSettingsCommand = new RelayStub(() => chamadas++);
+                Assert.DoesNotContain(Descendants<ButtonBase>(page), b => b.IsVisible && UIElementAutomationPeer.CreatePeerForElement(b).GetName() == "Trocar a porta");
+
+                screen.Vm.ToggleReceptionCommand.Execute(null);
+                screen.Refresh();
+                ReceiveScreen.Pump(400);
+                page.UpdateLayout();
+                ReceiveScreen.Pump(200);
+
+                Assert.True(screen.Vm.ErrorText is not null, "ErrorText nulo");
+                var botao = Descendants<ButtonBase>(page).FirstOrDefault(b => UIElementAutomationPeer.CreatePeerForElement(b).GetName() == "Trocar a porta");
+                Assert.True(botao is not null, "botão não existe: " + string.Join("|", Descendants<ButtonBase>(page).Select(b => UIElementAutomationPeer.CreatePeerForElement(b).GetName())));
+                Assert.True(botao!.IsVisible, "botão invisível");
+                ((IInvokeProvider)UIElementAutomationPeer.CreatePeerForElement(botao).GetPattern(PatternInterface.Invoke)!).Invoke();
+                ReceiveScreen.Pump(200);
+                Assert.Equal(1, chamadas);
+            }
+        });
+    }
+
     private sealed class RelayStub(Action run) : ICommand
     {
         public event EventHandler? CanExecuteChanged { add { } remove { } }

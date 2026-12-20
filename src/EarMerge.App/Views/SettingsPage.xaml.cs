@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Threading;
 using EarMerge.App.Controls;
 using EarMerge.App.ViewModels;
@@ -81,6 +82,17 @@ public partial class SettingsPage : UserControl
         PortBox.Focus();
         PortBox.SelectAll();
     });
+
+    // As setas só moviam o foco entre Escuro, Claro e Automático (G1f, 20/12/2026): a opção que recebe o foco por seta passa a ser a escolhida, como no alternador de papel da janela.
+    // Tab não conta, só as setas.
+    private void OnThemeFocus(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        if (!(Keyboard.IsKeyDown(Key.Left) | Keyboard.IsKeyDown(Key.Right) | Keyboard.IsKeyDown(Key.Up) | Keyboard.IsKeyDown(Key.Down)))
+            return;
+
+        if (e.NewFocus is RadioButton { IsChecked: false, Command: { } comando } opcao && comando.CanExecute(opcao.CommandParameter))
+            comando.Execute(opcao.CommandParameter);
+    }
 
     private void OnPortLostFocus(object sender, RoutedEventArgs e) => Model?.PortLostFocus();
 
