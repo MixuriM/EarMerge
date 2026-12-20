@@ -49,6 +49,9 @@ public sealed class TrayController : IDisposable
         host.CommandInvoked += OnCommand;
     }
 
+    /// <summary>O ícone está de fato na bandeja (<see cref="ITrayHost.IsRegistered"/>).</summary>
+    public bool IsRegistered => _host.IsRegistered;
+
     public void Tick()
     {
         _status = _app.ReadStatus();

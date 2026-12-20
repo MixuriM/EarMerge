@@ -29,6 +29,9 @@ public sealed class ExitFlow(
         // sem fonte: o mockup só desenhou o diálogo do envio
         : new("Sair do EarMerge?", "A recepção está ativa. Ao sair, o EarMerge para de receber: o áudio dos emissores deixa de tocar aqui e o retorno do microfone fecha.", "Sair e parar a recepção", "Continuar recebendo");
 
+    /// <summary>Fim de sessão do Windows: a saída já foi decidida por fora, o fechar das janelas não pode perguntar nem esconder.</summary>
+    public void MarkExiting() => _exiting = true;
+
     /// <summary>Verdadeiro se o app está saindo (agora ou já estava). Falso se o usuário cancelou: nada mudou.</summary>
     public bool RequestExit()
     {
@@ -68,5 +71,26 @@ public sealed class ExitFlow(
         {
             log($"falha ao {what}: {e.GetType().Name}: {e.Message}");
         }
+    }
+}
+
+/// <summary>
+/// O que o botão de fechar da janela faz (D6 e D7 da parte 4a). Com "fechar para a bandeja" ligada E o ícone de fato na bandeja, só esconde a janela: as sessões continuam
+/// e nada é destruído. Sem a chave, ou sem ícone (esconder deixaria o app sem como voltar), fecha de verdade pelo <see cref="ExitFlow"/>, que pergunta se há sessão ativa.
+/// </summary>
+public sealed class WindowCloseGuard(Func<bool> closeToTray, Func<bool> trayRegistered, ExitFlow exit, Action hideWindow, Action windowWentToTray)
+{
+    /// <summary>Verdadeiro se a janela pode fechar agora.</summary>
+    public bool MayClose()
+    {
+        if (exit.IsExiting) return true;
+        if (closeToTray() && trayRegistered())
+        {
+            hideWindow();
+            windowWentToTray();
+            return false;
+        }
+
+        return exit.RequestExit();
     }
 }

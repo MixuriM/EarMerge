@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Windows;
 using EarMerge.App.Services;
+using EarMerge.App.Tray;
 using EarMerge.App.ViewModels;
 using EarMerge.Audio;
 using EarMerge.Core;
@@ -17,10 +18,13 @@ public partial class App : Application
     private ServiceProvider? _services;
     private SenderSession? _sender;
     private FileLog? _log;
+    private TrayController? _tray;
+    private System.Windows.Threading.DispatcherTimer? _trayTimer;
 
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        ShutdownMode = ShutdownMode.OnMainWindowClose; // a janela pode ficar escondida na bandeja: só Shutdown() ou o fechar de verdade encerram
 
         _instance = SingleInstance.TryAcquire();
         if (_instance is null)
@@ -148,12 +152,86 @@ public partial class App : Application
             log.Flush(); // o processo morre logo depois: sem isto a linha não chega ao disco
         };
         AppDomain.CurrentDomain.ProcessExit += (_, _) => _sender.EmergencyRestore();
-        SessionEnding += (_, _) => _sender.Stop(); // na thread da interface: para tudo e devolve o mudo, e a sessão não fica 'rodando' sem guarda se o fim de sessão for cancelado
+        ExitFlow? exitFlow = null;
+        SessionEnding += (_, _) =>
+        {
+            exitFlow?.MarkExiting(); // o fechar das janelas que o WPF faz a seguir não pode perguntar nem esconder
+            _sender.Stop();
+        }; // na thread da interface: para tudo e devolve o mudo, e a sessão não fica 'rodando' sem guarda se o fim de sessão for cancelado
 
         var window = _services.GetRequiredService<MainWindow>();
         _services.GetRequiredService<ThemeService>().Apply(loaded.Settings.Theme, window);
-        _instance.WhenAnotherStarts(() => Dispatcher.BeginInvoke(window.BringToFront));
+        _instance.WhenAnotherStarts(() => Dispatcher.BeginInvoke(window.BringToFront)); // também traz a janela escondida na bandeja (D5)
+
+        // Parte 4a: ícone na bandeja, Sair e fechar para a bandeja. O ícone fica sempre; esconder a janela só vale com a chave ligada e o ícone de fato registrado.
+        var shell = _services.GetRequiredService<ShellViewModel>();
+        var roleSessions = new Dictionary<AppRole, IRoleSession>
+        {
+            [AppRole.Sender] = new SenderRoleSession(_sender),
+            [AppRole.Receiver] = new ReceiverRoleSession(receiver),
+        };
+        exitFlow = new ExitFlow(
+            roleSessions,
+            prompt =>
+            {
+                window.BringToFront(); // sem janela à vista o diálogo não teria dono: ela aparece e o usuário vê o que será parado
+                return Views.ConfirmDialog.ShowChoice(window, prompt.Title, prompt.Message, prompt.ActionText, prompt.SafeText);
+            },
+            () => _sender.EmergencyRestore(),
+            () => _tray?.Dispose(),
+            () => Dispatcher.BeginInvoke(new Action(Shutdown)),
+            log.Write);
+        var flow = exitFlow;
+        var trayApp = new TrayApp(
+            shell, receiver, _sender,
+            _services.GetRequiredService<SendViewModel>(), _services.GetRequiredService<ReceiveViewModel>(),
+            () => window.IsHiddenOrMinimized,
+            window.BringToFront,
+            role =>
+            {
+                shell.SelectRoleCommand.Execute(role);
+                window.BringToFront();
+            },
+            flow.RequestExit);
+        try
+        {
+            _tray = new TrayController(new ShellTrayHost(), trayApp, () => Environment.TickCount64);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            log.Write($"não consegui criar o ícone da bandeja: {ex.GetType().Name}: {ex.Message}"); // o app segue sem bandeja; fechar a janela encerra, como antes
+        }
+
+        window.CloseGuard = new WindowCloseGuard(
+            () => settingsService.Current.CloseToTray,
+            () => _tray?.IsRegistered ?? false,
+            flow,
+            window.Hide,
+            () => _tray?.WindowWentToTray()).MayClose;
         window.Show();
+
+        if (_tray is not null)
+        {
+            var failed = false;
+            void Tick()
+            {
+                try
+                {
+                    _tray?.Tick();
+                }
+                catch (Exception ex) when (ex is not OutOfMemoryException)
+                {
+                    if (failed) return;
+                    failed = true; // uma linha só: a leitura repete a cada segundo
+                    log.Write($"falha ao atualizar a bandeja: {ex.GetType().Name}: {ex.Message}");
+                }
+            }
+
+            Tick();
+            _trayTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+            _trayTimer.Tick += (_, _) => Tick();
+            _trayTimer.Start();
+        }
     }
 
     // Diálogo do VB-Cable (D9): só a página oficial é aberta, e só se o usuário pedir. "Agora não" é o botão seguro (foco inicial, Enter e Esc).
@@ -210,8 +288,10 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         _sender?.EmergencyRestore(); // primeiro: o som volta mesmo que o descarte seguinte demore
+        _trayTimer?.Stop();
         try
         {
+            _tray?.Dispose(); // tira o ícone da bandeja: sem isto ele ficaria fantasma até o mouse passar por cima
             _services?.Dispose();
         }
         finally

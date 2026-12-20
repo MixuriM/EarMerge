@@ -47,6 +47,8 @@ public sealed class ShellTrayHost : ITrayHost
 
     public event Action<TrayCommand>? CommandInvoked;
 
+    public bool IsRegistered => _added && !_disposed;
+
     public void Update(TrayIconState state, string tooltip, IReadOnlyList<TrayMenuItem> menu)
     {
         if (_disposed) return;
