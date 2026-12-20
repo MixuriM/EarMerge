@@ -162,6 +162,31 @@ public class SettingsPageTests
         return new KeyEventArgs(Keyboard.PrimaryDevice, origem, Environment.TickCount, tecla) { RoutedEvent = Keyboard.PreviewKeyDownEvent };
     }
 
+    // G1h (20/12/2026): com o aviso de erro na tela, digitar um atraso aceito limpa o aviso e grava sem precisar tirar o foco do campo.
+    [Fact]
+    public void Digitar_um_atraso_valido_limpa_o_aviso_de_erro_sem_sair_do_campo()
+    {
+        Com(AppRole.Receiver, (rig, page) =>
+        {
+            var campo = Descendants<NumberBox>(page).Single();
+            rig.Vm.DelayValue = 19;
+            rig.Vm.DelayLostFocus();
+            Assert.NotNull(rig.Vm.DelayError);
+
+            campo.Text = "30";
+            rig.Advance(1);
+            rig.Vm.Refresh();
+
+            Assert.Null(rig.Vm.DelayError);
+            Assert.Equal(30, rig.Settings.Current.ReceiverDelayMs);
+
+            campo.Text = "41";
+            rig.Advance(1);
+            rig.Vm.Refresh();
+            Assert.Equal(30, rig.Settings.Current.ReceiverDelayMs); // texto inválido não grava nem muda o valor
+        });
+    }
+
     [Fact]
     public void Setas_escolhem_o_tema_vizinho_e_dao_a_volta()
     {

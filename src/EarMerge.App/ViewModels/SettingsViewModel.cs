@@ -226,6 +226,17 @@ public sealed partial class SettingsViewModel : ObservableObject
         if (_portPending) CommitPort();
     }
 
+    /// <summary>
+    /// O texto do campo do atraso mudou (a cada tecla). O <c>NumberBox</c> só passa o valor ao modelo quando perde o foco, e clicar num espaço vazio da tela não tira o foco do campo
+    /// (G1h, 20/12/2026: o aviso de erro ficava na tela mesmo com 30 digitado). Texto que já é um atraso aceito vira o valor na hora e segue o caminho normal (grava depois de 500 ms e limpa o erro).
+    /// Texto ainda inválido não faz nada: o aviso só aparece ao sair do campo.
+    /// </summary>
+    public void DelayTextEdited(string? text)
+    {
+        if (int.TryParse(text?.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var ms) && AppSettings.IsValidDelay(ms) && DelayValue != ms)
+            DelayValue = ms;
+    }
+
     /// <summary>O <c>NumberBox</c> do atraso perdeu o foco: grava já, se for válido.</summary>
     public void DelayLostFocus()
     {
