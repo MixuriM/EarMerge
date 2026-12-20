@@ -105,6 +105,19 @@ public class RoleSessionTests
         Assert.Equal([ShellViewModel.SwitchFailedText], shell.Notices);
     }
 
+    [Fact]
+    public void Excecao_ao_parar_vai_para_o_log()
+    {
+        var log = new List<string>();
+        var shell = new ShellViewModel(AppRole.Receiver, [], new Dictionary<AppRole, IRoleSession> { [AppRole.Receiver] = new ThrowingRole() }, _ => true, log.Add);
+
+        shell.SelectRoleCommand.Execute(AppRole.Sender);
+
+        var linha = Assert.Single(log);
+        Assert.Contains("InvalidOperationException", linha);
+        Assert.Contains("falha ao parar (falsa)", linha);
+    }
+
     private sealed class ThrowingRole : IRoleSession
     {
         public bool IsActive => true;

@@ -31,10 +31,12 @@ public sealed partial class ShellViewModel : ObservableObject
 
     private readonly IReadOnlyDictionary<AppRole, IRoleSession> _sessions;
     private readonly Func<RoleSwitchPrompt, bool> _confirm;
+    private readonly Action<string> _log;
     private ShellPage _settingsReturn = ShellPage.Home;
 
-    public ShellViewModel(AppRole? role, IReadOnlyList<string> notices, IReadOnlyDictionary<AppRole, IRoleSession>? sessions = null, Func<RoleSwitchPrompt, bool>? confirm = null)
+    public ShellViewModel(AppRole? role, IReadOnlyList<string> notices, IReadOnlyDictionary<AppRole, IRoleSession>? sessions = null, Func<RoleSwitchPrompt, bool>? confirm = null, Action<string>? log = null)
     {
+        _log = log ?? (_ => { });
         Notices = new ObservableCollection<string>(notices);
         _sessions = sessions ?? new Dictionary<AppRole, IRoleSession>();
         _confirm = confirm ?? (_ => false);
@@ -121,7 +123,7 @@ public sealed partial class ShellViewModel : ObservableObject
     private void GoHome() => Page = ShellPage.Home;
 
     // Exceção ao parar conta como falha: o papel não troca e o aviso aparece, em vez de a janela cair com a sessão em estado incerto.
-    private static bool TryStop(IRoleSession session)
+    private bool TryStop(IRoleSession session)
     {
         try
         {
@@ -129,6 +131,7 @@ public sealed partial class ShellViewModel : ObservableObject
         }
         catch (Exception e) when (e is not OutOfMemoryException)
         {
+            _log($"falha ao parar a sessão na troca de papel: {e.GetType().Name}: {e.Message}");
             return false;
         }
     }
