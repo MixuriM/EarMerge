@@ -58,10 +58,20 @@ public partial class MainWindow : FluentWindow
     /// </summary>
     public Func<bool>? CloseGuard { get; set; }
 
+    private bool _closing;
+
     protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
     {
         base.OnClosing(e);
-        if (CloseGuard is { } guard && !guard()) e.Cancel = true;
+        _closing = true; // o guarda pode abrir um diálogo que chama BringToFront
+        try
+        {
+            if (CloseGuard is { } guard && !guard()) e.Cancel = true;
+        }
+        finally
+        {
+            if (e.Cancel) _closing = false;
+        }
     }
 
     /// <summary>Escondida (na bandeja) ou minimizada: com a janela à frente o app já mostra o que acontece e não precisa de notificação.</summary>
@@ -71,7 +81,7 @@ public partial class MainWindow : FluentWindow
     public void BringToFront()
     {
         if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
-        Show();
+        if (!_closing) Show(); // Show durante o fechar lança InvalidOperationException; a janela do fechar já está à vista
         Activate();
     }
 

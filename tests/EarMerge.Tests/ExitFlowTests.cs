@@ -180,6 +180,29 @@ public class WindowCloseGuardTests
     }
 
     [Fact]
+    public void Segundo_Sair_com_a_pergunta_aberta_nao_abre_outra_pergunta_nem_repete_a_saida()
+    {
+        var rig = new Rig { SessionActive = true };
+        var prompts = 0;
+        ExitFlow? flow = null;
+        var events = new List<string>();
+        var session = new ActiveSession(() => true, events);
+        flow = new ExitFlow(new Dictionary<AppRole, IRoleSession> { [AppRole.Sender] = session },
+            _ =>
+            {
+                prompts++;
+                Assert.False(flow!.RequestExit()); // o clique em Sair feito com a pergunta aberta
+                return true;
+            },
+            () => events.Add("devolver mudo à força"), () => events.Add("remover ícone"), () => events.Add("encerrar"), events.Add);
+
+        Assert.True(flow.RequestExit());
+
+        Assert.Equal(1, prompts);
+        Assert.Equal(new[] { "parar envio", "remover ícone", "encerrar" }, events);
+    }
+
+    [Fact]
     public void Chave_ligada_esconde_a_janela_sem_parar_a_sessao_sem_tirar_o_icone_e_sem_encerrar()
     {
         var rig = new Rig { CloseToTray = true, SessionActive = true };

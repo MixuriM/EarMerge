@@ -177,7 +177,11 @@ public partial class App : Application
                 window.BringToFront(); // sem janela à vista o diálogo não teria dono: ela aparece e o usuário vê o que será parado
                 return Views.ConfirmDialog.ShowChoice(window, prompt.Title, prompt.Message, prompt.ActionText, prompt.SafeText);
             },
-            () => _sender.EmergencyRestore(),
+            () =>
+            {
+                var left = _sender.EmergencyRestore();
+                if (left > 0) log.Write("AVISO: saí com o mudo do som deste dispositivo sem devolver; a próxima abertura tenta de novo");
+            },
             () => _tray?.Dispose(),
             () => Dispatcher.BeginInvoke(new Action(Shutdown)),
             log.Write);
@@ -192,10 +196,11 @@ public partial class App : Application
                 shell.SelectRoleCommand.Execute(role);
                 window.BringToFront();
             },
-            flow.RequestExit);
+            flow.RequestExit,
+            log.Write);
         try
         {
-            _tray = new TrayController(new ShellTrayHost(), trayApp, () => Environment.TickCount64);
+            _tray = new TrayController(new ShellTrayHost(log: log.Write), trayApp, () => Environment.TickCount64);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -212,18 +217,19 @@ public partial class App : Application
 
         if (_tray is not null)
         {
-            var failed = false;
+            var failures = 0;
             void Tick()
             {
                 try
                 {
                     _tray?.Tick();
+                    failures = 0;
                 }
                 catch (Exception ex) when (ex is not OutOfMemoryException)
                 {
-                    if (failed) return;
-                    failed = true; // uma linha só: a leitura repete a cada segundo
-                    log.Write($"falha ao atualizar a bandeja: {ex.GetType().Name}: {ex.Message}");
+                    failures++;
+                    // a leitura repete a cada segundo: loga a primeira falha e depois de 10 em 10
+                    if (failures % 10 == 1) log.Write($"falha ao atualizar a bandeja ({failures}): {ex.GetType().Name}: {ex.Message}");
                 }
             }
 
@@ -291,7 +297,15 @@ public partial class App : Application
         _trayTimer?.Stop();
         try
         {
-            _tray?.Dispose(); // tira o ícone da bandeja: sem isto ele ficaria fantasma até o mouse passar por cima
+            try
+            {
+                _tray?.Dispose(); // tira o ícone da bandeja: sem isto ele ficaria fantasma até o mouse passar por cima
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                _log?.Write($"falha ao remover o ícone da bandeja: {ex.GetType().Name}: {ex.Message}");
+            }
+
             _services?.Dispose();
         }
         finally

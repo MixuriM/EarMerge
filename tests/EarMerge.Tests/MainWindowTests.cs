@@ -148,6 +148,27 @@ public class MainWindowTests
     }
 
     [Fact]
+    public void BringToFront_dentro_do_fechar_nao_lanca_porque_Show_nao_vale_com_a_janela_fechando()
+    {
+        var chamou = false;
+        ComJanela((window, _) =>
+        {
+            window.CloseGuard = () =>
+            {
+                chamou = true;
+                window.BringToFront(); // o diálogo de sair faz isto antes de perguntar
+                return false;
+            };
+
+            window.Close();
+
+            Assert.True(chamou);
+            Assert.True(window.IsVisible);
+            return 0;
+        });
+    }
+
+    [Fact]
     public void Fechar_com_a_guarda_que_deixa_passar_fecha_de_verdade()
     {
         var fechou = false;

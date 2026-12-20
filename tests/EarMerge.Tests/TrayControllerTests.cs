@@ -188,6 +188,34 @@ public class TrayControllerTests
     }
 
     [Fact]
+    public void Janela_escondida_sem_icone_na_bandeja_volta_a_aparecer_depois_de_3_ticks()
+    {
+        var (controller, host, app) = Make();
+        host.IsRegistered = false;
+        app.WindowHidden = true;
+
+        controller.Tick();
+        controller.Tick();
+        Assert.DoesNotContain("abrir", app.Calls);
+        controller.Tick();
+        controller.Tick();
+
+        Assert.Single(app.Calls, c => c == "abrir"); // uma vez só, não a cada segundo
+    }
+
+    [Fact]
+    public void Janela_escondida_com_icone_registrado_continua_escondida()
+    {
+        var (controller, host, app) = Make();
+        host.IsRegistered = true;
+        app.WindowHidden = true;
+
+        for (var i = 0; i < 6; i++) controller.Tick();
+
+        Assert.DoesNotContain("abrir", app.Calls);
+    }
+
+    [Fact]
     public void Dispose_solta_os_eventos_e_descarta_o_host()
     {
         var (controller, host, _) = Make();
