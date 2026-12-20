@@ -129,7 +129,7 @@
                     <!-- Grupo de opções: Tab entra uma vez e as setas trocam (como o alternador de papel). -->
                     <Border Margin="0,12,0,0" HorizontalAlignment="Left" CornerRadius="{StaticResource Radius4}" BorderThickness="1" Padding="2"
                             BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" Background="{DynamicResource ControlFillColorDefaultBrush}"
-                            AutomationProperties.Name="Tema" KeyboardNavigation.TabNavigation="Once" GotKeyboardFocus="OnThemeFocus">
+                            AutomationProperties.Name="Tema" KeyboardNavigation.TabNavigation="Once" PreviewKeyDown="OnThemeKeyDown">
                         <StackPanel Orientation="Horizontal">
                             <RadioButton GroupName="Tema" Style="{StaticResource SegmentRadioButton}" AutomationProperties.Name="Escuro"
                                          IsChecked="{Binding Theme, Mode=OneWay, Converter={StaticResource EnumEquals}, ConverterParameter=Dark}"
@@ -189,7 +189,7 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
                                 <TextBlock Style="{StaticResource Text.Caption}" Text="Atraso alvo" Margin="0,0,0,4" />
-                                <ui:NumberBox x:Name="DelayBox" Value="{Binding DelayValue, Mode=TwoWay}" Minimum="20" Maximum="40" SmallChange="5" LargeChange="5" MaxDecimalPlaces="0"
+                                <ui:NumberBox x:Name="DelayBox" Value="{Binding DelayValue, Mode=TwoWay}" SmallChange="5" LargeChange="5" MaxDecimalPlaces="0"
                                               SpinButtonPlacementMode="Inline" LostFocus="OnDelayLostFocus"
                                               AutomationProperties.Name="Atraso do receptor, em milissegundos, de 20 a 40" AutomationProperties.HelpText="{Binding DelayError}" />
                             </StackPanel>
