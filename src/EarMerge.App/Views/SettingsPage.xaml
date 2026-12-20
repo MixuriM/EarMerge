@@ -43,7 +43,7 @@
 
     <!-- Tela Configurações (Etapa 6, parte 3b). Mesmo esqueleto das telas Receber e Enviar: rolagem vertical e título no mesmo lugar. Ordem de tabulação do mockup:
          Voltar, chave da tela inicial, chave dos contadores, porta, tema, saída, microfone, atraso, copiar diagnóstico, abrir pasta de logs. Dispositivos e Atraso só no papel Receptor ou nas Configurações abertas da Home (parte 3c).
-         As cinco chaves futuras (iniciar com o Windows e irmãs) NÃO aparecem nesta parte. -->
+         As chaves futuras (iniciar com o Windows, iniciar minimizado e atualização automática) NÃO aparecem; fechar para a bandeja entrou na parte 4a. -->
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
         <StackPanel Margin="32,16,32,24">
             <ui:Button Command="{Binding CloseSettingsCommand}" Content="Voltar" MinHeight="32"
@@ -71,6 +71,18 @@
                         </StackPanel>
                         <ui:ToggleSwitch Grid.Column="1" IsChecked="{Binding ShowHomeOnStart, Mode=TwoWay}" Style="{StaticResource AccessibleToggleSwitch}"
                                          AutomationProperties.Name="Mostrar a tela inicial ao abrir" />
+                    </Grid>
+                    <Grid Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,16,0" VerticalAlignment="Center">
+                            <TextBlock Style="{StaticResource Text.Body}" Text="Fechar a janela minimiza para a bandeja" TextWrapping="Wrap" />
+                            <TextBlock Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Text="Sair de verdade é pelo menu da bandeja." />
+                        </StackPanel>
+                        <ui:ToggleSwitch Grid.Column="1" IsChecked="{Binding CloseToTray, Mode=TwoWay}" Style="{StaticResource AccessibleToggleSwitch}"
+                                         AutomationProperties.Name="Fechar a janela minimiza para a bandeja" />
                     </Grid>
                     <Grid Margin="0,12,0,0">
                         <Grid.ColumnDefinitions>

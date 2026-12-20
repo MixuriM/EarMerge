@@ -106,6 +106,10 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     public partial bool ShowPacketCounters { get; set; }
 
+    /// <summary>"Fechar a janela minimiza para a bandeja" (parte 4a, D6). Vale já no próximo fechar da janela.</summary>
+    [ObservableProperty]
+    public partial bool CloseToTray { get; set; }
+
     /// <summary>"Mostrar a tela inicial ao abrir": a mesma opção da caixa da Home, uma só fonte (<see cref="AppSettings.ShowHomeOnStart"/>).</summary>
     [ObservableProperty]
     public partial bool ShowHomeOnStart { get; set; }
@@ -157,6 +161,11 @@ public sealed partial class SettingsViewModel : ObservableObject
     partial void OnShowPacketCountersChanged(bool value)
     {
         if (!_applying) _settings.Update(s => s with { ShowPacketCounters = value });
+    }
+
+    partial void OnCloseToTrayChanged(bool value)
+    {
+        if (!_applying) _settings.Update(s => s with { CloseToTray = value });
     }
 
     partial void OnSelectedOutputChanged(DeviceChoice? value)
@@ -313,6 +322,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         try
         {
             ShowPacketCounters = current.ShowPacketCounters;
+            CloseToTray = current.CloseToTray;
             ShowHomeOnStart = current.ShowHomeOnStart;
             Theme = current.Theme;
             if (!_portPending && PortError is null) PortText = current.Port.ToString(CultureInfo.InvariantCulture);
@@ -337,6 +347,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             PortText = current.Port.ToString(CultureInfo.InvariantCulture);
             DelayValue = current.ReceiverDelayMs;
             ShowPacketCounters = current.ShowPacketCounters;
+            CloseToTray = current.CloseToTray;
             ShowHomeOnStart = current.ShowHomeOnStart;
             Theme = current.Theme;
         }

@@ -69,15 +69,15 @@ public class SettingsPageTests
     // Conteúdo por papel ---------------------------------------------------------------------------------------------
 
     [Fact]
-    public void Receptor_mostra_os_cinco_grupos_e_so_as_duas_chaves_de_Geral()
+    public void Receptor_mostra_os_cinco_grupos_e_so_as_tres_chaves_de_Geral()
     {
         Com(AppRole.Receiver, (_, page) =>
         {
             var textos = Textos(page);
             foreach (var esperado in new[] { "Configurações", "Geral", "Rede", "Tema", "Dispositivos (Receptor)", "Atraso do receptor (jitter buffer)", "Diagnóstico", "Mostrar contadores de pacotes na tela Enviar", "Mostrar a tela inicial ao abrir" })
                 Assert.Contains(esperado, textos);
-            // As cinco chaves futuras (iniciar com o Windows e irmãs) não aparecem: só a da tela inicial e a dos contadores.
-            Assert.Equal(["Mostrar a tela inicial ao abrir", "Mostrar contadores de pacotes na tela Enviar"], Descendants<ToggleSwitch>(page).Select(c => AutomationProperties.GetName(c)).Order());
+            // As chaves futuras (iniciar com o Windows e irmãs) não aparecem: só a da tela inicial, a de fechar para a bandeja (parte 4a) e a dos contadores.
+            Assert.Equal(["Fechar a janela minimiza para a bandeja", "Mostrar a tela inicial ao abrir", "Mostrar contadores de pacotes na tela Enviar"], Descendants<ToggleSwitch>(page).Select(c => AutomationProperties.GetName(c)).Order());
         });
     }
 
@@ -108,14 +108,14 @@ public class SettingsPageTests
     }
 
     [Fact]
-    public void As_cinco_chaves_futuras_nao_aparecem_em_nenhum_papel()
+    public void As_chaves_futuras_nao_aparecem_em_nenhum_papel()
     {
         foreach (var papel in new[] { AppRole.Receiver, AppRole.Sender })
         {
             Com(papel, (_, page) =>
             {
                 var tudo = string.Join("|", Textos(page));
-                foreach (var proibido in new[] { "Iniciar com o Windows", "Iniciar minimizado", "Retomar o último papel", "Fechar a janela minimiza", "Atualização automática" })
+                foreach (var proibido in new[] { "Iniciar com o Windows", "Iniciar minimizado", "Retomar o último papel", "Atualização automática" })
                     Assert.DoesNotContain(proibido, tudo);
             });
         }
@@ -274,8 +274,12 @@ public class SettingsPageTests
     {
         Com(AppRole.Receiver, (_, page) =>
         {
-            foreach (var nome in new[] { "Mostrar contadores de pacotes na tela Enviar", "Mostrar a tela inicial ao abrir" })
-                Assert.Equal(nome, UIElementAutomationPeer.CreatePeerForElement(Chave(page, nome)).GetName());
+            foreach (var nome in new[] { "Mostrar contadores de pacotes na tela Enviar", "Mostrar a tela inicial ao abrir", "Fechar a janela minimiza para a bandeja" })
+            {
+                var peer = UIElementAutomationPeer.CreatePeerForElement(Chave(page, nome));
+                Assert.Equal(nome, peer.GetName());
+                Assert.NotNull(peer.GetPattern(PatternInterface.Toggle)); // o leitor de tela anuncia ligado ou desligado
+            }
 
             var radios = Descendants<RadioButton>(page).ToList();
             Assert.Equal(3, radios.Count);
@@ -315,6 +319,18 @@ public class SettingsPageTests
     }
 
     [Fact]
+    public void Chave_de_fechar_para_a_bandeja_tem_o_texto_do_mockup_e_aparece_nos_dois_papeis()
+    {
+        foreach (var papel in new[] { AppRole.Receiver, AppRole.Sender })
+            Com(papel, (_, page) =>
+            {
+                var textos = Textos(page);
+                Assert.Contains("Fechar a janela minimiza para a bandeja", textos);
+                Assert.Contains("Sair de verdade é pelo menu da bandeja.", textos);
+            });
+    }
+
+    [Fact]
     public void Ordem_de_tabulacao_e_a_do_mockup()
     {
         Com(AppRole.Receiver, (_, page) =>
@@ -325,7 +341,7 @@ public class SettingsPageTests
                 .Select(c => c is Button b ? b.Content?.ToString() : AutomationProperties.GetName(c))
                 .ToList();
 
-            string[] esperado = ["Voltar", "Mostrar contadores de pacotes na tela Enviar", "Porta UDP", "Escuro", "Claro", "Automático, segue o Windows", "Saída de áudio", "Microfone", "Atraso do receptor, em milissegundos, de 20 a 40", "Copiar diagnóstico", "Abrir pasta de logs"];
+            string[] esperado = ["Voltar", "Fechar a janela minimiza para a bandeja", "Mostrar contadores de pacotes na tela Enviar", "Porta UDP", "Escuro", "Claro", "Automático, segue o Windows", "Saída de áudio", "Microfone", "Atraso do receptor, em milissegundos, de 20 a 40", "Copiar diagnóstico", "Abrir pasta de logs"];
             Assert.Equal(esperado, ordem.Where(esperado.Contains).Distinct().ToList());
         });
     }
@@ -421,6 +437,10 @@ public class SettingsPageTests
 
             Chave(page, "Mostrar a tela inicial ao abrir").IsChecked = false;
             Assert.False(rig.Settings.Current.ShowHomeOnStart);
+
+            Assert.False(rig.Settings.Current.CloseToTray); // desligada por padrão
+            Chave(page, "Fechar a janela minimiza para a bandeja").IsChecked = true;
+            Assert.True(rig.Settings.Current.CloseToTray);
 
             var claro = Descendants<RadioButton>(page).Single(r => AutomationProperties.GetName(r) == "Claro");
             claro.Command.Execute(claro.CommandParameter);

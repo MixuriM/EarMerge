@@ -146,6 +146,28 @@ public class SettingsViewModelTests
     }
 
     [Fact]
+    public void Chave_de_fechar_para_a_bandeja_comeca_desligada_e_grava_na_hora_nos_dois_sentidos()
+    {
+        using var rig = new SettingsRig();
+        Assert.False(rig.Vm.CloseToTray);
+
+        rig.Vm.CloseToTray = true;
+        Assert.True(rig.Settings.Current.CloseToTray);
+        rig.Vm.CloseToTray = false;
+
+        Assert.Equal([true, false], rig.Store.Saved.Select(s => s.CloseToTray));
+    }
+
+    [Fact]
+    public void Chave_de_fechar_para_a_bandeja_lida_do_arquivo_aparece_ligada()
+    {
+        using var rig = new SettingsRig(initial: AppSettings.Defaults with { CloseToTray = true });
+
+        Assert.True(rig.Vm.CloseToTray);
+        Assert.Empty(rig.Store.Saved);
+    }
+
+    [Fact]
     public void Mudanca_da_chave_feita_em_outro_lugar_aparece_na_tela_no_Refresh()
     {
         using var rig = new SettingsRig();
