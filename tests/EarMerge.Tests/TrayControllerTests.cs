@@ -13,6 +13,7 @@ public class TrayControllerTests
         public List<(TrayIconState State, string Tip, IReadOnlyList<TrayMenuItem> Menu)> Updates { get; } = [];
         public List<TrayNotification> Notified { get; } = [];
         public bool Disposed { get; private set; }
+        public bool IsRegistered { get; set; } = true;
         public void Update(TrayIconState state, string tooltip, IReadOnlyList<TrayMenuItem> menu) => Updates.Add((state, tooltip, menu));
         public void Notify(TrayNotification notification) => Notified.Add(notification);
         public void Dispose() => Disposed = true;

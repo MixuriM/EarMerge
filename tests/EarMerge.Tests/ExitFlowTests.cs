@@ -146,3 +146,109 @@ public class ExitFlowTests
         Assert.Contains("encerrar", events);
     }
 }
+
+// Fechar a janela (D6 e D7): a chave "fechar para a bandeja" liga ou desliga o esconder; sessão, mudo e ícone provados com falsos.
+public class WindowCloseGuardTests
+{
+    private sealed class Rig
+    {
+        public List<string> Events { get; } = [];
+        public bool CloseToTray { get; set; }
+        public bool TrayRegistered { get; set; } = true;
+        public bool SessionActive { get; set; }
+        public bool Answer { get; set; } = true;
+        public WindowCloseGuard Guard { get; }
+        public ExitFlow Flow { get; }
+
+        public Rig()
+        {
+            var session = new ActiveSession(() => SessionActive, Events);
+            Flow = new ExitFlow(new Dictionary<AppRole, IRoleSession> { [AppRole.Sender] = session },
+                _ => { Events.Add("diálogo"); return Answer; },
+                () => Events.Add("devolver mudo à força"),
+                () => Events.Add("remover ícone"),
+                () => Events.Add("encerrar"),
+                Events.Add);
+            Guard = new WindowCloseGuard(() => CloseToTray, () => TrayRegistered, Flow, () => Events.Add("esconder"), () => Events.Add("aviso da bandeja"));
+        }
+    }
+
+    private sealed class ActiveSession(Func<bool> active, List<string> events) : IRoleSession
+    {
+        public bool IsActive => active();
+        public bool Stop() { events.Add("parar envio"); return true; }
+    }
+
+    [Fact]
+    public void Chave_ligada_esconde_a_janela_sem_parar_a_sessao_sem_tirar_o_icone_e_sem_encerrar()
+    {
+        var rig = new Rig { CloseToTray = true, SessionActive = true };
+
+        Assert.False(rig.Guard.MayClose());
+
+        Assert.Equal(new[] { "esconder", "aviso da bandeja" }, rig.Events);
+    }
+
+    [Fact]
+    public void Chave_desligada_sem_sessao_fecha_direto_e_tira_o_icone()
+    {
+        var rig = new Rig();
+
+        Assert.True(rig.Guard.MayClose());
+
+        Assert.Equal(new[] { "remover ícone", "encerrar" }, rig.Events);
+    }
+
+    [Fact]
+    public void Chave_desligada_com_sessao_pergunta_para_devolve_o_mudo_antes_de_fechar()
+    {
+        var rig = new Rig { SessionActive = true };
+
+        Assert.True(rig.Guard.MayClose());
+
+        Assert.Equal(new[] { "diálogo", "parar envio", "remover ícone", "encerrar" }, rig.Events);
+    }
+
+    [Fact]
+    public void Chave_desligada_com_sessao_e_cancelar_mantem_a_janela_e_a_sessao()
+    {
+        var rig = new Rig { SessionActive = true, Answer = false };
+
+        Assert.False(rig.Guard.MayClose());
+
+        Assert.Equal(new[] { "diálogo" }, rig.Events);
+    }
+
+    [Fact]
+    public void Chave_ligada_mas_sem_icone_na_bandeja_nao_esconde_fecha_de_verdade()
+    {
+        var rig = new Rig { CloseToTray = true, TrayRegistered = false };
+
+        Assert.True(rig.Guard.MayClose());
+
+        Assert.DoesNotContain("esconder", rig.Events);
+        Assert.Contains("encerrar", rig.Events);
+    }
+
+    [Fact]
+    public void Depois_de_decidir_sair_o_fechar_seguinte_nao_e_interceptado()
+    {
+        var rig = new Rig { CloseToTray = true };
+        rig.Flow.RequestExit();
+        rig.Events.Clear();
+
+        Assert.True(rig.Guard.MayClose());
+
+        Assert.Empty(rig.Events);
+    }
+
+    [Fact]
+    public void Sair_pelo_menu_com_a_chave_ligada_encerra_de_verdade_e_a_sessao_para_com_o_mudo_devolvido()
+    {
+        var rig = new Rig { CloseToTray = true, SessionActive = true };
+
+        Assert.True(rig.Flow.RequestExit());
+
+        Assert.Equal(new[] { "diálogo", "parar envio", "remover ícone", "encerrar" }, rig.Events);
+    }
+}

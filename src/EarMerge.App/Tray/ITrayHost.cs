@@ -12,6 +12,9 @@ public interface ITrayHost : IDisposable
     /// <summary>Item do menu escolhido (clique ou teclado).</summary>
     event Action<TrayCommand>? CommandInvoked;
 
+    /// <summary>O ícone está de fato na bandeja. Sem ele (Explorer fora do ar), esconder a janela a deixaria sem como voltar.</summary>
+    bool IsRegistered { get; }
+
     /// <summary>Troca ícone, tooltip e menu. Só toca no Windows se algo mudou; se o ícone sumiu (Explorer reiniciado), registra de novo.</summary>
     void Update(TrayIconState state, string tooltip, IReadOnlyList<TrayMenuItem> menu);
 
