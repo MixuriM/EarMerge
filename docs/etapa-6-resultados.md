@@ -851,3 +851,13 @@ Achados:
 
 Não verificado: a correção do G1f; a causa do G1e; as paletas de alto contraste do G1n; o que o Narrador falou no G1n (anotado só como "sim").
 
+#### Correções depois do G1 (20/12/2026, segunda rodada)
+
+Tudo abaixo **não foi verificado no app real**: o Marcos precisa repetir G1e, G1f e G1h.
+- **G1f, setas no tema:** a primeira correção (escolher a opção no `GotKeyboardFocus`) não funcionou no teste real do Marcos. Foi trocada por um tratamento no `PreviewKeyDown` (`SegmentKeys`): a seta passa para a opção vizinha, executa o comando dela e dá a volta no grupo, sem depender do estado das teclas. O alternador Emissor e Receptor da janela passou a usar o mesmo código. Dois testes novos levantam o evento de tecla no grupo (setas escolhem e dão a volta, Tab não é tratado).
+- **G1e, "Trocar a porta":** não reproduzi o defeito. Com a janela real montada em teste, o botão aparece, tem comando, o ponto central acerta o próprio botão e o `Invoke` abre Configurações; só não consegui simular o clique de mouse (nem na engrenagem). O botão passou a usar `Click`, o mesmo caminho do "Escolher outra saída", em vez do `Binding` por ancestral. É palpite: se o clique continuar sem efeito, a causa é outra. O teste montou a janela real com o `ResourceAssembly` apontado para o App (só no host de teste).
+- **G1h, atraso:** o `NumberBox` do atraso perdeu `Minimum` e `Maximum`, porque eles corrigiam o valor antes de o modelo ver (19 virava 20 e 41 virava 40, gravados em silêncio). Agora 19, 33, 41 e vazio chegam ao modelo, mostram "Atraso inválido..." e não gravam. Duas coisas continuam: `abc` o controle troca de volta para o valor anterior sem mensagem (nada é gravado), e as setinhas do campo passam de 40 (45, 50) e dão o erro, em vez de parar em 40.
+- **Versão:** `Directory.Build.props` passou a ter `Version` 0.4.0 (última tag), porque o SDK usava 1.0.0 e isso aparecia no diagnóstico. A versão da próxima release é decisão da Etapa 9.
+
+Alto contraste do G1n (prints do Word): as quatro paletas aparecem nos prints. Pelos nomes visíveis na janela do Windows são "Céu noturno", "Deserto" e "Entardecer"; a primeira (destaque ciano) não tem o nome legível no print e não confirmei qual é. O app ficou legível nas quatro (contorno e anel de foco aparecem), conferido a olho nos prints reduzidos.
+
