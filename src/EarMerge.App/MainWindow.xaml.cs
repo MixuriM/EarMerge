@@ -18,15 +18,12 @@ public partial class MainWindow : FluentWindow
     private readonly MotionWatcher _motion;
     private readonly ReceiveViewModel _receive;
     private readonly SendViewModel _send;
-    private readonly SenderSession _sender;
-    private bool _exitConfirmed;
 
-    public MainWindow(ShellViewModel viewModel, HomeViewModel home, ReceiveViewModel receive, SendViewModel send, SettingsViewModel settings, SenderSession sender, ThemeService theme)
+    public MainWindow(ShellViewModel viewModel, HomeViewModel home, ReceiveViewModel receive, SendViewModel send, SettingsViewModel settings, ThemeService theme)
     {
         _theme = theme;
         _receive = receive;
         _send = send;
-        _sender = sender;
         WindowBackdropType = theme.Backdrop;
 
         DataContext = viewModel;
@@ -54,23 +51,21 @@ public partial class MainWindow : FluentWindow
         };
     }
 
-    // Fechar com o envio ativo (D9 da parte 3a): pergunta antes. "Continuar enviando" (foco inicial, Enter e Esc) não muda nada; "Sair e devolver o som" para o envio, devolve o mudo e fecha.
-    // Logoff e desligamento não passam por aqui (o WPF não levanta Closing): o App devolve o mudo em SessionEnding.
+    /// <summary>
+    /// Decide o que o botão de fechar faz (parte 4a, D6 e D7): devolve verdadeiro se a janela pode fechar. Quem fecha de verdade é o <see cref="Tray.ExitFlow"/>
+    /// (pergunta com sessão ativa, devolve o mudo, tira o ícone); com "fechar para a bandeja" ligada a janela só se esconde. Sem guarda (testes) fecha direto.
+    /// Logoff e desligamento não passam por aqui: o App devolve o mudo em SessionEnding.
+    /// </summary>
+    public Func<bool>? CloseGuard { get; set; }
+
     protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
     {
         base.OnClosing(e);
-        if (_exitConfirmed || _sender.State is not (SenderSessionState.Running or SenderSessionState.Starting)) return;
-
-        e.Cancel = true;
-        var leave = Views.ConfirmDialog.ShowChoice(this, "Sair do EarMerge?",
-            "O envio está ativo. Ao sair, o EarMerge para de enviar e devolve o som deste dispositivo (tira o mudo).",
-            "Sair e devolver o som", "Continuar enviando");
-        if (!leave) return;
-
-        _sender.Stop();
-        _exitConfirmed = true;
-        Dispatcher.BeginInvoke(Close);
+        if (CloseGuard is { } guard && !guard()) e.Cancel = true;
     }
+
+    /// <summary>Escondida (na bandeja) ou minimizada: com a janela à frente o app já mostra o que acontece e não precisa de notificação.</summary>
+    public bool IsHiddenOrMinimized => !IsVisible || WindowState == WindowState.Minimized;
 
     /// <summary>Traz a janela para a frente, mesmo minimizada.</summary>
     public void BringToFront()
