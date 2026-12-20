@@ -893,3 +893,74 @@ Decisões do Marcos: tratar o que antes aparecia como "parado" ou só ia para o 
 - **Migração do `papel` antigo:** só `"emissor"` vira o último papel. `"receptor"` era o padrão do arquivo antigo e quase nunca uma escolha, então só vale se `retomarUltimoPapel` estava ligado.
 - Testes: 1055 para 1062. **Não verificado no app real**: o visual dos dois cartões com erro (ícone, cor, quebra de linha), o aviso na Home e o texto lido pelo Narrador.
 
+## Parte 4a: ícone na bandeja, menu, notificações, fechar para a bandeja e Sair (20/12/2026)
+
+Só testes automáticos e um smoke do app real que não aciona nenhum "Iniciar": o roteiro L1a a L1n (cofre, seção 6L) é do Marcos. Ramo `feature/etapa-6-parte-4a-bandeja`. Versão continua 0.4.0. Testes: 1062 para 1151, build Release com 0 avisos e 0 erros.
+
+### O que entrou
+- `Tray/ShellTrayHost.cs`: host próprio do ícone (`Shell_NotifyIconW`, versão 4 do aviso), atrás de `Tray/ITrayHost.cs`. Nenhum pacote novo: o `WPF-UI.Tray` 4.3.0 foi baixado e lido (fora do repositório) e não tem balão nem trata `TaskbarCreated`, então o ícone sumiria quando o Explorer reinicia e não haveria notificação. O host reaparece sozinho depois do Explorer reiniciado, troca o ícone ao vivo quando muda o tema da barra, o DPI ou a tela, e sempre faz `NIM_DELETE` ao sair.
+- `Tray/TrayStatus.cs` (estado do ícone, tooltip, menu), `Tray/TrayIconPicker.cs` (arquivo por estado, tema da barra e tamanho 16, 20, 24 ou 32), 24 PNGs em `Assets/Tray/` (copiados de `docs/design/icones/bandeja/`).
+- `Tray/TrayController.cs` (lê o app a cada 1 s, atualiza o host, decide as notificações) e `TrayStartStop` (iniciar ou parar pelo mesmo caminho das telas; se falta algo ou a tentativa falha, abre a janela na tela do papel em vez de iniciar escondido). `Tray/TrayApp.cs` liga isso às sessões e aos view models que já existiam, sem estado novo.
+- `Tray/TrayNotifications.cs`: `SenderPresenceTracker` (conectou e desconectou por diferença de listas, sem mexer no Core), `TrayNotifier` (no máximo uma a cada 5 s, rajada vira "N emissores conectaram", erro passa na frente e não repete, só com a janela escondida ou minimizada, aviso "continua na bandeja" uma vez por execução).
+- `Tray/ExitFlow.cs`: `ExitFlow` (Sair: confirma se há sessão ativa, para as sessões com o mudo devolvido PRIMEIRO, depois remove o ícone e encerra; falha ao parar vai para o log, o mudo é devolvido à força e sai mesmo assim; cancelar não muda nada) e `WindowCloseGuard` (o botão de fechar da janela: com a chave ligada e o ícone de fato na bandeja só esconde; senão cai no `ExitFlow`).
+- `ViewModels/MicrophoneActivity.cs`: a regra "microfone transmitindo" do Emissor saiu da `SendViewModel.SyncMicrophone` para uma classe usada pela tela Enviar e pela bandeja.
+- Configurações, grupo Geral: chave "Fechar a janela minimiza para a bandeja" (texto do mockup, desligada por padrão, grava na hora, `AppSettings.CloseToTray` já existia). As chaves de iniciar com o Windows, iniciar minimizado e atualização automática continuam fora da tela.
+- `MainWindow` perdeu o `SenderSession` e o `_exitConfirmed`: ganhou `CloseGuard` e `IsHiddenOrMinimized`. `App.xaml.cs` monta o dicionário de sessões uma vez e o divide entre `ExitFlow` e `TrayApp`; `SessionEnding` marca a saída como decidida (`MarkExiting`) para o fechar das janelas não perguntar nem esconder.
+
+### Mapa: elemento do mockup para código
+| Mockup | Código |
+| ------ | ------ |
+| Ícone inativo, ativo, microfone transmitindo (claro e escuro, 16 a 32 px) | `TrayIconPicker` e `Assets/Tray/*.png` |
+| Tooltip "EarMerge - Receptor: ativo, 2 emissores" | `TrayText.Tooltip` |
+| Menu: Abrir EarMerge, Parar envio, Papel atual, Sair | `TrayMenu.Build` e `ShellTrayHost.ShowMenu` |
+| Notificações "X conectou", "X desconectou", "O retorno do microfone parou" | `TrayNotifier`, `SenderPresenceTracker`, `TrayController` |
+| Diálogo "Sair do EarMerge?" | `ExitFlow.PromptFor` e `ConfirmDialog` |
+| Linha "Fechar a janela minimiza para a bandeja" | `SettingsPage.xaml`, `SettingsViewModel.CloseToTray` |
+
+### Tabela de saída (o que acontece em cada caso e o teste que prova)
+| Caso | Resultado | Teste |
+| ---- | --------- | ----- |
+| Sair pelo menu, sem sessão | remove o ícone e encerra, sem diálogo | `ExitFlowTests.Sair_sem_sessao_ativa_sai_direto_sem_perguntar` |
+| Sair pelo menu, envio ativo | diálogo; ao confirmar, para o envio (mudo devolvido primeiro), remove o ícone, encerra | `Sair_com_envio_ativo_pergunta_para_o_envio_antes_de_remover_o_icone_e_encerrar` |
+| Sair pelo menu, recepção ativa | diálogo; ao confirmar, para a recepção, remove o ícone, encerra | `Sair_com_recepcao_ativa_pergunta_e_para_a_recepcao` |
+| Sair e cancelar | nada muda | `Cancelar_mantem_tudo_nada_para_nada_sai` |
+| Falha ao parar | log, mudo devolvido à força, sai | `Falha_ao_parar_registra_no_log_devolve_o_mudo_mesmo_assim_e_sai` e `Parar_que_diz_nao_ter_devolvido_o_mudo_tambem_chama_a_devolucao_a_forca_e_sai` |
+| Fechar a janela, chave ligada, com sessão | só esconde; sessão, mudo e ícone ficam; aviso uma vez | `WindowCloseGuardTests.Chave_ligada_esconde_a_janela_sem_parar_a_sessao_sem_tirar_o_icone_e_sem_encerrar` |
+| Fechar a janela, chave desligada, sem sessão | remove o ícone e encerra | `Chave_desligada_sem_sessao_fecha_direto_e_tira_o_icone` |
+| Fechar a janela, chave desligada, com sessão | diálogo; confirmar para (mudo primeiro), remove o ícone, encerra | `Chave_desligada_com_sessao_pergunta_para_devolve_o_mudo_antes_de_fechar` |
+| Fechar a janela, chave desligada, com sessão, cancelar | janela e sessão ficam | `Chave_desligada_com_sessao_e_cancelar_mantem_a_janela_e_a_sessao` |
+| Chave ligada mas o ícone não está na bandeja (Explorer fora do ar) | não esconde: fecha de verdade, para não deixar o app sem como voltar | `Chave_ligada_mas_sem_icone_na_bandeja_nao_esconde_fecha_de_verdade` |
+| Sair pelo menu com a chave ligada | encerra de verdade e devolve o mudo | `Sair_pelo_menu_com_a_chave_ligada_encerra_de_verdade_e_a_sessao_para_com_o_mudo_devolvido` |
+| Fechar já decidido (Sair, fim de sessão do Windows) | não pergunta nem esconde de novo | `Depois_de_decidir_sair_o_fechar_seguinte_nao_e_interceptado` |
+| Janela escondida e segunda execução | `BringToFront` mostra, restaura e dá foco | `MainWindowTests.Janela_escondida_na_bandeja_volta_com_BringToFront_visivel_e_ativa` e `Janela_minimizada_conta_como_escondida_e_BringToFront_restaura` |
+| Fechar escondendo não destrói a janela | ela reabre sem exceção | `Fechar_com_a_guarda_que_esconde_nao_destroi_a_janela_e_ela_pode_voltar` |
+
+### Verificação (20/12/2026)
+- `dotnet build EarMerge.sln -c Release`: 0 avisos, 0 erros. `dotnet test EarMerge.sln -c Release`: 1151 aprovados, 0 falhas (antes 1062).
+- Testes de tela: a chave tem nome acessível, expõe o padrão Toggle, entra na ordem de tabulação depois de "Voltar" e grava ao clicar; o diálogo de sair já tinha teste de foco e Esc no botão seguro (`SendPageTests`).
+- Smoke do app real (Windows 11 build 10.0.26300, nenhum "Iniciar" acionado, nenhum áudio aberto): o app abriu; a segunda execução saiu sozinha e ficou um só processo; fechei só o processo que abri pela janela (`CloseMainWindow`), ele saiu em menos de 15 s e não sobrou processo. `settings.json` com o mesmo hash SHA-256, data e tamanho (376 bytes) antes e depois. O Windows registrou o ícone em `HKCU\Control Panel\NotifyIconSettings` (executável `EarMerge.App.exe`, UID 1, tooltip inicial "EarMerge: parado"), o que mostra que o `NIM_ADD` foi aceito e o tooltip chegou. Esse registro é do próprio Windows e fica depois do app fechar.
+- O smoke NÃO viu o ícone pela UI Automation: no Windows 11 o ícone novo vai para o menu de ícones ocultos e a busca só achou o botão da barra de tarefas. Por isso "ícone visível e sem ícone fantasma depois de sair" fica como não verificado.
+
+### Conflitos e divergências com o mockup
+- O menu do mockup tem "Trocar para Receptor". Segui o D4 e não pus a troca de papel (decisão do Marcos).
+- O diálogo do mockup diz "notebook". O teste `NeutralWordsTests` proíbe "PC" e "notebook" nos textos de tela, então o texto diz "deste dispositivo".
+- A notificação do mockup tem o X e o botão "Ver". Um balão do Windows não tem nenhum dos dois: o clique no balão abre a janela, no lugar de "Ver".
+- O menu do mockup tem ícones nos itens. Os itens ficaram só com texto (a fidelidade visual é da 4c).
+
+### Escolhas minhas sem fonte (o Marcos confirma)
+- Intervalo mínimo de 5 s entre notificações; o tempo que o balão fica na tela é do Windows (o campo de tempo é ignorado desde o Vista).
+- Textos sem origem no mockup: tooltip da Home ("EarMerge: parado"), "ativo, sem emissores", "ativo, 1 emissor", "enviando", "erro, abra a janela para ver o motivo"; "O EarMerge continua rodando na bandeja. Clique no ícone para abrir a janela."; "O envio parou por um erro" e "A recepção parou por um erro"; o diálogo de sair do Receptor ("A recepção está ativa..."); o menu sem papel ("Iniciar ou parar" desabilitado e "Papel atual: nenhum").
+- O estado "erro" não é um quarto ícone (D3): vai no tooltip e na notificação.
+- Retorno do microfone do Emissor parado conta como falha depois de 2 s (a mesma carência da tela Enviar).
+- Sem a chave `SystemUsesLightTheme` no registro, a barra é tratada como escura.
+
+### Não verificado
+- O ícone na bandeja, o menu, o balão, a troca de tema e de escala ao vivo, o Explorer reiniciado e a ausência de ícone fantasma: nada disso foi visto.
+- A chave `SystemUsesLightTheme` (tema da barra) e os códigos de evento da versão 4 do ícone (`NIN_SELECT`, `NIN_KEYSELECT`, `NIN_BALLOONUSERCLICK`) vêm do meu conhecimento, sem confirmação na documentação.
+- Fim de sessão do Windows (logoff, desligamento) com sessão ativa, e o foco da janela trazida pelo ícone quando outro programa está em primeiro plano (o Windows pode só piscar a barra de tarefas).
+- Narrador e leitor de tela no menu e no balão.
+- Com o emissor travado (mudo não devolvido) o diálogo de sair diz "o envio está ativo" mesmo com a sessão já parada.
+
+### Para a 4b e a 4c
+- 4b: `--autostart`, iniciar minimizado (o nulo da `StartupPolicy` vira "só a bandeja"), iniciar com o Windows no registro e as duas chaves futuras na tela.
+- 4c: firewall, estados de erro, ícone configurável por dispositivo e fidelidade visual (ícones no menu).
