@@ -226,18 +226,11 @@ public sealed partial class SettingsViewModel : ObservableObject
         if (_portPending) CommitPort();
     }
 
-    /// <summary>O atraso gravado, para o campo voltar a ele quando o texto sai incompleto (por exemplo "3").</summary>
-    public int SavedDelayMs => _settings.Current.ReceiverDelayMs;
-
-    /// <summary>
-    /// O texto do campo do atraso mudou (a cada tecla). O <c>NumberBox</c> só passa o valor ao modelo quando perde o foco, e clicar num espaço vazio da tela não tira o foco do campo
-    /// (G1h, 20/12/2026: o aviso de erro ficava na tela mesmo com 30 digitado). Texto que já é um atraso aceito vira o valor na hora e segue o caminho normal (grava depois de 500 ms e limpa o erro).
-    /// Texto ainda inválido não faz nada: o aviso só aparece ao sair do campo.
-    /// </summary>
-    public void DelayTextEdited(string? text)
+    /// <summary>Cima (1) ou Baixo (-1) no campo do atraso: anda 5 ms e para em 20 e 40. O campo é somente leitura, então as setas do teclado passam por aqui.</summary>
+    public void StepDelay(int direction)
     {
-        if (int.TryParse(text?.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var ms) && AppSettings.IsValidDelay(ms) && DelayValue != ms)
-            DelayValue = ms;
+        var current = DelayValue is { } value ? (int)value : _settings.Current.ReceiverDelayMs;
+        DelayValue = Math.Clamp(current + direction * AppSettings.DelayStepMs, AppSettings.MinDelayMs, AppSettings.MaxDelayMs);
     }
 
     /// <summary>O <c>NumberBox</c> do atraso perdeu o foco: grava já, se for válido.</summary>

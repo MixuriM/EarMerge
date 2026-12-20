@@ -189,9 +189,8 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
                                 <TextBlock Style="{StaticResource Text.Caption}" Text="Atraso alvo" Margin="0,0,0,4" />
-                                <ui:NumberBox x:Name="DelayBox" Value="{Binding DelayValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Minimum="20" Maximum="40" SmallChange="5" LargeChange="5" MaxDecimalPlaces="0" MaxLength="2"
-                                              SpinButtonPlacementMode="Inline" LostFocus="OnDelayLostFocus" TextChanged="OnDelayTextChanged" PreviewTextInput="OnDelayPreviewTextInput"
-                                              PreviewLostKeyboardFocus="OnDelayPreviewLostFocus" PreviewKeyDown="OnDelayPreviewKeyDown"
+                                <ui:NumberBox x:Name="DelayBox" Value="{Binding DelayValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Minimum="20" Maximum="40" SmallChange="5" LargeChange="5" MaxDecimalPlaces="0" IsReadOnly="True"
+                                              SpinButtonPlacementMode="Inline" LostFocus="OnDelayLostFocus" PreviewKeyDown="OnDelayPreviewKeyDown"
                                               AutomationProperties.Name="Atraso do receptor, em milissegundos, de 20 a 40" AutomationProperties.HelpText="{Binding DelayError}" />
                             </StackPanel>
                             <StackPanel Grid.Column="2" VerticalAlignment="Bottom">

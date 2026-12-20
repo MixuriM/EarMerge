@@ -4,7 +4,6 @@ using System.Windows.Input;
 using System.Windows.Threading;
 using EarMerge.App.Controls;
 using EarMerge.App.ViewModels;
-using EarMerge.Core;
 
 namespace EarMerge.App.Views;
 
@@ -23,7 +22,6 @@ public partial class SettingsPage : UserControl
     public SettingsPage()
     {
         InitializeComponent();
-        DataObject.AddPastingHandler(DelayBox, OnDelayPasting);
         _timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = RefreshInterval };
         _timer.Tick += (_, _) => Model?.Refresh();
         Loaded += (_, _) => UpdateTimer();
@@ -90,33 +88,14 @@ public partial class SettingsPage : UserControl
 
     private void OnPortLostFocus(object sender, RoutedEventArgs e) => Model?.PortLostFocus();
 
-    // Atraso (G1h, 20/12/2026): o campo não deixa digitar o que nunca seria aceito (letras, "-", mais de 40, menos de 20, "33"). Cada tecla e cada colagem só passa se o texto resultante
-    // ainda puder virar 20, 25, 30, 35 ou 40. As setinhas e as setas do teclado param em 20 e 40 (Minimum e Maximum do controle).
-    private void OnDelayPreviewTextInput(object sender, TextCompositionEventArgs e) => e.Handled = !AppSettings.IsDelayPrefix(ResultingText(e.Text));
-
-    private void OnDelayPasting(object sender, DataObjectPastingEventArgs e)
-    {
-        if (e.DataObject.GetData(DataFormats.UnicodeText) is not string pasted || !AppSettings.IsDelayPrefix(ResultingText(pasted)))
-            e.CancelCommand();
-    }
-
-    private string ResultingText(string input) => DelayBox.Text.Remove(DelayBox.SelectionStart, DelayBox.SelectionLength).Insert(DelayBox.SelectionStart, input);
-
-    // Texto incompleto ("3", "4" ou vazio) ao sair do campo ou apertar Enter: volta ao valor gravado, em vez de o controle escolher outro número por conta própria (3 viraria 20).
-    private void OnDelayPreviewLostFocus(object sender, KeyboardFocusChangedEventArgs e) => RestoreIncompleteDelay();
-
+    // Atraso (G1h, 20/12/2026): o campo só muda pelas setinhas (somente leitura, sem digitar nem colar). Um campo somente leitura perde as setas do teclado, então Cima e Baixo andam 5 em 5 aqui, parando em 20 e 40.
     private void OnDelayPreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key is Key.Enter or Key.Return) RestoreIncompleteDelay();
+        var passo = e.Key switch { Key.Up => 1, Key.Down => -1, _ => 0 };
+        if (passo == 0) return;
+        e.Handled = true;
+        Model?.StepDelay(passo);
     }
-
-    private void RestoreIncompleteDelay()
-    {
-        if (Model is null || (int.TryParse(DelayBox.Text, out var typed) && AppSettings.IsValidDelay(typed))) return;
-        DelayBox.Text = Model.SavedDelayMs.ToString(System.Globalization.CultureInfo.InvariantCulture);
-    }
-
-    private void OnDelayTextChanged(object sender, TextChangedEventArgs e) => Model?.DelayTextEdited(DelayBox.Text);
 
     private void OnDelayLostFocus(object sender, RoutedEventArgs e) => Model?.DelayLostFocus();
 
