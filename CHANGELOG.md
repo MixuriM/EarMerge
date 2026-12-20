@@ -2,6 +2,8 @@
 
 ## [Não lançado]
 
+Configurações, testes reais G1 (20/12/2026, `docs/etapa-6-resultados.md`): as setas do teclado agora escolhem Escuro, Claro ou Automático (antes só moviam o foco; não verificado a olho). "Trocar a porta" não respondeu no teste real e a causa não foi achada. Testes: 1049 para 1050.
+
 Home, achados do Marcos (16/12/2026, `docs/etapa-6-resultados.md`): botão com ícone de casa para voltar à tela inicial (ao lado da engrenagem, oculto na Home) e correção do destaque que ficava com a cor do tema anterior no botão principal e na engrenagem depois de alternar Claro e Escuro. Não verificado a olho depois da correção. Testes: 1048 para 1049.
 
 Etapa 6, parte 3c (tela Home, 16/12/2026, `docs/etapa-6-resultados.md`): o app deixa de abrir num papel e abre numa Home com dois cartões clicáveis (Enviar e Receber), a caixa "Mostrar esta tela ao abrir" (mesma opção da linha "Mostrar a tela inicial ao abrir" de Configurações) e conteúdo fixo de ajuda (Como funciona, Antes de começar, Se não conectar e Links). `AppSettings` troca `Role` e `ResumeLastRole` por `LastRole` e `ShowHomeOnStart`, e o `settings.json` antigo (`papel`, `retomarUltimoPapel`) continua abrindo e é regravado no formato novo. `StartupPolicy` decide a abertura (a Home nunca abre sozinha com `--autostart` ou minimizado; a flag é da parte 4). Logo e nome levam à Home, o alternador some na Home e Configurações aberta da Home mostra todas as seções. Com sessão ativa o cartão mostra o estado e trocar de papel reaproveita o diálogo de confirmação. Último texto de tela com "PC" trocado por "computadores", com teste guardião. O botão do site não existe até haver endereço. Só testes automáticos e smoke sem áudio: o roteiro H1a a H1m (cofre, seção 6K) é do Marcos. Testes: 942 para 1048.
