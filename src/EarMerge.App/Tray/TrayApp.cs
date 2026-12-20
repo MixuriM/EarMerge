@@ -19,7 +19,8 @@ public sealed class TrayApp(
     Func<bool> windowHidden,
     Action openWindow,
     Action<AppRole> showPage,
-    Func<bool> requestExit) : ITrayApp
+    Func<bool> requestExit,
+    Action<string> log) : ITrayApp
 {
     private readonly MicrophoneActivity _activity = new();
     private long _playbackDownSince;
@@ -113,11 +114,20 @@ public sealed class TrayApp(
         try
         {
             await flow.RunAsync(role);
+            // Parou, mas o mudo não voltou: o aviso mora na tela Enviar, que pode estar escondida. A tela mostra o motivo e o que fazer.
+            if (role == AppRole.Sender && sender.UnrestoredMutes > 0) showPage(role);
         }
         catch (Exception e) when (e is not OutOfMemoryException)
         {
-            Trace.TraceWarning($"iniciar ou parar pela bandeja falhou: {e.GetType().Name}");
-            showPage(role);
+            log($"iniciar ou parar pela bandeja falhou: {e.GetType().Name}: {e.Message}");
+            try
+            {
+                showPage(role);
+            }
+            catch (Exception inner) when (inner is not OutOfMemoryException)
+            {
+                log($"não consegui abrir a tela depois da falha: {inner.GetType().Name}: {inner.Message}");
+            }
         }
     }
 }

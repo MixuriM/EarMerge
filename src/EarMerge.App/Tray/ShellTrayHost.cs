@@ -25,6 +25,7 @@ public sealed class ShellTrayHost : ITrayHost
     private const uint NiifInfo = 1, NiifWarning = 2, NiifError = 3, NiifNoSound = 0x10, NiifRespectQuietTime = 0x80;
 
     private readonly Func<bool> _isLightTaskbar;
+    private readonly Action<string> _log;
     private readonly HwndSource _source;
     private readonly uint _taskbarCreated;
     private IReadOnlyList<TrayMenuItem> _menu = [];
@@ -35,8 +36,9 @@ public sealed class ShellTrayHost : ITrayHost
     private bool _added, _disposed;
     private Window? _anchor;
 
-    public ShellTrayHost(Func<bool>? isLightTaskbar = null)
+    public ShellTrayHost(Func<bool>? isLightTaskbar = null, Action<string>? log = null)
     {
+        _log = log ?? (_ => { });
         _isLightTaskbar = isLightTaskbar ?? TaskbarTheme.IsLight;
         _taskbarCreated = RegisterWindowMessage("TaskbarCreated");
         _source = new HwndSource(new HwndSourceParameters("EarMergeTray") { WindowStyle = 0, Width = 0, Height = 0 });
@@ -58,7 +60,11 @@ public sealed class ShellTrayHost : ITrayHost
         _state = state;
         _tooltip = tip;
         if (!_added) Register();
-        else if (changed || RefreshIconHandle()) Modify();
+        else
+        {
+            var iconChanged = RefreshIconHandle(); // sempre: com `||` o estado novo mandaria o HICON antigo
+            if (changed || iconChanged) Modify();
+        }
     }
 
     public void Notify(TrayNotification notification)
@@ -97,11 +103,45 @@ public sealed class ShellTrayHost : ITrayHost
     private void Register()
     {
         RefreshIconHandle();
+        if (_icon == IntPtr.Zero)
+        {
+            LogOnce("o ícone da bandeja não carregou: não registrei, a janela não será escondida");
+            return;
+        }
+
         var data = NewData(NifMessage | NifIcon | NifTip | NifShowTip);
         _added = ShellNotifyIcon(NimAdd, ref data);
-        if (!_added) return;
+        if (!_added)
+        {
+            // Já existe (um NIM_MODIFY que falhou por tempo esgotado do Explorer não tirou o ícone): se o MODIFY passa, está registrado.
+            var existing = NewData(NifIcon | NifTip | NifShowTip);
+            if (!ShellNotifyIcon(NimModify, ref existing))
+            {
+                LogOnce("o Windows recusou o ícone da bandeja (NIM_ADD): tento de novo a cada atualização");
+                return;
+            }
+
+            _added = true;
+        }
+
         data.uVersion = NotifyIconVersion4;
-        ShellNotifyIcon(NimSetVersion, ref data);
+        if (!ShellNotifyIcon(NimSetVersion, ref data))
+        {
+            // Sem a versão 4 os cliques chegam em outro formato e o ícone ficaria morto: desfaz, para a janela nunca ser escondida sem como voltar.
+            ShellNotifyIcon(NimDelete, ref data);
+            _added = false;
+            LogOnce("o Windows recusou a versão 4 do ícone da bandeja (NIM_SETVERSION): ícone removido");
+        }
+    }
+
+    private string? _lastLogged;
+
+    // Mesma frase não se repete a cada segundo: Update tenta registrar de novo a cada atualização.
+    private void LogOnce(string message)
+    {
+        if (_lastLogged == message) return;
+        _lastLogged = message;
+        _log(message);
     }
 
     private void Modify()
@@ -158,13 +198,27 @@ public sealed class ShellTrayHost : ITrayHost
                 DeleteObject(mask);
             }
         }
-        catch (Exception e) when (e is System.IO.IOException or System.Xaml.XamlParseException or NotSupportedException or UriFormatException)
+        catch (Exception e) when (e is not OutOfMemoryException)
         {
-            return IntPtr.Zero;
+            return IntPtr.Zero; // Register registra a falha e não adiciona o ícone
         }
     }
 
     private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        try
+        {
+            return HandleMessage(msg, wParam, lParam, ref handled);
+        }
+        catch (Exception e) when (e is not OutOfMemoryException)
+        {
+            // Uma exceção aqui subiria até o dispatcher e derrubaria o app, talvez com a janela escondida.
+            _log($"falha na mensagem {msg:X} da bandeja: {e.GetType().Name}: {e.Message}");
+            return IntPtr.Zero;
+        }
+    }
+
+    private IntPtr HandleMessage(int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
         if (msg == CallbackMessage)
         {

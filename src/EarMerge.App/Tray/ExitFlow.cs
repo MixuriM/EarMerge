@@ -19,7 +19,7 @@ public sealed class ExitFlow(
     Action shutdown,
     Action<string> log)
 {
-    private bool _exiting;
+    private bool _exiting, _prompting;
 
     /// <summary>A saída foi decidida: o fechamento da janela que vem depois não deve ser interceptado.</summary>
     public bool IsExiting => _exiting;
@@ -36,9 +36,21 @@ public sealed class ExitFlow(
     public bool RequestExit()
     {
         if (_exiting) return true;
+        if (_prompting) return false; // a pergunta já está aberta: um segundo Sair não abre outra dentro dela
 
         var active = sessions.Where(s => s.Value.IsActive).ToList();
-        if (active.Count > 0 && !confirm(PromptFor(active[0].Key))) return false;
+        if (active.Count > 0)
+        {
+            _prompting = true;
+            try
+            {
+                if (!confirm(PromptFor(active[0].Key))) return false;
+            }
+            finally
+            {
+                _prompting = false;
+            }
+        }
 
         _exiting = true;
         var restored = true;

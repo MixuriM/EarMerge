@@ -39,6 +39,7 @@ public sealed class TrayController : IDisposable
     private TrayStatus _status = new(null, TrayRunState.Stopped, 0, false);
     private TrayRunState _previousRun = TrayRunState.Stopped;
     private bool _microphoneWasFailing;
+    private int _hiddenWithoutIcon;
 
     public TrayController(ITrayHost host, ITrayApp app, Func<long> nowMs)
     {
@@ -70,6 +71,10 @@ public sealed class TrayController : IDisposable
         var failing = _app.MicrophoneReturnFailed;
         if (failing && !_microphoneWasFailing) _notifier.AddError("O retorno do microfone parou");
         _microphoneWasFailing = failing;
+
+        // Janela escondida e sem ícone (o Explorer caiu): o app ficaria vivo sem como voltar. Depois de 3 s a janela reaparece.
+        _hiddenWithoutIcon = _app.WindowHidden && !_host.IsRegistered ? _hiddenWithoutIcon + 1 : 0;
+        if (_hiddenWithoutIcon == 3) _app.OpenWindow();
 
         _notifier.Tick();
     }
