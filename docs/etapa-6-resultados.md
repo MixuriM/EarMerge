@@ -811,12 +811,14 @@ Máquina: notebook do Marcos, Windows 11 Pro 10.0.26300, app compilado em Releas
 | H1i logo e nome | Passou com uma observação (abaixo) |
 | H1j recepção ativa | Passou, todas "sim" (diálogo com foco em Cancelar, Esc mantém a recepção) |
 | H1k envio ativo | Passou, todas "sim" (som do notebook voltou, sem aviso de mudo pendente) |
-| H1l janela mínima, escalas, alto contraste, teclado, Narrador | Passou, todas "sim" |
+| H1l janela mínima, escalas, alto contraste, teclado, Narrador | Passou, todas "sim"; Narrador confirmado depois |
 | H1m `--autostart` e minimizado | Não feito, só depois da parte 4 |
 
 Observações do Marcos:
 - **H1h, "Voltar":** abrindo Configurações a partir de um papel, o Voltar volta ao papel, não à Home. É o comportamento programado (`_settingsReturn`: volta à tela de onde veio). A linha da tabela esperava a Home porque o roteiro pede abrir a partir da Home, então não é defeito, mas o roteiro não deixava claro. O botão de casa, que veio depois, é o caminho direto para a Home.
 - **H1i, arrastar pela logo:** clicando e segurando na logo não dá para arrastar a janela, e o Marcos acredita que isso não atrapalha. Arrastar pelo resto da barra de título funciona. É consequência de a logo ser um botão na barra de título.
 
-Não verificado: o que o Narrador falou (o Marcos respondeu só "sim", sem anotar as frases, então os nomes acessíveis "Escolher Enviar", "Escolher Receber" e "Início" não estão confirmados palavra por palavra); as quatro paletas de alto contraste foram só vistas nos prints reduzidos, sem anotação por paleta (os pincéis novos da Home não têm versão própria de alto contraste, risco já registrado); Windows 10; escalas acima de 150% (o print de 175% existe, sem anotação); o "som volta" do H1k é só o que o Marcos ouviu.
+Confirmado depois pelo Marcos (20/12/2026, por mensagem, sem prints novos): o Narrador falou todos os nomes como estavam no roteiro ("Escolher Enviar", "Escolher Receber", "Início") e o restante do H1l (alto contraste, escalas, Tab) está certo.
+
+Não verificado: as frases exatas do Narrador (a confirmação é "como no plano", sem transcrição); as quatro paletas de alto contraste, que só passaram por essa confirmação geral (os pincéis novos da Home não têm versão própria de alto contraste, risco já registrado); Windows 10; escalas acima de 150% (o print de 175% existe, sem anotação); o "som volta" do H1k é só o que o Marcos ouviu.
 
