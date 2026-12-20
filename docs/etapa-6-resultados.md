@@ -822,3 +822,32 @@ Confirmado depois pelo Marcos (20/12/2026, por mensagem, sem prints novos): o Na
 
 Não verificado: as frases exatas do Narrador (a confirmação é "como no plano", sem transcrição); as quatro paletas de alto contraste, que só passaram por essa confirmação geral (os pincéis novos da Home não têm versão própria de alto contraste, risco já registrado); Windows 10; escalas acima de 150% (o print de 175% existe, sem anotação); o "som volta" do H1k é só o que o Marcos ouviu.
 
+### Parte 3b: testes reais G1a a G1n (Marcos, 20/12/2026)
+
+Máquina: notebook do Marcos, Windows 11 Pro 10.0.26300, app em Release de 20/12/2026. Driver de áudio não anotado. Fonte: `Testes_G1.docx` (prints e tabelas do Obsidian). Não existe G1k no roteiro. Eu li as tabelas e vi os prints reduzidos.
+
+| Teste | Resultado anotado pelo Marcos |
+|---|---|
+| G1a tela aberta nos dois papéis | Passou |
+| G1b chave dos contadores | Passou (liga e desliga na hora, persiste nos dois estados) |
+| G1c porta inválida | Passou com uma observação (abaixo) |
+| G1d porta válida e persistência | Passou (46000 e 46001 persistem, voltou a 45555) |
+| G1e porta em uso e foco no campo | **Falhou em 1 de 4:** "Trocar a porta" não fez nada. As outras 3 passaram (mensagem com o número certo, some ao trocar a porta, recepção inicia na nova) |
+| G1f tema | **Falhou em 1 de 4:** as setas do teclado não trocaram a opção. Troca na hora, Automático e persistência passaram |
+| G1g saída e microfone | Passou |
+| G1h atraso | Passou nas setas, 25 e nota; **divergiu do roteiro em 19, 41, abc e vazio** (abaixo) |
+| G1i copiar diagnóstico | Passou, sem dado pessoal |
+| G1j pasta de logs | Passou, sem dado pessoal |
+| G1l trocar de papel com a recepção ativa | Passou |
+| G1m trocar de papel com o envio ativo | Passou |
+| G1n janela estreita, teclado, Narrador, alto contraste | Passou, todas "sim" (as paletas testadas não foram anotadas) |
+
+Achados:
+- **G1f, setas no tema (corrigido, não verificado):** Escuro, Claro e Automático são `RadioButton` e a seta só movia o foco, sem escolher, o mesmo defeito do alternador de papel que já tinha tratamento na janela. A página de Configurações ganhou o mesmo tratamento (`OnThemeFocus`: a opção que recebe o foco por seta vira a escolhida, Tab não conta). Sem teste automático, porque o estado das teclas (`Keyboard.IsKeyDown`) não é simulável nos testes; falta o Marcos repetir o G1f.
+- **G1e, "Trocar a porta" (causa não encontrada):** o botão existe e a tela mostra o aviso certo. Os testes automáticos passam, inclusive um novo em que o aviso aparece depois de a página abrir (a primeira dúvida). Não consegui montar a janela real num teste (o ícone `Assets/EarMerge.ico` não resolve no processo de teste), então a ligação da janela não foi reproduzida. Não corrigido. Para o Marcos repetir: dizer se Configurações chegou a aparecer, se o botão mudou de aparência ao clicar e se a engrenagem do mesmo momento funciona.
+- **G1h, atraso (comportamento do controle, decisão pendente):** o campo é um `NumberBox` com mínimo 20 e máximo 40, que corrige sozinho ao perder o foco (19 vira 20, 41 vira 40, `abc` volta ao valor anterior) e grava o valor corrigido. O roteiro esperava mensagem de erro e nada gravado; só 33 (e vazio) chega ao modelo e dá o erro. Testei os dois modos de validação do controle em teste: os dois corrigem do mesmo jeito. Para a tela mostrar o erro nesses casos seria preciso tirar mínimo e máximo do controle. Além disso, clicar num título como "Saída de áudio" não tira o foco do campo, então o texto digitado (por exemplo 19) fica na tela sem ser validado nem gravado até o foco sair de verdade; é como o WPF funciona. Recomendação minha: manter a correção automática e mudar o roteiro.
+- **G1c, porta:** o Marcos anotou que, com valor inválido, ao reiniciar o app a porta volta ao padrão 45555. Isso confere com o esperado (nada é gravado) se a porta salva antes era 45555; não sei qual era.
+- **Versão no diagnóstico:** o texto copiado mostra "Versão do app: 1.0.0", mas o projeto não passou da 0.4.0. Vem do padrão do SDK (nenhuma `Version` definida). Não corrigido; fica para a Etapa 9 (empacotamento).
+
+Não verificado: a correção do G1f; a causa do G1e; as paletas de alto contraste do G1n; o que o Narrador falou no G1n (anotado só como "sim").
+
