@@ -42,7 +42,8 @@ public sealed partial class SendViewModel : ObservableObject
     private bool _cableFound, _cableMissingShown, _addressFromMemory, _muteAbsentHidden;
     private int _lastSavedPort;
     private RttTracker? _rtt;
-    private long _echoes, _echoAt, _idleSince, _micCount, _micAt, _micDownSince;
+    private long _echoes, _echoAt, _idleSince, _micDownSince;
+    private readonly MicrophoneActivity _micActivity = new();
 
     public SendViewModel(SenderSession session, SettingsService settings, DeviceCatalog devices, Action<string> openUri, Func<Task<bool>> askInstallCable, Func<long>? clock = null)
     {
@@ -487,14 +488,7 @@ public sealed partial class SendViewModel : ObservableObject
         if (playback is not null)
         {
             var sender = _session.Sender;
-            var count = sender?.MicrophoneReceivedCount ?? 0;
-            if (count != _micCount)
-            {
-                _micCount = count;
-                _micAt = now;
-            }
-
-            var recent = count > 0 && (now - _micAt) / (double)Stopwatch.Frequency < MicrophoneSilenceSeconds;
+            var recent = _micActivity.Recent(sender?.MicrophoneReceivedCount ?? 0, now);
             var playing = playback.OutputState == OutputState.Playing;
             if (playing) _micDownSince = 0;
             else if (_micDownSince == 0) _micDownSince = now;
@@ -513,7 +507,7 @@ public sealed partial class SendViewModel : ObservableObject
         else
         {
             _micDownSince = 0;
-            _micCount = 0;
+            _micActivity.Reset();
         }
 
         Microphone = state;
