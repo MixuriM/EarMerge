@@ -120,6 +120,21 @@ public sealed class SenderSession : IDisposable
     /// <summary>Pendências do mudo que NÃO foram devolvidas na última restauração (dispositivo ausente ou falha). Fora de zero, o som pode continuar mudo: a tela avisa.</summary>
     public int UnrestoredMutes => Volatile.Read(ref _unrestored);
 
+    /// <summary>
+    /// O envio não está rodando e o som de uma saída não foi devolvido por falha de verdade. Fica de fora o caso de só haver saídas desconectadas pendentes, que o app devolve sozinho quando elas voltarem
+    /// (mesma regra do aviso da tela Enviar). A Home usa isto para não mostrar "parado" quando o som pode estar mudo.
+    /// </summary>
+    public bool HasStuckMute
+    {
+        get
+        {
+            if (State is SenderSessionState.Running or SenderSessionState.Starting) return false;
+            var unrestored = UnrestoredMutes;
+            var pending = UnrestoredDevices;
+            return unrestored > 0 && !(pending.Count == unrestored && pending.All(p => p.Absent));
+        }
+    }
+
     /// <summary>As pendências de <see cref="UnrestoredMutes"/> com o nome legível e se o dispositivo está desligado (aguardando voltar). Vazio quando a causa é desconhecida (arquivo ilegível, exceção).</summary>
     public IReadOnlyList<PendingMute> UnrestoredDevices => Volatile.Read(ref _unrestoredDevices);
 
