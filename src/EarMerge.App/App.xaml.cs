@@ -90,13 +90,18 @@ public partial class App : Application
                     [AppRole.Receiver] = new ReceiverRoleSession(sp.GetRequiredService<ReceiverSession>()),
                 },
                 // Trocar de papel com sessão ativa (D8 da parte 3b): Cancelar é o botão seguro (foco inicial, Enter e Esc).
-                prompt => Views.ConfirmDialog.ShowChoice(Current.MainWindow, prompt.Title, prompt.Message, prompt.ActionText, prompt.SafeText)))
+                prompt => Views.ConfirmDialog.ShowChoice(Current.MainWindow, prompt.Title, prompt.Message, prompt.ActionText, prompt.SafeText),
+                log.Write))
             .AddSingleton(sp => new HomeViewModel(
                 sp.GetRequiredService<ShellViewModel>(),
                 sp.GetRequiredService<SettingsService>(),
                 () => sp.GetRequiredService<ReceiverSession>() is { State: ReceiverState.Running } receiver ? SweptCount(receiver.Registry) : null,
                 () => sp.GetRequiredService<SenderSession>().State is SenderSessionState.Starting or SenderSessionState.Running,
-                uri => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(uri) { UseShellExecute = true })?.Dispose())) // sem catch: a Home mostra o erro
+                uri => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(uri) { UseShellExecute = true })?.Dispose(), // sem catch: a Home mostra o erro
+                ProjectLinks.Site,
+                () => sp.GetRequiredService<ReceiverSession>().State == ReceiverState.Error,
+                () => sp.GetRequiredService<SenderSession>().State == SenderSessionState.Error,
+                () => sp.GetRequiredService<SenderSession>().HasStuckMute))
             .AddSingleton(sp => new SettingsViewModel(
                 sp.GetRequiredService<SettingsService>(),
                 sp.GetRequiredService<ReceiverSession>(),

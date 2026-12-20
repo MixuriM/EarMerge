@@ -62,7 +62,7 @@ public sealed class HomeViewModelTests
     {
         public Sessao Sender = new(false), Receiver = new(false);
         public int? Receiving;
-        public bool Sending;
+        public bool Sending, ReceiveFailed, SendFailed, MuteStuck;
         public readonly List<string> Opened = [];
         public readonly FakeStore Store = new();
         public SettingsService Settings;
@@ -73,8 +73,72 @@ public sealed class HomeViewModelTests
         {
             Settings = new SettingsService(Store, AppSettings.Defaults);
             Shell = new ShellViewModel(null, [], new Dictionary<AppRole, IRoleSession> { [AppRole.Sender] = Sender, [AppRole.Receiver] = Receiver }, _ => confirma);
-            Home = new HomeViewModel(Shell, Settings, () => Receiving, () => Sending, Opened.Add, site);
+            Home = new HomeViewModel(Shell, Settings, () => Receiving, () => Sending, Opened.Add, site, () => ReceiveFailed, () => SendFailed, () => MuteStuck);
         }
+    }
+
+    // Estado de erro e som mudo nos cartões (decisão do Marcos, 20/12/2026): antes apareciam como "parado".
+    [Fact]
+    public void Recepcao_que_terminou_em_erro_aparece_como_problema_no_cartao_Receber()
+    {
+        var rig = new Rig { ReceiveFailed = true };
+
+        rig.Home.Refresh();
+
+        Assert.Equal(HomeViewModel.ReceiveFailedText, rig.Home.ReceiveStateText);
+        Assert.True(rig.Home.ReceiveStateIsProblem);
+        Assert.Contains("A recepção não iniciou", rig.Home.ReceiveCardHelp);
+
+        rig.ReceiveFailed = false;
+        rig.Receiving = 1; // iniciou de novo: o erro some
+        rig.Home.Refresh();
+        Assert.Equal("Recebendo: 1 emissor", rig.Home.ReceiveStateText);
+        Assert.False(rig.Home.ReceiveStateIsProblem);
+    }
+
+    [Fact]
+    public void Envio_que_terminou_em_erro_ou_com_som_mudo_aparece_como_problema_no_cartao_Enviar()
+    {
+        var rig = new Rig { SendFailed = true };
+        rig.Home.Refresh();
+        Assert.Equal(HomeViewModel.SendFailedText, rig.Home.SendStateText);
+        Assert.True(rig.Home.SendStateIsProblem);
+
+        rig.SendFailed = false;
+        rig.MuteStuck = true;
+        rig.Home.Refresh();
+        Assert.Equal(HomeViewModel.MuteStuckText, rig.Home.SendStateText);
+        Assert.True(rig.Home.SendStateIsProblem);
+        Assert.Contains("pode continuar mudo", rig.Home.SendCardHelp);
+
+        rig.MuteStuck = false;
+        rig.Home.Refresh();
+        Assert.Null(rig.Home.SendStateText);
+        Assert.False(rig.Home.SendStateIsProblem);
+    }
+
+    [Fact]
+    public void Envio_rodando_vence_o_erro_antigo_e_nao_e_problema()
+    {
+        var rig = new Rig { SendFailed = true, MuteStuck = true, Sending = true };
+
+        rig.Home.Refresh();
+
+        Assert.Equal("Enviando áudio", rig.Home.SendStateText);
+        Assert.False(rig.Home.SendStateIsProblem);
+    }
+
+    [Fact]
+    public void Falha_ao_gravar_configuracoes_mostra_o_aviso_na_Home()
+    {
+        var rig = new Rig();
+        Assert.Null(rig.Home.SettingsWarning);
+
+        rig.Store.Fail = true;
+        rig.Home.ShowOnStart = false; // a caixa da Home grava; a gravação falha
+        rig.Home.Refresh();
+
+        Assert.Equal(HomeViewModel.SettingsWarningText, rig.Home.SettingsWarning);
     }
 
     [Fact]

@@ -13,6 +13,10 @@ namespace EarMerge.App.ViewModels;
 public sealed partial class HomeViewModel : ObservableObject
 {
     public const string SendingText = "Enviando áudio";
+    public const string ReceiveFailedText = "A recepção não iniciou. Veja a tela Receber.";
+    public const string SendFailedText = "O envio não iniciou. Veja a tela Enviar.";
+    public const string MuteStuckText = "O som deste computador pode continuar mudo. Veja a tela Enviar.";
+    public const string SettingsWarningText = "Não consegui gravar as configurações: a escolha vale só até fechar o app.";
     public const string StopReceptionHint = "Escolher aqui encerra a recepção (pede confirmação).";
     public const string StopSendingHint = "Escolher aqui encerra o envio (pede confirmação).";
 
@@ -21,13 +25,23 @@ public sealed partial class HomeViewModel : ObservableObject
     private readonly Func<int?> _receivingSenders;
     private readonly Func<bool> _isSending;
     private readonly Action<string> _openUri;
+    private readonly Func<bool> _receiveFailed;
+    private readonly Func<bool> _sendFailed;
+    private readonly Func<bool> _muteStuck;
     private readonly string? _siteUrl;
     private bool _applying;
 
     /// <param name="receivingSenders">Quantos emissores a recepção vê, ou nulo se ela não está rodando.</param>
     /// <param name="isSending">O envio está iniciando ou rodando.</param>
-    public HomeViewModel(ShellViewModel shell, SettingsService settings, Func<int?> receivingSenders, Func<bool> isSending, Action<string> openUri, string? siteUrl = ProjectLinks.Site)
+    /// <param name="receiveFailed">A recepção terminou em erro (porta em uso ou negada, por exemplo).</param>
+    /// <param name="sendFailed">O envio terminou em erro.</param>
+    /// <param name="muteStuck">O envio parou, mas o som deste computador pode ter ficado mudo (falha ao devolver o som, fora o caso de saída apenas desconectada).</param>
+    public HomeViewModel(ShellViewModel shell, SettingsService settings, Func<int?> receivingSenders, Func<bool> isSending, Action<string> openUri, string? siteUrl = ProjectLinks.Site,
+        Func<bool>? receiveFailed = null, Func<bool>? sendFailed = null, Func<bool>? muteStuck = null)
     {
+        _receiveFailed = receiveFailed ?? (() => false);
+        _sendFailed = sendFailed ?? (() => false);
+        _muteStuck = muteStuck ?? (() => false);
         _shell = shell;
         _settings = settings;
         _receivingSenders = receivingSenders;
@@ -52,7 +66,19 @@ public sealed partial class HomeViewModel : ObservableObject
     /// <summary>Escolher um papel: o cartão inteiro chama isto com <see cref="AppRole.Sender"/> ou <see cref="AppRole.Receiver"/>.</summary>
     public IRelayCommand<AppRole> SelectRoleCommand => _shell.SelectRoleCommand;
 
-    /// <summary>"Enviando áudio" no cartão Enviar enquanto o envio roda, senão nulo.</summary>
+    /// <summary>O texto de estado do cartão Enviar é um problema (erro ou som que pode ter ficado mudo), não "Enviando áudio": a tela troca o ícone e a cor.</summary>
+    [ObservableProperty]
+    public partial bool SendStateIsProblem { get; private set; }
+
+    /// <summary>O texto de estado do cartão Receber é um erro, não "Recebendo": a tela troca o ícone e a cor.</summary>
+    [ObservableProperty]
+    public partial bool ReceiveStateIsProblem { get; private set; }
+
+    /// <summary>Aviso quando a última gravação das configurações falhou (a caixa "Mostrar esta tela ao abrir" e o último papel valem só até fechar o app), senão nulo.</summary>
+    [ObservableProperty]
+    public partial string? SettingsWarning { get; private set; }
+
+    /// <summary>"Enviando áudio" no cartão Enviar enquanto o envio roda, ou o problema que ficou do último envio, senão nulo.</summary>
     [ObservableProperty]
     public partial string? SendStateText { get; private set; }
 
@@ -97,8 +123,14 @@ public sealed partial class HomeViewModel : ObservableObject
     public void Refresh()
     {
         var active = _shell.ActiveRole;
-        ReceiveStateText = _receivingSenders() is { } senders ? ReceivingText(senders) : null;
-        SendStateText = _isSending() ? SendingText : null;
+        SettingsWarning = _settings.LastSaveError is null ? null : SettingsWarningText;
+        var receiving = _receivingSenders();
+        var receiveFailed = receiving is null && _receiveFailed();
+        ReceiveStateText = receiving is { } senders ? ReceivingText(senders) : receiveFailed ? ReceiveFailedText : null;
+        ReceiveStateIsProblem = receiveFailed;
+        var sending = _isSending();
+        SendStateText = sending ? SendingText : _sendFailed() ? SendFailedText : _muteStuck() ? MuteStuckText : null;
+        SendStateIsProblem = !sending && SendStateText is not null;
         SendHintText = active == AppRole.Receiver ? StopReceptionHint : null;
         ReceiveHintText = active == AppRole.Sender ? StopSendingHint : null;
     }

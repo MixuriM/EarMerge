@@ -55,6 +55,9 @@
             <TextBlock Style="{StaticResource Text.Caption}" HorizontalAlignment="Center" TextAlignment="Center" Margin="0,8,0,0"
                        Text="Junta o som de vários computadores em um único fone." />
 
+            <ctl:NoticeBanner Severity="Warning" Title="Configurações não gravadas" Message="{Binding SettingsWarning}" Margin="0,16,0,0"
+                              Visibility="{Binding SettingsWarning, Converter={StaticResource NullToCollapsed}}" />
+
             <Grid Margin="0,20,0,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -76,10 +79,38 @@
                         <StackPanel Grid.Column="1">
                             <TextBlock Style="{StaticResource CardTitle}" Text="Enviar" />
                             <TextBlock Style="{StaticResource TextBlockWrap}" Text="Este computador manda o som dele para o computador que tem o fone." />
-                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0" Visibility="{Binding SendStateText, Converter={StaticResource NullToCollapsed}}">
-                                <ui:SymbolIcon Symbol="CheckmarkCircle24" FontSize="16" Margin="0,0,6,0" Foreground="{DynamicResource StateActiveBrush}" />
-                                <TextBlock Style="{StaticResource Text.BodyStrong}" Foreground="{DynamicResource StateActiveBrush}" Text="{Binding SendStateText}" ctl:Live.Setting="Polite" />
-                            </StackPanel>
+                            <Grid Margin="0,8,0,0" Visibility="{Binding SendStateText, Converter={StaticResource NullToCollapsed}}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <ui:SymbolIcon FontSize="16" Margin="0,0,6,0" VerticalAlignment="Top">
+                                    <ui:SymbolIcon.Style>
+                                        <Style TargetType="ui:SymbolIcon">
+                                            <Setter Property="Symbol" Value="CheckmarkCircle24" />
+                                            <Setter Property="Foreground" Value="{DynamicResource StateActiveBrush}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding SendStateIsProblem}" Value="True">
+                                                    <Setter Property="Symbol" Value="ErrorCircle24" />
+                                                    <Setter Property="Foreground" Value="{DynamicResource StateErrorBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </ui:SymbolIcon.Style>
+                                </ui:SymbolIcon>
+                                <TextBlock Grid.Column="1" TextWrapping="Wrap" Text="{Binding SendStateText}" ctl:Live.Setting="Polite">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource Text.BodyStrong}">
+                                            <Setter Property="Foreground" Value="{DynamicResource StateActiveBrush}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding SendStateIsProblem}" Value="True">
+                                                    <Setter Property="Foreground" Value="{DynamicResource StateErrorBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
                             <TextBlock Style="{StaticResource TextBlockWrap}" Margin="0,8,0,0" Text="{Binding SendHintText}" ctl:Live.Setting="Polite"
                                        Visibility="{Binding SendHintText, Converter={StaticResource NullToCollapsed}}" />
                         </StackPanel>
@@ -101,10 +132,38 @@
                         <StackPanel Grid.Column="1">
                             <TextBlock Style="{StaticResource CardTitle}" Text="Receber" />
                             <TextBlock Style="{StaticResource TextBlockWrap}" Text="Este computador toca, no fone dele, o som que chega dos outros." />
-                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0" Visibility="{Binding ReceiveStateText, Converter={StaticResource NullToCollapsed}}">
-                                <ui:SymbolIcon Symbol="CheckmarkCircle24" FontSize="16" Margin="0,0,6,0" Foreground="{DynamicResource StateActiveBrush}" />
-                                <TextBlock Style="{StaticResource Text.BodyStrong}" Foreground="{DynamicResource StateActiveBrush}" Text="{Binding ReceiveStateText}" ctl:Live.Setting="Polite" />
-                            </StackPanel>
+                            <Grid Margin="0,8,0,0" Visibility="{Binding ReceiveStateText, Converter={StaticResource NullToCollapsed}}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <ui:SymbolIcon FontSize="16" Margin="0,0,6,0" VerticalAlignment="Top">
+                                    <ui:SymbolIcon.Style>
+                                        <Style TargetType="ui:SymbolIcon">
+                                            <Setter Property="Symbol" Value="CheckmarkCircle24" />
+                                            <Setter Property="Foreground" Value="{DynamicResource StateActiveBrush}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding ReceiveStateIsProblem}" Value="True">
+                                                    <Setter Property="Symbol" Value="ErrorCircle24" />
+                                                    <Setter Property="Foreground" Value="{DynamicResource StateErrorBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </ui:SymbolIcon.Style>
+                                </ui:SymbolIcon>
+                                <TextBlock Grid.Column="1" TextWrapping="Wrap" Text="{Binding ReceiveStateText}" ctl:Live.Setting="Polite">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource Text.BodyStrong}">
+                                            <Setter Property="Foreground" Value="{DynamicResource StateActiveBrush}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding ReceiveStateIsProblem}" Value="True">
+                                                    <Setter Property="Foreground" Value="{DynamicResource StateErrorBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
                             <TextBlock Style="{StaticResource TextBlockWrap}" Margin="0,8,0,0" Text="{Binding ReceiveHintText}" ctl:Live.Setting="Polite"
                                        Visibility="{Binding ReceiveHintText, Converter={StaticResource NullToCollapsed}}" />
                         </StackPanel>
