@@ -187,6 +187,49 @@ public class SettingsPageTests
         });
     }
 
+    // G1h (20/12/2026): as setinhas do campo mudam o valor do controle na hora, e o modelo precisa saber sem esperar o campo perder o foco (a ligação era só no LostFocus).
+    [Fact]
+    public void Setinhas_do_atraso_alem_de_40_e_abaixo_de_20_mostram_o_erro_e_voltar_ao_valido_limpa()
+    {
+        Com(AppRole.Receiver, (rig, page) =>
+        {
+            var campo = Descendants<NumberBox>(page).Single();
+            var passos = Descendants<System.Windows.Controls.Primitives.ButtonBase>(campo).Where(b => b.IsVisible).ToList();
+            Assert.Equal(2, passos.Count);
+            var (mais, menos) = (passos[0], passos[1]);
+            void Clicar(System.Windows.Controls.Primitives.ButtonBase b)
+            {
+                b.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                ReceiveScreen.Pump(100);
+                rig.Advance(1);
+                rig.Vm.Refresh();
+            }
+
+            campo.Value = 40; // o valor padrão é 30: leva o campo ao limite, como o usuário faria
+            ReceiveScreen.Pump(100);
+            rig.Advance(1);
+            rig.Vm.Refresh();
+            Assert.Equal(40, rig.Settings.Current.ReceiverDelayMs);
+
+            Clicar(mais); // 45
+            Assert.Equal(45, campo.Value);
+            Assert.NotNull(rig.Vm.DelayError);
+            Assert.Equal(40, rig.Settings.Current.ReceiverDelayMs);
+
+            Clicar(menos); // 40 de novo: limpa o erro
+            Assert.Null(rig.Vm.DelayError);
+
+            campo.Value = 20;
+            ReceiveScreen.Pump(100);
+            rig.Advance(1);
+            rig.Vm.Refresh();
+            Clicar(menos); // 15
+            Assert.Equal(15, campo.Value);
+            Assert.NotNull(rig.Vm.DelayError);
+            Assert.Equal(20, rig.Settings.Current.ReceiverDelayMs);
+        });
+    }
+
     [Fact]
     public void Setas_escolhem_o_tema_vizinho_e_dao_a_volta()
     {
