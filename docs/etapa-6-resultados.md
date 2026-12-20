@@ -883,3 +883,13 @@ Pedido do Marcos (com print de "-60" digitado): o campo não deve deixar passar 
 
 Pedido do Marcos: o atraso só muda pelas setinhas. **Substitui a quinta rodada** (que barrava tecla a tecla): o `NumberBox` agora é somente leitura (`IsReadOnly`), então não dá para digitar nem colar, e o código de filtro de tecla, colagem e "texto incompleto" saiu, junto com `AppSettings.IsDelayPrefix` e o teste dele. As setinhas do controle continuam funcionando em campo somente leitura (medido em teste) e param em 20 e 40 (`Minimum` e `Maximum`). Um campo somente leitura perde as setas do teclado, então Cima e Baixo passam por `SettingsViewModel.StepDelay` (5 em 5, limitado a 20 e 40). O aviso "Atraso inválido" fica só como rede de segurança no modelo. Testes: 1080 para 1055 (saíram os 23 casos do Core e os testes de digitação; entrou o do teclado). **Não verificado no app real**, nem a aparência do campo somente leitura (cor, anel de foco, o botão X de limpar aparece ou não). Para o Marcos repetir: tentar digitar e colar (não deve mudar nada), clicar nas setinhas até 20 e 40, e usar Cima e Baixo com o campo focado.
 
+#### Lote de pendências da Home (20/12/2026)
+
+Decisões do Marcos: tratar o que antes aparecia como "parado" ou só ia para o log.
+
+- **Cartões da Home com problema:** se a recepção terminou em erro (porta em uso ou negada), o cartão Receber mostra "A recepção não iniciou. Veja a tela Receber." com ícone e cor de erro. No cartão Enviar o mesmo vale para envio em erro ("O envio não iniciou. Veja a tela Enviar.") e para o som que pode ter ficado mudo ("O som deste computador pode continuar mudo. Veja a tela Enviar."). `SenderSession.HasStuckMute` segue a regra do aviso da tela Enviar: pendência só de saída desconectada não conta, porque o app devolve o som quando ela voltar. Sessão rodando vence o erro antigo.
+- **Falha ao gravar configurações:** a Home mostra o aviso "Configurações não gravadas" (a caixa "Mostrar esta tela ao abrir" e o último papel valem só até fechar o app), como já fazem as telas Receber, Enviar e Configurações.
+- **Exceção ao parar na troca de papel:** `ShellViewModel.TryStop` agora escreve a exceção no log (tipo e mensagem, pelo mesmo filtro de privacidade do log).
+- **Migração do `papel` antigo:** só `"emissor"` vira o último papel. `"receptor"` era o padrão do arquivo antigo e quase nunca uma escolha, então só vale se `retomarUltimoPapel` estava ligado.
+- Testes: 1055 para 1062. **Não verificado no app real**: o visual dos dois cartões com erro (ícone, cor, quebra de linha), o aviso na Home e o texto lido pelo Narrador.
+
