@@ -91,17 +91,42 @@ public sealed class FileSettingsStoreTests : IDisposable
     }
 
     // Migração do settings.json de antes da parte 3c (D2): sempre com arquivo temporário, nunca o do %APPDATA%.
-    [Theory]
-    [InlineData("emissor", AppRole.Sender)]
-    [InlineData("receptor", AppRole.Receiver)]
-    public void Arquivo_antigo_com_papel_vira_o_ultimo_papel_usado(string papel, AppRole esperado)
+    [Fact]
+    public void Arquivo_antigo_com_papel_emissor_vira_o_ultimo_papel_usado()
     {
-        Escrever($$"""{ "versao": 1, "papel": "{{papel}}", "porta": 47000 }""");
+        Escrever("""{ "versao": 1, "papel": "emissor", "porta": 47000 }""");
 
         var r = Novo().Load();
 
-        Assert.Equal(esperado, r.Settings.LastRole);
+        Assert.Equal(AppRole.Sender, r.Settings.LastRole);
         Assert.Equal(47000, r.Settings.Port);
+        Assert.Empty(r.Warnings);
+    }
+
+    // "receptor" era o padrão do arquivo antigo, quase nunca uma escolha: sem "retomarUltimoPapel" ligado não vira último papel.
+    [Theory]
+    [InlineData("""{ "versao": 1, "papel": "receptor", "porta": 47000 }""")]
+    [InlineData("""{ "versao": 1, "papel": "receptor", "retomarUltimoPapel": false, "porta": 47000 }""")]
+    public void Arquivo_antigo_com_papel_receptor_sem_retomar_nao_vira_ultimo_papel(string json)
+    {
+        Escrever(json);
+
+        var r = Novo().Load();
+
+        Assert.Null(r.Settings.LastRole);
+        Assert.Equal(47000, r.Settings.Port);
+        Assert.Empty(r.Warnings);
+    }
+
+    [Fact]
+    public void Arquivo_antigo_com_papel_receptor_e_retomar_ligado_vira_o_ultimo_papel_usado()
+    {
+        Escrever("""{ "versao": 1, "papel": "receptor", "retomarUltimoPapel": true }""");
+
+        var r = Novo().Load();
+
+        Assert.Equal(AppRole.Receiver, r.Settings.LastRole);
+        Assert.False(r.Settings.ShowHomeOnStart);
         Assert.Empty(r.Warnings);
     }
 
