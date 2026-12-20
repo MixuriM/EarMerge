@@ -18,6 +18,7 @@
     <Resource Include="Assets\EarMerge.ico" />
     <Resource Include="Assets\earmerge-horizontal-claro.png" />
     <Resource Include="Assets\earmerge-horizontal-escuro.png" />
+    <Resource Include="Assets\Tray\*.png" />
   </ItemGroup>
 
   <ItemGroup>
