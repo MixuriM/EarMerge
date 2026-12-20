@@ -105,6 +105,12 @@ public partial class ReceivePage : UserControl
     }
 
     // "Escolher outra saída": leva o foco à lista de saída e abre a lista.
+    // O mesmo caminho do "Escolher outra saída" (Click), sem o Binding por ancestral, que no G1e do Marcos (20/12/2026) não respondeu ao clique de verdade.
+    private void OnChangePort(object sender, RoutedEventArgs e)
+    {
+        if (OpenSettingsCommand is { } command && command.CanExecute(null)) command.Execute(null);
+    }
+
     private void OnChooseOutput(object sender, RoutedEventArgs e)
     {
         OutputBox.Focus();

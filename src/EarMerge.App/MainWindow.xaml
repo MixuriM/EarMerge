@@ -63,7 +63,7 @@
                     Visibility="{Binding IsAlternatorVisible, Converter={StaticResource BoolToVisible}}"
                     BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
                     Background="{DynamicResource ControlFillColorDefaultBrush}"
-                    AutomationProperties.Name="Papel" KeyboardNavigation.TabNavigation="Once">
+                    AutomationProperties.Name="Papel" KeyboardNavigation.TabNavigation="Once" PreviewKeyDown="OnRoleKeyDown">
                 <StackPanel Orientation="Horizontal">
                     <RadioButton GroupName="Papel" Style="{StaticResource SegmentRadioButton}" KeyboardNavigation.TabIndex="0"
                                  AutomationProperties.Name="Emissor"

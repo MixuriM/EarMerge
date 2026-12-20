@@ -155,6 +155,55 @@ public class SettingsPageTests
         });
     }
 
+    // G1f (20/12/2026): a seta escolhe a opção vizinha. O evento é levantado à mão no contêiner, sem depender do estado real das teclas.
+    private static KeyEventArgs Seta(Key tecla, DependencyObject de)
+    {
+        var origem = PresentationSource.FromVisual((Visual)de)!;
+        return new KeyEventArgs(Keyboard.PrimaryDevice, origem, Environment.TickCount, tecla) { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+    }
+
+    [Fact]
+    public void Setas_escolhem_o_tema_vizinho_e_dao_a_volta()
+    {
+        Com(AppRole.Receiver, (rig, page) =>
+        {
+            var radios = Descendants<RadioButton>(page).ToList();
+            var grupo = (Border)VisualTreeHelper.GetParent(VisualTreeHelper.GetParent(radios[0]));
+            radios[0].Focus();
+            Assert.Same(radios[0], Keyboard.FocusedElement);
+
+            grupo.RaiseEvent(Seta(Key.Right, grupo));
+            Assert.Equal(AppTheme.Light, rig.Vm.Theme);
+            Assert.Equal([AppTheme.Light], rig.ThemesApplied);
+            Assert.Same(radios[1], Keyboard.FocusedElement);
+
+            grupo.RaiseEvent(Seta(Key.Down, grupo));
+            Assert.Equal(AppTheme.Auto, rig.Vm.Theme);
+
+            grupo.RaiseEvent(Seta(Key.Right, grupo)); // dá a volta: Automático para Escuro
+            Assert.Equal(AppTheme.Dark, rig.Vm.Theme);
+
+            grupo.RaiseEvent(Seta(Key.Left, grupo)); // e para trás: Escuro para Automático
+            Assert.Equal(AppTheme.Auto, rig.Vm.Theme);
+            Assert.Equal(AppTheme.Auto, rig.Store.Saved.Last().Theme);
+        });
+    }
+
+    [Fact]
+    public void Outras_teclas_nao_mudam_o_tema()
+    {
+        Com(AppRole.Receiver, (rig, page) =>
+        {
+            var radios = Descendants<RadioButton>(page).ToList();
+            var grupo = (Border)VisualTreeHelper.GetParent(VisualTreeHelper.GetParent(radios[0]));
+            radios[0].Focus();
+            var args = Seta(Key.Tab, grupo);
+            grupo.RaiseEvent(args);
+            Assert.False(args.Handled);
+            Assert.Empty(rig.ThemesApplied);
+        });
+    }
+
     [Fact]
     public void Chave_e_opcoes_do_tema_aparecem_como_controles_de_verdade_para_o_leitor_de_tela()
     {

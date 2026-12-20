@@ -40,7 +40,7 @@
             <ctl:NoticeBanner Severity="Error" Title="{Binding ErrorText}" Message="{Binding ErrorHelp}" LiveSetting="Assertive"
                               Visibility="{Binding ErrorText, Converter={StaticResource NullToCollapsed}}">
                 <ctl:NoticeBanner.Actions>
-                    <ui:Button Style="{StaticResource AppButton}" Content="Trocar a porta" Command="{Binding OpenSettingsCommand, RelativeSource={RelativeSource AncestorType=views:ReceivePage}}" />
+                    <ui:Button Style="{StaticResource AppButton}" Content="Trocar a porta" Click="OnChangePort" />
                 </ctl:NoticeBanner.Actions>
             </ctl:NoticeBanner>
 

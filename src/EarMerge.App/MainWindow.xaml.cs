@@ -132,6 +132,9 @@ public partial class MainWindow : FluentWindow
 
     // As setas só moviam o foco: a página mudava depois de Espaço ou Enter (P2, F2). Item que recebe o foco por seta
     // passa a ser o escolhido: Emissor e Receptor mostram a sua página e a engrenagem abre Configurações.
+    // As setas no alternador de papel passam pelo mesmo tratamento das opções de tema em Configurações.
+    private void OnRoleKeyDown(object sender, KeyEventArgs e) => SegmentKeys.OnPreviewKeyDown(sender, e);
+
     // Tab não conta, só as setas.
     private void OnNavigationFocus(object sender, KeyboardFocusChangedEventArgs e)
     {

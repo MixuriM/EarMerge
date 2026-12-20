@@ -83,16 +83,8 @@ public partial class SettingsPage : UserControl
         PortBox.SelectAll();
     });
 
-    // As setas só moviam o foco entre Escuro, Claro e Automático (G1f, 20/12/2026): a opção que recebe o foco por seta passa a ser a escolhida, como no alternador de papel da janela.
-    // Tab não conta, só as setas.
-    private void OnThemeFocus(object sender, KeyboardFocusChangedEventArgs e)
-    {
-        if (!(Keyboard.IsKeyDown(Key.Left) | Keyboard.IsKeyDown(Key.Right) | Keyboard.IsKeyDown(Key.Up) | Keyboard.IsKeyDown(Key.Down)))
-            return;
-
-        if (e.NewFocus is RadioButton { IsChecked: false, Command: { } comando } opcao && comando.CanExecute(opcao.CommandParameter))
-            comando.Execute(opcao.CommandParameter);
-    }
+    // As setas escolhem Escuro, Claro ou Automático (G1f, 20/12/2026); a lógica é a mesma do alternador de papel da janela.
+    private void OnThemeKeyDown(object sender, KeyEventArgs e) => SegmentKeys.OnPreviewKeyDown(sender, e);
 
     private void OnPortLostFocus(object sender, RoutedEventArgs e) => Model?.PortLostFocus();
 
