@@ -88,6 +88,8 @@ public partial class SettingsPage : UserControl
 
     private void OnPortLostFocus(object sender, RoutedEventArgs e) => Model?.PortLostFocus();
 
+    private void OnDelayTextChanged(object sender, TextChangedEventArgs e) => Model?.DelayTextEdited(DelayBox.Text);
+
     private void OnDelayLostFocus(object sender, RoutedEventArgs e) => Model?.DelayLostFocus();
 
     // Abaixo de 900 de largura útil, Saída e Microfone empilham (D9).
