@@ -871,3 +871,11 @@ Defeito novo achado no G1h: depois de um valor inválido, digitar um valor aceit
 
 O Marcos viu que, pelas setinhas do campo do atraso, passar de 40 ou ficar abaixo de 20 não mostrava o aviso de erro (voltar a um valor aceito funcionou). Causa, medida em teste com os botões reais do controle: a ligação do valor do `NumberBox` com o modelo só atualizava ao perder o foco (o padrão do controle), então o clique na setinha mudava o campo para 45 e o modelo continuava com 40. Corrigido com `UpdateSourceTrigger=PropertyChanged` na ligação; o teste novo clica nas setinhas (40 para 45 mostra o erro, voltar a 40 limpa, 20 para 15 mostra o erro, e o valor salvo não muda) e falha sem a correção. **Não verificado no app real.**
 
+#### Quinta rodada do G1: campo do atraso não aceita valor inválido (20/12/2026)
+
+Pedido do Marcos (com print de "-60" digitado): o campo não deve deixar passar de 40, ficar abaixo de 20 nem aceitar valor fora de 5 em 5 (33, por exemplo), nem pelas setas nem digitando. Isso **troca a decisão da rodada 2** (mostrar erro nesses casos): agora o campo impede, e o aviso "Atraso inválido" fica só como rede de segurança no modelo.
+- `Minimum` 20 e `Maximum` 40 voltaram ao `NumberBox`: as setinhas e as setas do teclado param em 20 e 40. `MaxLength` 2.
+- Cada tecla e cada colagem só passa se o texto resultante ainda puder virar 20, 25, 30, 35 ou 40 (`AppSettings.IsDelayPrefix`, no Core). Letras, "-", "1", "5", "33", "45" e "300" são barrados na hora.
+- Texto incompleto ("3", "4" ou vazio) ao sair do campo ou apertar Enter volta ao valor gravado; sem isso o controle trocaria "3" por 20 sozinho.
+- Testes: `DelayPrefixTests` (Core, 23 casos), tecla a tecla na página, setinhas que param em 20 e 40 e gravam cada passo, e a volta do texto incompleto. **Não verificado no app real**: repetir digitando 33, 41, 19, "-", letras, colando "45" e saindo do campo com "3".
+
