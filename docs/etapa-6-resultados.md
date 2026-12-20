@@ -895,7 +895,7 @@ Decisões do Marcos: tratar o que antes aparecia como "parado" ou só ia para o 
 
 ## Parte 4a: ícone na bandeja, menu, notificações, fechar para a bandeja e Sair (20/12/2026)
 
-Só testes automáticos e um smoke do app real que não aciona nenhum "Iniciar": o roteiro L1a a L1n (cofre, seção 6L) é do Marcos. Ramo `feature/etapa-6-parte-4a-bandeja`. Versão continua 0.4.0. Testes: 1062 para 1151, build Release com 0 avisos e 0 erros.
+Só testes automáticos e um smoke do app real que não aciona nenhum "Iniciar": o roteiro L1a a L1n (cofre, seção 6L) é do Marcos. Ramo `feature/etapa-6-parte-4a-bandeja`. Versão continua 0.4.0. Testes: 1062 para 1155, build Release com 0 avisos e 0 erros.
 
 ### O que entrou
 - `Tray/ShellTrayHost.cs`: host próprio do ícone (`Shell_NotifyIconW`, versão 4 do aviso), atrás de `Tray/ITrayHost.cs`. Nenhum pacote novo: o `WPF-UI.Tray` 4.3.0 foi baixado e lido (fora do repositório) e não tem balão nem trata `TaskbarCreated`, então o ícone sumiria quando o Explorer reinicia e não haveria notificação. O host reaparece sozinho depois do Explorer reiniciado, troca o ícone ao vivo quando muda o tema da barra, o DPI ou a tela, e sempre faz `NIM_DELETE` ao sair.
@@ -936,10 +936,13 @@ Só testes automáticos e um smoke do app real que não aciona nenhum "Iniciar":
 | Fechar escondendo não destrói a janela | ela reabre sem exceção | `Fechar_com_a_guarda_que_esconde_nao_destroi_a_janela_e_ela_pode_voltar` |
 
 ### Verificação (20/12/2026)
-- `dotnet build EarMerge.sln -c Release`: 0 avisos, 0 erros. `dotnet test EarMerge.sln -c Release`: 1151 aprovados, 0 falhas (antes 1062).
+- `dotnet build EarMerge.sln -c Release`: 0 avisos, 0 erros. `dotnet test EarMerge.sln -c Release`: 1155 aprovados, 0 falhas (antes 1062).
 - Testes de tela: a chave tem nome acessível, expõe o padrão Toggle, entra na ordem de tabulação depois de "Voltar" e grava ao clicar; o diálogo de sair já tinha teste de foco e Esc no botão seguro (`SendPageTests`).
 - Smoke do app real (Windows 11 build 10.0.26300, nenhum "Iniciar" acionado, nenhum áudio aberto): o app abriu; a segunda execução saiu sozinha e ficou um só processo; fechei só o processo que abri pela janela (`CloseMainWindow`), ele saiu em menos de 15 s e não sobrou processo. `settings.json` com o mesmo hash SHA-256, data e tamanho (376 bytes) antes e depois. O Windows registrou o ícone em `HKCU\Control Panel\NotifyIconSettings` (executável `EarMerge.App.exe`, UID 1, tooltip inicial "EarMerge: parado"), o que mostra que o `NIM_ADD` foi aceito e o tooltip chegou. Esse registro é do próprio Windows e fica depois do app fechar.
 - O smoke NÃO viu o ícone pela UI Automation: no Windows 11 o ícone novo vai para o menu de ícones ocultos e a busca só achou o botão da barra de tarefas. Por isso "ícone visível e sem ícone fantasma depois de sair" fica como não verificado.
+
+### Revisão (20/12/2026) e o que mudou por ela
+Três revisões (code-reviewer, silent-failure-hunter, ponytail-review). Corrigido: `Show()` dentro do fechar da janela lançava exceção e derrubava o app ao pedir a confirmação (`MainWindow.BringToFront` não chama `Show` durante o fechar); um segundo Sair com a pergunta aberta abria outra; ícone sem imagem ou sem `NIM_SETVERSION` não conta mais como registrado (a janela não se esconde); `NIM_ADD` recusado tenta `NIM_MODIFY`; a imagem nova do estado entrava um tick atrasada; janela escondida sem ícone volta a aparecer depois de 3 s; erros do host, do `Tick` e de iniciar ou parar pela bandeja vão para o log; parar o envio pela bandeja com o mudo não devolvido abre a tela Enviar; `Tick` volta a logar. Ficou sem correção (escolha): `MarkExiting` do fim de sessão nunca é desfeito se o Windows cancelar o logoff; o ícone fica fantasma se o app cair por exceção não tratada; sem recuo (backoff) nas tentativas de registrar o ícone com o Explorer fora do ar.
 
 ### Conflitos e divergências com o mockup
 - O menu do mockup tem "Trocar para Receptor". Segui o D4 e não pus a troca de papel (decisão do Marcos).
